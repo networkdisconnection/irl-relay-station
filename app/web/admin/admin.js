@@ -65,6 +65,13 @@ function row(cells) {
   }));
 }
 
+/** 表格裡什麼都沒有時的那句話。橫跨整張表，才不會把第一欄撐開。 */
+function none(text) {
+  const tr = row([['', el('span', 'note', text)]]);
+  tr.firstChild.colSpan = 7;
+  return tr;
+}
+
 const light = (cls, text) => [el('span', `dot ${cls}`.trim()), text];
 
 function draw() {
@@ -86,7 +93,7 @@ function draw() {
   keep($('nodes'), [nodes, users.map(u => [u.nick, u.on, u.node])], () => nodes.map(n => row([
     ['', n.id], ['狀態', light(n.ok ? 'on' : 'bad', n.ok ? '正常運作' : '沒有回應')], ['線路速度', `${n.line_mbps} Mbps`, 'n'], ['正在直播', users.filter(u => u.on && u.node === n.id).map(u => u.nick).join('、') || '目前沒有人']])));
   $('nodes-note').textContent = nodes.length === 1 ? '目前只有一台主機，如果它停止運作，所有使用者的直播都會中斷。' : '';
-  keep($('users'), users, () => (users.length ? users.map(user) : [row([['', '還沒有人可以直播。你可以按「邀請使用者」產生邀請連結，或是開放註冊，再決定誰能直播。']])]));
+  keep($('users'), users, () => (users.length ? users.map(user) : [none('還沒有人可以直播。你可以按「邀請使用者」產生邀請連結，或是開放註冊，再決定誰能直播。')]));
 }
 
 const facts = pairs => el('dl', 'facts', ...pairs.filter(([, x]) => x).flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)]));

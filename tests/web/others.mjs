@@ -109,7 +109,7 @@ async function walk(name, b) {
   await b.goto(`${LIVE}/`);
   await b.fill('帳號', guest);
   await b.fill('密碼', PASS);
-  await b.click('登入');
+  await b.click('登入', 'button.main');                                 // 首頁的介紹裡也有一個「登入」，那是連結
   await b.see('你正在試用');
   await b.click('手機斷線', '.s-demo label');
   await b.until('狀態變成斷線', "() => document.querySelector('.sign h2').textContent === '手機斷線' && document.querySelector('.tv').textContent === '馬上回來'");
@@ -122,7 +122,7 @@ async function walk(name, b) {
   await b.run(LISTEN);
   await b.fill('帳號', name.toLowerCase());
   await b.fill('密碼', PASS);
-  await b.click('登入');
+  await b.click('登入', 'button.main');
   await b.see('過幾秒觀眾就能看到');
   await stage('phone', { who: f.who });
   await b.see('直播順暢', 25_000);                                     // 狀態由 WebSocket 推過來
