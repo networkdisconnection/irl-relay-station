@@ -1547,7 +1547,7 @@ await test('懶人包：60 FPS 和 H.265', async () => {
 });
 
 await test('懶人包：讓使用者自己選延遲', async () => {
-  const f = await stage('user', { name: 'gina', nick: '小雨', region: 'cn' }), t = await Tab.open({ cookie: f.cookie, width: 1280, height: 900 });
+  const f = await stage('user', { name: 'hugo', nick: '小雨', region: 'cn' }), t = await Tab.open({ cookie: f.cookie, width: 1280, height: 900 });
   const phone = async () => { const s = JSON.parse(decodeURIComponent((await link(t, 'moblin://?')).slice('moblin://?'.length))).streams[0]; return [s.srt.latency, new URL(s.url).protocol]; };
   const seconds = () => t.run("() => [...[...document.querySelectorAll('fieldset')].find(e => e.textContent.startsWith('畫面延遲')).querySelectorAll('label')].filter(l => l.checkVisibility()).map(l => l.textContent + (l.querySelector('input').checked ? '＊' : ''))");
   const pc = () => t.run("() => [...document.querySelectorAll('.copyable code')].map(c => (c.textContent.match(/^srt:.*latency=(\\d+)$/) || [])[1]).filter(Boolean)");

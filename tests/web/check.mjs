@@ -429,5 +429,11 @@ await test('QR code 的大小和上限', async () => {
   assert.deepEqual([qr('hello').size, qr('x'.repeat(17)).size, qr('x'.repeat(18)).size, qr('x'.repeat(2953)).size, qr('x'.repeat(2954))], [21, 21, 25, 177, null]);
 });
 
+await test('瀏覽器的測試：每一項用不同的帳號名稱', () => {      // 平常分開跑看不出來，全部一起跑才會撞到
+  const names = [...read(join(ROOT, 'tests/web/browser.mjs')).matchAll(/stage\('(?:user|guest)', \{ name: '(\w+)'/g)].map(([, x]) => x);
+  assert.ok(names.length > 20);
+  assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), []);
+});
+
 console.log(bad ? `${bad} 項沒過` : '全部通過');
 process.exit(bad ? 1 : 0);
