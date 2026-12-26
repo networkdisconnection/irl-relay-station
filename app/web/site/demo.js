@@ -4,7 +4,7 @@ import { live } from './live.js';
 import { radios } from './parts.js';
 import { T } from './text.js';
 
-const LINE = { kind: 'srt', nets: null, wait: 3000, size: [1920, 1080], tracks: ['H264', 'MPEG-4 Audio'], ok: true, wrong: null };
+const LINE = { kind: 'srt', nets: null, moves: 0, wait: 3000, size: [1920, 1080], tracks: ['H264', 'MPEG-4 Audio'], ok: true, wrong: null };
 const DOES = { trial: 'trial', tried: 'ready', untrial: 'ready', start: 'ok', away: 'away', back: 'ok', stop: 'ready' };      // 按了哪個按鈕，會變成哪一種情況
 const NOTES = { trial: ['trial'], ready: ['end', { by: 'me' }], ok: ['back', { by: 'me' }], away: ['away', { by: 'me' }], low: ['weak'], lost: ['lost'] };
 const FAST = 6;                                      // 試播要看一分鐘的線路，這裡演快一點
@@ -56,7 +56,7 @@ export class Demo {
     const live = on ? (t - this.since) * 1.3e6 : null;
     return {
       t: 'state', at: t, mode: 'relay', air: kind === 'trial' ? 'trial' : on ? 'on' : 'off', state: on ? kind : kind === 'trial' ? 'trial' : 'ready', since: on ? this.since : null, auto: true, tried: true, hold: false,
-      gone: kind === 'lost' ? secs : null, left: kind === 'lost' ? Math.max(0, 600 - secs) : null, refused: null, prog: null, obs: null, block: null, solo: null, pc: true, agent: null, backup: false,
+      gone: kind === 'lost' ? secs : null, left: kind === 'lost' ? Math.max(0, 600 - secs) : null, refused: null, prog: null, obs: null, drops: 0, block: null, solo: null, pc: true, agent: null, backup: false,
       phone: here ? { ...LINE, kbps: this.speed(t), rtt: weak ? 310 : 46, loss: weak ? 9.4 : .2, lost: weak ? 214 : 3 } : null,
       out: on || (kind === 'trial' && secs > 3) ? 'forwarding' : 'idle', line: kind === 'trial' && here ? { secs: Math.min(60, (secs - 1) * FAST), good: true, slow: false, kbps: 5100 } : null,
       used: { live, month: 38.4e9 + (live || 0), quota: 300e9 } };

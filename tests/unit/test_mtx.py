@@ -117,14 +117,14 @@ class Networks(unittest.IsolatedAsyncioTestCase):
         self.nets, self.asked = {'172.31.77.6:41000': [3100, 1900]}, []
         self.items = [{'id': i, 'state': 'publish', 'path': f'live/{i}', 'remoteAddr': a} for i, a in (('a', '198.51.100.9:5000'), ('b', '172.31.77.6:41000'), ('c', '172.31.77.6:41001'))]
         app = web.Application()
-        app.add_routes([web.get('/v3/srt/conns/list', self.conns), web.get('/', self.bond)])
+        app.add_routes([web.get('/v3/srt/conns/list', self.conns), web.get('/', self.bond), web.get('/roam', self.roam)])
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         self.addAsyncCleanup(self.runner.cleanup)
         site = web.TCPSite(self.runner, '127.0.0.1', 0)
         await site.start()
         at = 'http://127.0.0.1:%d' % self.runner.addresses[0][1]
-        self.api = Api(Conf(mtx_api=at, bond_api=at), mock.Mock(derive=lambda name: 'api-password'))
+        self.api = Api(Conf(mtx_api=at, bond_api=at, roam_api=at + '/roam'), mock.Mock(derive=lambda name: 'api-password'))
         self.addAsyncCleanup(self.api.close)
 
     async def conns(self, request):
@@ -136,6 +136,22 @@ class Networks(unittest.IsolatedAsyncioTestCase):
         if self.nets is None:
             raise web.HTTPServiceUnavailable
         return web.json_response({'me': '172.31.77.6', 'nets': self.nets})
+
+    async def roam(self, request):
+        self.asked.append(request.headers.get('Authorization'))
+        if self.nets is None:
+            raise web.HTTPServiceUnavailable
+        return web.json_response({'me': '172.31.77.7', 'moves': {'172.31.77.6:41001': 7}})
+
+    async def test_connections_that_moved(self):
+        """roam 接著的連線，中間換過幾次連接埠。它沒有回應的話，只是不知道，直播照常。"""
+        self.assertEqual([c.moves for c in await self.api.conns()], [0, 0, 0])
+        await self.api.roamed()
+        self.assertEqual([c.moves for c in await self.api.conns()], [0, 0, 7])
+        self.nets = None
+        with self.assertRaises(aiohttp.ClientError):
+            await self.api.roamed()
+        self.assertEqual(len(await self.api.conns()), 3)
 
     async def test_matched_by_address(self):
         self.assertEqual(([c.nets for c in await self.api.conns()], self.api.bond), ([None, None, None], ''))       # bond 還沒回答：照常，只是不知道
@@ -153,8 +169,9 @@ class Networks(unittest.IsolatedAsyncioTestCase):
     async def test_the_password_goes_to_mediamtx_only(self):
         await self.api.conns()
         await self.api.bonded()
+        await self.api.roamed()
         self.assertTrue(self.asked[0].startswith('Basic '))
-        self.assertIsNone(self.asked[1])
+        self.assertEqual(self.asked[1:], [None, None])
 
 
 if __name__ == '__main__':

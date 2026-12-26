@@ -172,6 +172,35 @@ class Feeding(unittest.TestCase):
         a.gaps += 600                             # 之後真的斷了一下：斷線前後幾秒亂序的會一起算進去，只多不少
         self.assertTrue(600 <= a.feed(5, 5000).live.lost < 600 + 4 * 215, a.live.lost)
 
+    def test_the_computer_keeps_dropping(self):
+        """電腦那一段斷線幾次：只看最近十分鐘，前後差幾秒的算同一次。手機自己斷線的不算。"""
+        a, on = Line().feed(1).feed(5, 5000), [Conn('srt', 'r1', 'read', 'live/abc', 'o1', False, 0, 0)]
+
+        def pull(conns, seconds, phone=5000, shown=True):
+            for _ in range(seconds):
+                a.feed(1, phone).live.saw_readers(conns, a.t, shown)
+        pull(on, 30)
+        pull([], 8)                               # OBS 沒有在拉了，手機好好的
+        self.assertEqual(a.live.lately(a.t), 1)
+        a.live.dropped(a.t)                       # OBS 送回來的畫面也斷了：同一次
+        self.assertEqual(a.live.lately(a.t), 1)
+        pull(on, 30)
+        pull([], 1)
+        self.assertEqual(a.live.lately(a.t), 1)   # 還不確定
+        pull([], 2)
+        self.assertEqual(a.live.lately(a.t), 2)
+        pull(on, 30)
+        pull([], 1)                               # 按了暫離，OBS 關掉手機的畫面：換了場景，晚一點點才知道
+        pull([], 20, shown=False)
+        pull([], 20)                              # 切回來的時候，還沒接上
+        pull(on, 30)
+        pull(on, 6, 0)                            # 手機沒有訊號，10 秒後連線結束，OBS 跟著沒有畫面
+        pull([], 20, None)
+        pull(on, 30)
+        pull([], 20, None)                        # 手機按了停止
+        self.assertEqual(a.live.lately(a.t), 2)
+        self.assertEqual(a.live.lately(a.t + 600), 0)
+
     def test_reader_traffic(self):
         live = Live(1, 'abc', 0.0)
         read = lambda tx: [Conn('srt', 'r1', 'read', 'live/abc', 'o1', False, 0, tx)]  # noqa: E731

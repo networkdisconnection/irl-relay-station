@@ -252,6 +252,14 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['電腦打不開 Twitch：不能從這裡開始', { ...VIA, ...REST, agent: { ...AGENT, streaming: false, full: false } }, '請從電腦開始', 'idle', 'start*-'],
     ['電腦打不開 Twitch：直播順暢', VIA, '直播順暢', 'go', 'away* stop'],
     ['電腦打不開 Twitch：看不到控制頁，直播沒事', { ...VIA, agent: null }, '直播順暢', 'go', 'away* stop'],
+    ['電腦一直斷線，現在是通的', { ...VIA, drops: 3 }, 'OBS 一直斷線', 'care', 'away* solo stop'],
+    ['電腦一直斷線，OBS 自己送到 Twitch 的也一樣', { ...OBS, drops: 28 }, 'OBS 一直斷線', 'care', 'away* solo stop'],
+    ['電腦一直斷線，正在重新接收畫面', { ...VIA, state: 'join', drops: 5, agent: { ...AGENT, scene: 'brb' }, obs: null }, 'OBS 正在接收畫面', 'care', 'away* solo stop'],
+    ['電腦一直斷線，看不到控制頁', { ...VIA, drops: 5, agent: null }, 'OBS 一直斷線', 'care', 'away* solo stop'],
+    ['電腦只斷過兩次', { ...VIA, drops: 2 }, '直播順暢', 'go', 'away* stop'],
+    ['電腦斷過線，但現在是手機的訊號不好', { ...VIA, state: 'low', drops: 5 }, '訊號變弱', 'care', 'away* stop'],
+    ['電腦斷過線，人正在暫離', { ...VIA, state: 'away', drops: 5 }, '暫離中', 'rest', 'back* stop'],
+    ['電腦斷過線，已經改用手機', { ...base, solo: 'via', drops: 5 }, '直播順暢', 'go', 'away* stop'],
     ['電腦打不開 Twitch：手機斷線', { ...VIA, state: 'lost', phone: null, gone: 12, agent: { ...AGENT, scene: 'brb' } }, '手機斷線', 'stop', 'away* stop'],
     ['電腦打不開 Twitch：OBS 斷線', { ...VIA, state: 'noprog', prog: null, left: 590 }, 'OBS 斷線', 'stop', 'solo* again stop'],
     ['電腦打不開 Twitch：整台不見了', { ...VIA, state: 'noprog', prog: null, agent: null, left: 590 }, 'OBS 斷線', 'stop', 'solo* stop'],
@@ -271,6 +279,7 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   assert.ok(barred('請先跟我聯絡').endsWith('管理員的說明：請先跟我聯絡') && !barred('').includes('說明'), barred(''));
   const gone = left => look({ ...VIA, state: 'noprog', prog: null, left }, said.tw.ios).sub;
   assert.ok(gone(590).endsWith('如果 9 分 50 秒內沒有恢復，直播就會自動結束。') && gone(null).endsWith('或先改用手機直播。'), gone(590));
+  assert.ok(look({ ...VIA, drops: 4 }, said.tw.ios).sub.startsWith('最近 10 分鐘，電腦和中繼站之間的連線斷了 4 次，') && look({ ...VIA, drops: 4 }, said.cn.ios).sub.startsWith('最近 10 分钟，电脑和中转站之间的连接断了 4 次，'));
   const solo = more => look({ ...base, solo: 'via', ...more }, said.tw.ios).sub;
   assert.ok(solo().includes('電腦恢復之後') && solo({ prog: PROG }).includes('電腦已經連上了'));
   assert.deepEqual(look(VIA, said.tw.ios).stops.map(x => x.name), ['手機', '中繼站', 'OBS', '中繼站', 'Twitch']);
@@ -280,7 +289,7 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['還沒開始', { ...OBS, ...REST, agent: null, phone: null, state: 'obs0' }, 'off ok off off | off off off'], ['直播順暢', base, 'ok ok ok | ok ok'], ['訊號變弱', { ...base, state: 'low' }, 'weak weak ok | weak ok'],
     ['手機斷線，觀眾看到馬上回來', { ...base, state: 'lost', phone: null, gone: 12 }, 'down ok ok | down ok'], ['Twitch 收不到', { ...base, state: 'twitch', out: 'error' }, 'ok ok down | ok down'],
     ['OBS 沒有回應，可能還在播', { ...OBS, state: 'noobs', agent: null }, 'ok ok weak weak | ok weak weak'], ['手機連上了，還沒開始', { ...base, air: 'off', state: 'ready', out: 'idle' }, 'ok ok off | ok off'],
-    ['送回中繼站，都正常', VIA, 'ok ok ok ok ok | ok ok ok ok'], ['送回中繼站，OBS 斷線', { ...VIA, state: 'noprog', prog: null }, 'ok ok ok ok ok | ok ok down ok'],
+    ['送回中繼站，都正常', VIA, 'ok ok ok ok ok | ok ok ok ok'], ['送回中繼站，電腦一直斷線', { ...VIA, drops: 3 }, 'ok ok weak weak ok | ok weak weak ok'], ['OBS 自己送到 Twitch，電腦一直斷線', { ...OBS, drops: 3 }, 'ok ok weak ok | ok weak ok'], ['送回中繼站，OBS 斷線', { ...VIA, state: 'noprog', prog: null }, 'ok ok ok ok ok | ok ok down ok'],
     ['試播送出去了', { ...base, air: 'trial', state: 'trial' }, 'ok ok ok | ok ok'], ['試播還沒連上', { ...base, air: 'trial', state: 'trial', phone: null, out: 'idle' }, 'off ok off | off off']]) assert.equal(road(s), want, name);
   assert.equal(road(base, 42), 'weak weak weak | weak weak');          // 很久沒有收到消息：都不能當作正常
   const prog = s => checks({ ...VIA, air: 'trial', state: 'trial', ...s }, said.tw.ios).find(c => c.id === 'prog');
@@ -316,7 +325,7 @@ await test('所有組合都有字、有按鈕，沒有漏填的空格', () => {
         : pick(['ok', 'low', 'lost', 'away', 'codec', 'mute', 'frozen', ...{ relay: ['ending', 'twitch'], obs: ['noobs', 'join', 'nopull'], via: ['ending', 'twitch', 'join', 'nopull', 'noprog', 'badprog'] }[mode]]),
       phone: pick([null, PHONE, { ...PHONE, tracks: [], ok: false, size: null }, mode === 'relay' ? { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'], ok: false, wrong: 'codec' } : { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'] },
         { ...PHONE, tracks: ['H264'], ok: false, wrong: 'mute' }, { ...PHONE, kind: 'rtmps', rtt: null, loss: null, lost: null }, { ...PHONE, kbps: 300, rtt: 900, loss: 22 }]),
-      refused: pick([null, null, 'nopass', 'bonded', 'badcode']), reason: pick(['', '請先跟我聯絡']), pc: mode === 'relay' || pick([true, true, false]), gone: pick([null, 5, 4000]), left: pick([null, 0, 599]), out: mode === 'obs' ? null : pick(['idle', 'forwarding', 'error']), block: pick([null, null, null, 'paused', 'barred', 'quota', ...(mode === 'obs' ? [] : ['notarget'])]),
+      drops: pick([undefined, 0, 2, 3, 28]), refused: pick([null, null, 'nopass', 'bonded', 'badcode']), reason: pick(['', '請先跟我聯絡']), pc: mode === 'relay' || pick([true, true, false]), gone: pick([null, 5, 4000]), left: pick([null, 0, 599]), out: mode === 'obs' ? null : pick(['idle', 'forwarding', 'error']), block: pick([null, null, null, 'paused', 'barred', 'quota', ...(mode === 'obs' ? [] : ['notarget'])]),
       line: pick([null, { secs: 5, good: false, slow: true, kbps: 700 }, { secs: 60, good: true, slow: false, kbps: 5000 }, { secs: 60, good: true, slow: false, kbps: 2500 }, { secs: 60, good: false, slow: true, kbps: 1800 }, { secs: 60, good: false, slow: false, kbps: 4800 }]), obs: pick([null, { rtt: null, resent: null }, { rtt: 30, resent: 1.5 }]),
       prog: mode === 'obs' ? null : pick([null, PROG, { ...PROG, line: GOOD }, { ...PROG, line: { ...GOOD, secs: 5 } }, { ...PROG, rtt: 400, loss: 15, line: { ...GOOD, good: false } }, { ...PROG, tracks: [], ok: false, size: null }, { ...PROG, tracks: ['H265'], ok: false, wrong: 'codec' }]),
       agent: mode !== 'relay' || pick([true, false]) ? pick([null, ...['open', 'live', 'low', 'brb', 'away', 'end', ''].map(scene => ({ scene, streaming: pick([true, false]), full: pick([true, false]) }))]) : null };

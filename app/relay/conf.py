@@ -25,6 +25,7 @@ class Conf:
     mtx_api: str = 'http://mediamtx:9997'
     srt_in: str = 'mediamtx:8890'                # 聚合的手機，在 bond 那個容器合成一份之後送去哪裡
     bond_api: str = 'http://bond:8000'           # 問 bond 每支手機用了幾個網路
+    roam_api: str = 'http://roam:8000'           # 問 roam 哪些連線中間換過連接埠
     weather_url: str = 'https://api.open-meteo.com/v1/forecast'
     city_url: str = 'https://nominatim.openstreetmap.org/reverse'
     chat_url: str = 'wss://irc-ws.chat.twitch.tv:443'

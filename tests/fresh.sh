@@ -16,7 +16,7 @@ healthy() {
 	me ./ctl status; docker compose logs --tail 20; return 1
 }
 build() { [ "${PINNED:-}" = 1 ] || docker build -q -t irl-relay-app:dev app >/dev/null; }      # 釘的映像不是現在這份程式做的：現做一份
-started() { docker inspect -f '{{.State.StartedAt}}' irl-relay-app-1 irl-relay-mediamtx-1 irl-relay-cards-1 irl-relay-out-1 irl-relay-bond-1; }
+started() { docker inspect -f '{{.State.StartedAt}}' irl-relay-app-1 irl-relay-mediamtx-1 irl-relay-cards-1 irl-relay-out-1 irl-relay-bond-1 irl-relay-roam-1; }
 loaded() { nft list table inet irl_relay >/dev/null 2>&1; }
 
 echo '── 變成一台沒有 Docker 的機器'

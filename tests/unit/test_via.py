@@ -3,7 +3,7 @@ import asyncio
 import sqlite3
 import unittest
 
-from support import GOOD, KEY, Phone, World, mock, mtx_hash
+from support import GOOD, KEY, Browser, Phone, World, mock, mtx_hash
 from relay import store
 from relay.crypt import digest
 from relay.store import Store
@@ -226,6 +226,68 @@ class Via(World):
         self.assertEqual((s['state'], s['left']), ('ok', None))
         self.assertEqual([(e['kind'], e['n']) for e in s['events'][:1]], [('noprog', 1)])
         self.assertGreater(s['events'][0]['secs'], 55)
+
+    async def test_a_computer_that_keeps_dropping(self):
+        """一直斷線的話，就算現在是通的，網頁也要知道，讓人隨時可以改用手機。每一場、人說電腦好了之後，都從頭算。"""
+        f, o, phone = await self.on_air()
+        for n in 1, 2, 3:
+            o.sends = False
+            await self.seconds(8)
+            o.sends = True
+            await self.seconds(25)
+            s = await self.state(f)
+            self.assertEqual((s['state'], s['drops']), ('ok', n))
+        [mine] = (await Browser(self, port=self.ctl_port).get('/api/state'))[1]['users']
+        self.assertEqual((mine['on'], mine['drops']), (True, 3))          # 管理頁也看得到，有人來問的時候才知道
+        self.assertEqual((await self.press(f, 'solo'))['drops'], 0)
+        apply, seen = self.engine.applier.apply, []
+
+        async def look():
+            seen.append(self.engine.view(self.channel(f)['user_id'])['drops'])       # 切換要一點時間，這中間也不能閃一下舊的次數
+            await apply()
+        self.engine.applier.apply = look
+        self.assertEqual((await self.press(f, 'pc'))['drops'], 0)
+        self.engine.applier.apply = apply
+        self.assertEqual(seen, [0])
+        self.engine.live(self.channel(f)).dropped(self.clock)
+        self.assertEqual((await self.state(f))['drops'], 1)
+        await self.press(f, 'stop')
+        await self.seconds(5)
+        self.assertEqual((await self.press(f, 'start'))['drops'], 0)
+
+    async def test_stopping_is_not_a_drop(self):
+        """看不到控制頁，人在電腦上停止串流：不是斷線。"""
+        f, o, phone = await self.on_air()
+        await o.ws.close()
+        o.dead = True                                                    # 這個替身連手機的畫面也不拉了：這算一次
+        await self.seconds(40)
+        o.streaming = False
+        await self.seconds(20)
+        s = await self.state(f)
+        self.assertEqual((s['state'], s['air'], s['drops']), ('ending', 'on', 1))
+
+    async def test_a_scene_without_the_phone(self):
+        """有的人設定成離開實況的場景，就關掉手機的畫面：按暫離不是斷線。在實況裡停了才是。"""
+        f, o, phone = await self.on_air()
+        await self.press(f, 'away')
+        o.pulls = False
+        await self.seconds(8)
+        o.pulls = True
+        await self.press(f, 'back')
+        await self.seconds(12)
+        s = await self.state(f)
+        self.assertEqual((s['state'], s['drops']), ('ok', 0))
+        o.pulls = False
+        await self.seconds(8)
+        self.assertEqual((await self.state(f))['drops'], 1)
+
+    async def test_say_it_once(self):
+        """在聊天室連打兩次 !brb 或 !back，時間軸只記一次。"""
+        f, o, phone = await self.on_air()
+        for what in 'away', 'away', 'back', 'back':
+            await self.engine.do(f.uid, what, 'chat')
+        self.assertEqual([e['kind'] for e in (await self.state(f))['events'][:3]], ['back', 'away', 'start'])
+        self.assertEqual((o.scene, (await self.state(f))['state']), ('實況', 'ok'))
 
     async def test_obs_comes_back_by_itself(self):
         """只是頓了一下，連線沒有斷，或是它自己先接回來了：不要去動它。"""

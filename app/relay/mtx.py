@@ -37,13 +37,14 @@ class Conn:
     resent: float | None = None    # 往 OBS 重傳的比例，百分比
     nets: list | None = None       # 聚合的手機：每個網路現在的 kbps。None＝沒有用聚合
     wait: float | None = None      # 畫面延遲（SRT 的 latency），毫秒。用的是兩邊之中比較大的，中繼站這邊只有 120，所以就是手機或 OBS 的設定
+    moves: int = 0                 # 連到一半換過幾次連接埠，都由 roam 接住了
 
 
 class Api:
     def __init__(self, conf, vault):
-        self._base, self._bond, self._rtmps = conf.mtx_api, conf.bond_api, conf.rtmps_open
+        self._base, self._bond, self._roam, self._rtmps = conf.mtx_api, conf.bond_api, conf.roam_api, conf.rtmps_open
         self._auth = aiohttp.BasicAuth('api', vault.derive('api'))
-        self._http, self._nets, self.bond = None, {}, ''      # bond：聚合的那個容器在哪個位址。從它連過來的，就是同時用兩個網路的手機
+        self._http, self._nets, self._moves, self.bond = None, {}, {}, ''        # bond：聚合的那個容器在哪個位址。從它連過來的，就是同時用兩個網路的手機
 
     async def _call(self, method, path):
         return await self._ask(method, self._base + path, auth=self._auth)
@@ -66,6 +67,10 @@ class Api:
         told = await self._ask('GET', self._bond) or {}
         self._nets, self.bond = told.get('nets') or {}, told.get('me') or ''
 
+    async def roamed(self):
+        """哪些連線中間換過連接埠。也是另外問：roam 沒有回應的話，只是畫面上看不到換過幾次。"""
+        self._moves = (await self._ask('GET', self._roam) or {}).get('moves') or {}
+
     async def conns(self):
         out = []
         for kind in ('srt', 'rtmps') if self._rtmps else ('srt',):
@@ -79,7 +84,7 @@ class Api:
                     x.get('bytesReceived') or 0, x.get('bytesSent') or 0,
                     x.get('msRTT'), (gaps, again - useless, got) if kind == 'srt' else None,
                     100 * (x.get('packetsRetrans') or 0) / sent if sent else None, self._nets.get(x.get('remoteAddr')),
-                    x.get('msReceiveTsbPdDelay')))
+                    x.get('msReceiveTsbPdDelay'), self._moves.get(x.get('remoteAddr'), 0)))
         return out
 
     async def tracks(self, path):

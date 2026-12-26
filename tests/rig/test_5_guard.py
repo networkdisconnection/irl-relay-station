@@ -16,11 +16,11 @@ def logs(service):
 
 
 section('規則不見了（執行中）')
-must(run('docker', 'compose', 'up', '-d', '--force-recreate', '--wait', 'mediamtx', 'app', 'out', 'bond'))      # 剛啟動的，下一次自我檢查在一分鐘後，ctl check 才來得及試完
+must(run('docker', 'compose', 'up', '-d', '--force-recreate', '--wait', 'mediamtx', 'app', 'out', 'bond', 'roam'))      # 剛啟動的，下一次自我檢查在一分鐘後，ctl check 才來得及試完
 f = User()
 phone = f.phone()
 wait(f.on_twitch)
-before = {s: int(state(s)[1]) for s in ('mediamtx', 'app', 'out', 'bond')}
+before = {s: int(state(s)[1]) for s in ('mediamtx', 'app', 'out', 'bond', 'roam')}
 must(run('nft', 'destroy', 'table', 'inet', 'irl_relay'))
 t = time.time()
 code, text = ctl('check')

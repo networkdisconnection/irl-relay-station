@@ -10,34 +10,26 @@
   手機送 REG1，裡面是自己亂取的 256 個位元組 → 這裡回 REG2，後半段換成這裡決定的 → 手機在每個網路上都送一次 REG2 → 各回一個 REG3
   之後從同一個網路每收到 10 個封包就回一個 ACK，手機靠它決定下一個封包走哪裡。
 
-自己一個容器：對外多開一個 UDP 埠，每個封包都要處理，所以不跟帳號和金鑰放在一起。app 忙不過來的時候，直播也不能斷。
+收封包、跟 app 說話的部分在 door.py。
 """
-import asyncio
 import collections
 import contextlib
 import hashlib
 import hmac
-import json
 import logging
 import os
-import signal
-import socket
 import time
 
-from . import guard
-from .conf import Conf
-from .loop import every
+from .door import BATCH, SRT_ACK, SRT_BYE, SRT_HELLO, Door, serve
 
 log = logging.getLogger('bond')
 mono = time.monotonic
-PORT, STATUS = 8892, 8000                       # 手機連進來的；給 app 問現在誰用了幾個網路的
+PORT = 8892                                     # 手機連進來的
 GROUPS, LINKS, NEW = 16, 16, 3                  # 最多幾支手機；一支手機幾個網路；同一個位址幾支還沒被 MediaMTX 收下的
 QUIET, FAINT = 15, 5                            # 秒。這麼久沒有聲音，就當作那個網路沒有了；這麼久沒有聲音，畫面上就不算它
 SEAL = 30                                       # 秒。REG2 要在這段時間裡送回來
-BATCH = 64                                      # 一次最多處理幾個封包，再輪到別的事
 
 KEEPALIVE, ACK, REG1, REG2, REG3, REG_ERR, REG_NGP = (n.to_bytes(2) for n in (0x9000, 0x9100, 0x9200, 0x9201, 0x9202, 0x9210, 0x9211))
-SRT_HELLO, SRT_ACK, SRT_BYE = b'\x80\x00', b'\x80\x02', b'\x80\x05'
 ID = 256
 
 LAST, HALF = (1 << 31) - 1, 1 << 30             # SRT 的編號有 31 個位元，用完從 0 再開始
@@ -158,25 +150,21 @@ class Group:
         self.taken, self.count = None, 0        # MediaMTX 什麼時候收下的；一共幾個封包
 
 
-class Bond:
+class Bond(Door):
+    TELLS = 'nets'
+
     def __init__(self, conf):
-        self.goal, self.to = conf.srt_in, None
-        self.links, self.groups, self.sock = {}, {}, None
+        super().__init__(conf)
+        self.links, self.groups = {}, {}
         self.secret = os.urandom(32)
 
     # ── 手機那一邊 ──
 
-    def _outside(self):
-        now = mono()
-        for _ in range(BATCH):
-            try:
-                data, addr = self.sock.recvfrom(2048)
-            except OSError:                     # 收完了
-                return
-            if data[:1] == REG1[:1]:
-                self._register(data[:2], data[2:], addr, now)
-            elif (link := self.links.get(addr)):
-                self._from_phone(link, data, now)
+    def got(self, data, addr, now):
+        if data[:1] == REG1[:1]:
+            self._register(data[:2], data[2:], addr, now)
+        elif (link := self.links.get(addr)):
+            self._from_phone(link, data, now)
 
     def _register(self, kind, id, addr, now):
         """REG1 不留下任何東西，所以偽造來源位址的人灌不滿這裡。拿得到 REG2 再送回來的，才是真的在那個位址。"""
@@ -253,10 +241,6 @@ class Bond:
         """這個協定自己的訊息，有的只有 2 個位元組。有的電信業者會丟掉太小的封包，所以補到 32 個，手機只看前面。"""
         self._send(data.ljust(32, b'\0'), addr)
 
-    def _send(self, data, addr):
-        with contextlib.suppress(OSError):      # 送不出去就算了：該重送的，手機和 MediaMTX 會自己重送
-            self.sock.sendto(data, addr)
-
     # ── MediaMTX 那一邊 ──
 
     def _deliver(self, group, data):
@@ -264,10 +248,7 @@ class Bond:
             if not self.to:
                 return
             self._shut(group)
-            group.line, group.to = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), self.to
-            group.line.setblocking(False)
-            group.line.connect(self.to)
-            asyncio.get_running_loop().add_reader(group.line, self._inside, group)
+            group.line, group.to = self.line(self._inside, group), self.to
         with contextlib.suppress(OSError):
             group.line.send(data)
 
@@ -288,10 +269,8 @@ class Bond:
 
     # ── 定時 ──
 
-    async def find(self):
-        """MediaMTX 在哪裡。"""
-        host, port = self.goal.split(':')
-        self.to = (await asyncio.get_running_loop().getaddrinfo(host, int(port), family=socket.AF_INET, type=socket.SOCK_DGRAM))[0][4]
+    def works(self):
+        return [*super().works(), (.05, self.flush), (1, self.sweep)]
 
     def flush(self):
         """等夠久了的，就算沒有新的封包進來，也要放行。"""
@@ -326,49 +305,18 @@ class Bond:
 
     def _shut(self, group):
         if group.line:
-            asyncio.get_running_loop().remove_reader(group.line)
-            group.line.close()
+            self.cut(group.line)
             group.line = None
+
+    def close(self):
+        for group in list(self.groups.values()):
+            self._drop(group)
 
     def status(self):
         """{MediaMTX 看到的位址: 每個網路的 kbps}。那是這個容器自己的位址，不是手機的 IP。"""
         now = mono()
         return {'%s:%d' % g.line.getsockname(): [round(x.kbps) for x in g.links.values() if now - x.heard < FAINT] for g in self.groups.values() if g.line and g.taken}
 
-    async def _tell(self, reader, writer):
-        with contextlib.suppress(OSError, TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError):
-            await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), 3)
-            body = json.dumps({'me': writer.get_extra_info('sockname')[0], 'nets': self.status()}).encode()      # me：MediaMTX 看到聚合的手機，都是從這裡來的
-            writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: %d\r\n\r\n' % len(body) + body)
-            await writer.drain()
-        writer.close()
-
-    async def run(self, host='0.0.0.0', port=PORT, status=STATUS):
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.setblocking(False)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 << 20)
-        self.sock.bind((host, port))
-        asyncio.get_running_loop().add_reader(self.sock, self._outside)
-        try:
-            async with await asyncio.start_server(self._tell, host, status, limit=4096), asyncio.TaskGroup() as g:
-                for work in every(5, self.find), every(.05, self.flush), every(1, self.sweep):
-                    g.create_task(work)
-        finally:
-            for group in list(self.groups.values()):
-                self._drop(group)
-            asyncio.get_running_loop().remove_reader(self.sock)
-            self.sock.close()
-
-
-async def main(conf):
-    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
-    async with asyncio.TaskGroup() as g:
-        g.create_task(guard.watch())
-        g.create_task(Bond(conf).run())
-
 
 if __name__ == '__main__':
-    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s：%(message)s', datefmt='%m/%d %H:%M:%S')
-    guard.require()
-    with contextlib.suppress(asyncio.CancelledError):
-        asyncio.run(main(Conf.load()))
+    serve(Bond, lambda conf: PORT)

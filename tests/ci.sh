@@ -4,6 +4,7 @@
 #   tests/ci.sh rig      在假的正式 VPS 上裝起來測（約 35 分鐘，要 root）
 #   tests/ci.sh fresh    在全新的機器上，照 DEPLOY.md 的「換一台機器」做一遍（要 root）
 #   tests/ci.sh obs      真的 OBS：有電腦的兩種走法（約 20 分鐘，要 root）
+#   tests/ci.sh roam     連到一半換了連接埠的人（約 30 分鐘，要 root）
 #   tests/ci.sh soak     兩台機器的切換，再用同一條連線一直播（推到 soak/<分鐘數> 分支才跑，要 root）
 #   tests/ci.sh cards    重做離線卡（改了 cards/make.sh 才跑，要 root）
 set -uo pipefail
@@ -200,8 +201,8 @@ rig_logs() { # 出問題時要看的
 	export DOCKER_HOST=unix:///tmp/irl-rig/docker.sock
 	timeout 30 docker compose ps -a; timeout 60 docker compose logs --tail 60; timeout 30 docker compose exec -T mediamtx tail -n 200 /logs/mediamtx.log; tail -n 40 /tmp/irl-rig/*.log
 }
-rig_test() { # <編號> <名稱> [參數…]。推到 rig/<編號> 或 obs/<編號> 分支時，只跑那一個
-	[[ ! ${GITHUB_REF_NAME:-} =~ ^(rig|obs)/[0-9]+$ || ${GITHUB_REF_NAME#*/} = "$1" ]] || return 0
+rig_test() { # <編號> <名稱> [參數…]。推到 rig/<編號>、obs/<編號>、roam/<編號> 分支時，只跑那一個
+	[[ ! ${GITHUB_REF_NAME:-} =~ ^(rig|obs|roam)/[0-9]+$ || ${GITHUB_REF_NAME#*/} = "$1" ]] || return 0
 	step "$2" env PYTHONFAULTHANDLER=1 timeout -k 20 -s ABRT 1200 python3 tests/rig/test_"$1"_*.py "${@:3}"      # 平常最久 11 分鐘。卡住的話，會印出停在哪一行
 }
 obs_log() { # <編號>。下一個測試會清掉 OBS 自己的紀錄，所以跑完一個就先留一份
@@ -259,6 +260,23 @@ obs)
 	fi
 	rig_logs > "$OUT/rig-logs.txt" 2>&1
 	timeout -k 10 90 tests/rig/down.sh ;;
+roam) # 先測換了連接埠會怎樣，再把每個人都當作換過（ROAM=1），同樣的測試全部經過 roam 再跑一遍
+	step '工具' tools
+	step '裝 OBS' real_obs
+	step '公開 repo 的防火牆檔案' public_repo /tmp/irl-srt-stack
+	step '建 app 的映像' build
+	step '架假的正式 VPS' rig_up
+	if [ $bad = 0 ]; then
+		export CI_OUT=$OUT
+		rig_test 11 '連到一半換了連接埠'
+		export ROAM=1
+		rig_test 2 '經過 roam：一支手機'
+		rig_test 8 '經過 roam：電腦打不開 Twitch'
+		rig_test 9 '經過 roam：真的 OBS，送回中繼站'
+		obs_log 9
+	fi
+	rig_logs > "$OUT/rig-logs.txt" 2>&1
+	timeout -k 10 90 tests/rig/down.sh ;;
 soak)
 	step '工具' tools
 	step '公開 repo 的防火牆檔案' public_repo /tmp/irl-srt-stack
@@ -279,6 +297,6 @@ cards)
 	step '格式' card_format "$OUT/cards"
 	step '給人看的圖' card_picture ;;
 *)
-	echo '用法：tests/ci.sh checks|rig|fresh|obs|soak|cards'; exit 2 ;;
+	echo '用法：tests/ci.sh checks|rig|fresh|obs|roam|soak|cards'; exit 2 ;;
 esac
 finish

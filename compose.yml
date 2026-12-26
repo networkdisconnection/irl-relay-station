@@ -1,5 +1,5 @@
 # IRL 中繼站。所有狀態都在 data/ 和 secrets/，正式環境的檔案一個都不碰。
-# 平常加起來最多 2.5 核、1.4 GB，換圖片的那幾秒多 0.5 核、256 MB，開了直連的話再多 0.2 核、128 MB。CPU 或記憶體不夠時，先讓正式環境用。
+# 平常加起來最多 3 核、1.5 GB，換圖片的那幾秒多 0.5 核、256 MB，開了直連的話再多 0.2 核、128 MB。CPU 或記憶體不夠時，先讓正式環境用。
 name: ${PROJECT:-irl-relay}
 
 x-safe: &safe
@@ -84,6 +84,16 @@ services:
     image: *app
     command: [python, -m, relay.bond]
     ports: ["0.0.0.0:${BOND_PORT:-8892}:8892/udp"]
+    cpus: 0.5
+    mem_limit: 128m
+    healthcheck: {test: [CMD, wget, -q, -T, "5", -O, /dev/null, "http://127.0.0.1:8000/"], interval: 5m, timeout: 10s, retries: 3, start_period: 90s, start_interval: 2s}
+
+  roam:                        # 連到一半換了連接埠的連線，在這裡認出來。平常沒有人經過：隔離規則只把換過的轉過來（guard/guard.nft 第 6 點）
+    <<: [*safe, *online]
+    image: *app
+    command: [python, -m, relay.roam]
+    environment: [SRT_PORT]
+    ports: ["127.0.0.1::${SRT_PORT:-8891}/udp"]          # 沒有對外開：寫這一行，Docker 的防火牆才會讓轉過來的進去
     cpus: 0.5
     mem_limit: 128m
     healthcheck: {test: [CMD, wget, -q, -T, "5", -O, /dev/null, "http://127.0.0.1:8000/"], interval: 5m, timeout: 10s, retries: 3, start_period: 90s, start_interval: 2s}

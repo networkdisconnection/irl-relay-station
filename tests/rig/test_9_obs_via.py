@@ -3,8 +3,8 @@ import re
 import subprocess
 import time
 
-from desk import GRAY, SHOTS, Obs, Viewer, cable, desk, window
-from rig import FFMPEG, User, check, done, flashes, flaws, lost, run, running, section, stop, wait
+from desk import GRAY, SHOTS, USER, Obs, Viewer, cable, desk, window
+from rig import FFMPEG, User, check, done, flashes, flaws, lost, relay, router, run, running, section, stop, swap, wait
 
 
 def state():
@@ -39,6 +39,11 @@ def tries():
 def pulls():
     """手機不在的時候，OBS 來拉畫面卻拉不到，到現在有幾次。OBS 自己的 log 只記第一次，所以看中繼站的。"""
     return run('docker', 'compose', 'exec', '-T', 'mediamtx', 'cat', '/logs/mediamtx.log')[1].count(f"no stream is available on path 'live/{f.code}'")
+
+
+def pull():
+    """OBS 拉手機畫面的那條連線。"""
+    return [x['id'] for x in relay('/v3/srt/conns/list')['items'] if (x['path'], x['state']) == (f'live/{f.code}', 'read') and not x['remoteAddr'].startswith('127.')]
 
 
 def orders():
@@ -224,6 +229,24 @@ back, how = recovers(25, 'pc')
 check('改回 OBS 的實況畫面', back and same() and state()['mode'] == 'via' and '！' not in str(no), f'按下去 {took:.1f} 秒後完成，{how}{f"，前面沒成功的：{no}" if no else ""}')
 time.sleep(4)
 
+section('電腦的連接埠一直換')
+router(f'meta skuid {USER}')
+swap()
+gone = wait(lambda: not f.online('out'), 20)
+back, how = recovers(60)
+check('第一次換會斷一下，自己接回來', back and same(), f'{gone} 秒後斷線，{how}')
+time.sleep(10)
+mine, before, bad, t = pull() + f.conn('prog'), state()['drops'], [], time.time()
+for n in range(8):
+    swap()
+    while time.time() < t + 5 * (n + 1):
+        time.sleep(.3)
+        if pull() + f.conn('prog') != mine or not f.online('out'):
+            bad.append(round(time.time() - t, 1))
+s = state()
+check('之後每 5 秒換一次，拉畫面和送回來的都沒有斷', len(mine) == 2 and not bad and same() and (s['state'], s['drops']) == ('ok', before),
+      f"{s['state']}，拉畫面的換了 {s['obs']['moves']} 次，送回來的換了 {s['prog']['moves']} 次，最近十分鐘斷過 {before} 次{f'，斷在第 {bad[:5]} 秒' if bad else ''}")
+
 section('在網站結束直播')
 f.do('stop')
 check('OBS 也停止串流，手機沒有斷', wait(lambda: not f.on_twitch(), 10) is not None and wait(lambda: not agent()['streaming'], 10) is not None and f.conn() == c)
@@ -232,6 +255,8 @@ check('不會又自己播出去', not f.on_twitch() and state()['air'] == 'off')
 
 section('電腦重新開機，在 OBS 按「開始串流」')
 obs.quit()
+router()                                                    # OBS 關了才拿掉。早一點的話，等於它說「我要停了」的時候又換了一次，中繼站聽不到
+run('nft', 'flush', 'set', 'inet', 'irl_relay', 'moved')
 t = time.time()
 obs.start('--startstreaming')
 ok = wait(f.on_twitch, 40)

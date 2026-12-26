@@ -63,12 +63,12 @@ cd /opt/irl-relay && git fetch --tags && git checkout <版本>
 1. 改 `app/relay/__init__.py` 的 `__version__`，管理頁會顯示它。照[語意化版本](https://semver.org/lang/zh-TW/)編號，例如 `1.1.0`：只修正錯誤加最後一碼，畫面或功能有變加中間一碼，使用者或主機要重新設定才加第一碼。
 2. `app/` 有改的話，把 main 推到 `release/<版本>` 分支。`checks` 全部通過後，會把測過的那一份映像放進 `image/<digest 前 12 碼>` 分支，digest 寫在 `ci-log/checks` 的 `log.txt` 最後。
 3. `compose.yml` 裡 app 的映像改成 `${APP_IMAGE:-irl-relay-app@sha256:…}`，推到 main。
-4. 等 `ci-log/` 的 `checks`、`rig`、`fresh`、`obs` 都過，而且最後一行寫「測的是 compose.yml 釘的那一份映像」。之後如果只改了測試或說明，映像和會上線的檔案都沒有變，重跑有改到的那一項就好，main 的 commit 加上 `[skip ci]`。
+4. 等 `ci-log/` 的 `checks`、`rig`、`roam`、`fresh`、`obs` 都過，而且最後一行寫「測的是 compose.yml 釘的那一份映像」。之後如果只改了測試或說明，映像和會上線的檔案都沒有變，重跑有改到的那一項就好，main 的 commit 加上 `[skip ci]`。
 5. 打上標籤：`git tag -a v<版本>`，例如 `v1.1.0`，推上去。
 
 舊的 `image/` 分支可以刪，留最近三個版本的就好。
 
-只想跑一項時，推到 `rig/<編號>` 或 `obs/<編號>` 分支，編號是 `tests/rig/test_<編號>_*.py`。GitHub 只在有改到相關檔案時才跑，而新的分支如果 commit 別的分支也有，會被當成沒有改檔案，**不會跑，也沒有任何訊息**。所以先在上一版的位置建分支（`git push origin <上一版>:refs/heads/obs/7`），再把新的推上去。平常 `obs/7` 約 16 分鐘、`obs/9` 約 10 分鐘，超過還沒有結果就是沒有開始。
+只想跑一項時，推到 `rig/<編號>`、`obs/<編號>` 或 `roam/<編號>` 分支，編號是 `tests/rig/test_<編號>_*.py`。GitHub 只在有改到相關檔案時才跑，而新的分支如果 commit 別的分支也有，會被當成沒有改檔案，**不會跑，也沒有任何訊息**。所以先在上一版的位置建分支（`git push origin <上一版>:refs/heads/obs/7`），再把新的推上去。平常 `obs/7` 約 16 分鐘、`obs/9` 約 10 分鐘，超過還沒有結果就是沒有開始。
 
 ## 更新
 
@@ -84,7 +84,7 @@ cd /opt/irl-relay && git fetch --tags && git checkout <版本>
 
 平常不花錢的備案：VPS 真的起不來時，臨時租一台。這個 repo、`env.txt`（就是 `.env`，只少了 token）和最新的備份都在家裡，主金鑰在你的密碼管理器，token 從 Cloudflare 那條 Tunnel 的 Overview 複製。
 
-1. 租一台 Ubuntu 或 Debian，x86_64，4 GB 記憶體以上，只准用 SSH 金鑰登入。
+1. 租一台 Ubuntu 24.04、Debian 13 或更新的版本，x86_64，4 GB 記憶體以上，只准用 SSH 金鑰登入。
 2. 在家裡把程式和映像送過去：`tools/send.sh <版本> root@<新機器>`
 3. 在新機器執行 `/opt/irl-relay/bootstrap.sh`。它會裝 Docker 和 nftables、裝好開機服務。不能在已經有別的服務的機器上跑。
 4. `env.txt` 放成 `.env`，`PROD_MTX` 留空，`WAN_IF` 照它印出來的填，再用 `./ctl token` 貼上 token。`./ctl init` 之後放回 `secrets/dash.key`。Turnstile 的 Secret Key 和寄信的權杖不在備份裡，要用 `./ctl turnstile` 和 `./ctl mail` 再貼一次；晚一點貼也沒關係，在那之前登入頁沒有驗證，一樣登入得了，只是不能註冊，忘記密碼要由你重設。

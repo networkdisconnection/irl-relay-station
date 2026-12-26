@@ -10,7 +10,8 @@ say() { printf '── %s\n' "$*"; }
 [ "$PWD" = /opt/irl-relay ] || die '程式要放在 /opt/irl-relay'
 [ "$(uname -m)" = x86_64 ] || die '映像只有 x86_64 的'
 . /etc/os-release
-case $ID in ubuntu|debian) ;; *) die "沒有在 $ID 上試過，只支援 Ubuntu 和 Debian" ;; esac
+here="$ID ${VERSION_ID:-}"
+case ${here%%.*} in 'ubuntu '2[4-9]|'debian '1[3-9]) ;; *) die "只支援 Ubuntu 24.04、Debian 13 或更新的版本，這台是 $here。更舊的 nftables 讀不懂隔離規則" ;; esac
 if command -v docker >/dev/null && [ -n "$(docker ps -aq 2>/dev/null)" ]; then die '這台已經有別的容器，不動它'; fi
 
 say '套件'

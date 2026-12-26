@@ -857,6 +857,10 @@ await test('聚合：看得到手機用了幾個網路', async () => {
   await stage('phone', { who: f.who });                                // 一般的連線：不提幾個網路
   await t.gone('個網路');
   await t.see('SRT');
+  await t.gone('連接埠變動');
+  await stage('phone', { who: f.who, moves: 7 });
+  await t.see('連接埠變動');
+  await t.see('7 次，都已自動接上');
   await stage('phone', { who: f.who, gone: true });
   await sleep(1200);
   await stage('refuse', { why: 'passphrase not provided by client', bonded: true });       // App 同時用兩個網路時，沒有送出 passphrase：要說該怎麼辦
@@ -1338,6 +1342,26 @@ await test('電腦打不開 Twitch：設定、試播、直播、電腦斷線、�
   await t.click('改回電腦的 OBS');
   await t.gone('這一場由中繼站直接送到 Twitch', 20_000);
   await t.see('直播順暢', 20_000);
+  assert.equal((await stage('channel', { who: f.who })).mode, 'via');
+
+  await stage('drops', { who: f.who, times: 5 });                      // 電腦的網路一直斷了又好。就算現在是通的，也要隨時可以改用手機
+  await sign(t, 'OBS 一直斷線');
+  await t.see('電腦和中繼站之間的連線斷了 5 次');
+  assert.deepEqual(await t.run("() => [...document.querySelectorAll('.acts .btn')].map(b => b.textContent)"), ['暫離', '改用手機直播', '結束直播']);
+  await look('live-drops');
+  const a = await Tab.open({ width: 1280, height: 900 });               // 管理頁也看得到：有人來問的時候，才知道是他那邊的網路
+  await a.goto(`${ADMIN}/`);
+  await a.see('直播中，電腦的網路不穩');
+  await a.see('最近 10 分鐘，OBS 斷線 5 次');
+  await a.shot('admin-drops');
+  a.clean();
+  await t.click('改用手機直播');
+  await t.see('要改用手機直播嗎？');
+  await t.click('改用手機直播');
+  await t.see('這一場由中繼站直接送到 Twitch', 20_000);
+  await t.click('改回電腦的 OBS');                                     // 人說電腦好了，次數就從頭算
+  await t.gone('這一場由中繼站直接送到 Twitch', 20_000);
+  await sign(t, '直播順暢');
   assert.equal((await stage('channel', { who: f.who })).mode, 'via');
   await t.click('結束直播');
   await t.see('要結束直播嗎？');

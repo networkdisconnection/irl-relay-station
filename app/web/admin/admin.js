@@ -191,9 +191,12 @@ function idle(list) {
   keep($('guests'), list, () => list.map(g => row([['', two(g.login, country(g.country) || '不清楚在哪裡')], ['允許直播', allow(g), 'may'], ['狀態', g.ask ? '申請沒有通過' : '還沒申請'], ['上次使用', two(when(g.seen), `${when(g.at)} 註冊`), 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(g)))]])));
 }
 
+/** 直播中的人，電腦那一段常常斷線的話也要說：有人來問的時候，才知道是他那邊的網路。次數跟對方自己看到的一樣（model.js 的 OFTEN）。 */
+const onair = u => (u.drops < 3 ? light('on', '直播中') : [...light('care', '直播中，電腦的網路不穩'), el('div', 'note', `最近 10 分鐘，OBS 斷線 ${u.drops} 次`)]);
+
 /** 能直播的人。名字後面是第幾位：只是照順序數，刪掉一個人，後面的就往前補，不會跳號。 */
 function user(u, i) {
-  const now = u.state === 'invited' ? light('', '等待接受邀請') : u.state === 'disabled' ? light('', '已停用') : u.barred != null ? light('', '已暫停') : u.on ? light('on', '直播中') : u.phone ? light('', '手機已連上，尚未開始直播') : light('', '未直播');
+  const now = u.state === 'invited' ? light('', '等待接受邀請') : u.state === 'disabled' ? light('', '已停用') : u.barred != null ? light('', '已暫停') : u.on ? onair(u) : u.phone ? light('', '手機已連上，尚未開始直播') : light('', '未直播');
   return row([['', [u.nick, el('span', 'note', ` #${i + 1}`)]], ['允許直播', u.state === 'disabled' ? '不能直播' : allow(u), 'may'], ['狀態', two(now, u.state === 'invited' ? '還沒有設定手機' : MODE[u.mode])],
     ['本月流量', two(`${gb(u.used)} / ${gb(u.quota_gb * 1e9)} GB`, u.last ? `上次直播：${when(u.last)}` : '還沒直播過'), 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(u)))]]);
 }

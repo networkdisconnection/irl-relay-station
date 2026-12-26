@@ -83,7 +83,7 @@ class What(World):
         admin = Browser(self, port=self.ctl_port)
         status, r = await admin.get('/api/state')
         x = r['users'][0]
-        self.assertEqual((x['nick'], x['on'], x['phone'], x['node'], r['nodes'][0]['id']), ('amy', True, True, 'hk1', 'hk1'))
+        self.assertEqual((x['nick'], x['on'], x['phone'], x['drops'], x['node'], r['nodes'][0]['id']), ('amy', True, True, 0, 'hk1', 'hk1'))
         n = r['nodes'][0]                        # 線路和上限都是單向的，手機送 5 Mbps 進來就是 5，不是加上送出去的 10
         self.assertEqual((n['mbps'], n['line_mbps'], n['cap_mbps']), (5.0, 100, 42))
         self.assertRegex(r['version'], r'^\d+\.\d+\.\d+$')

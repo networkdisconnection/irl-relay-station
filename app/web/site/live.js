@@ -50,6 +50,7 @@ function numbers(s) {
   const D = T.d, p = s.phone, out = [], head = x => out.push([x]), row = (a, b) => out.push([a, b]);
   const know = (v, text) => (v == null ? D.none : text);
   const held = x => x.wait && row(D.wait, `${x.wait / 1000} ${T.s}`);      // 手機的 App 或 OBS 設定的 latency
+  const moved = x => x.moves && row(D.moves, fill(D.moved, { n: x.moves }));
   const came = (title, x) => {
     head(title);
     held(x);
@@ -58,6 +59,7 @@ function numbers(s) {
     row(D.lost, know(x.lost, fill(D.packets, { n: x.lost })));
     row(D.line, x.nets ? fill(D.bonded, { n: x.nets.length }) : x.kind.toUpperCase());
     if (x.nets) row(D.each, `${x.nets.map(mbps).join(T.and)} Mbps`);
+    moved(x);
     if (x.size) row(D.video, `${x.size.join('×')}　${x.tracks.filter(t => t !== 'MPEG-4 Audio').join().replace('H26', 'H.26')}`);
   };
   if (p) came(D.phone, p);
@@ -66,6 +68,7 @@ function numbers(s) {
     held(s.obs);
     row(D.rtt, know(s.obs.rtt, fill(D.ms, { n: s.obs.rtt })));
     row(D.resent, know(s.obs.resent, `${s.obs.resent}%`));
+    moved(s.obs);
   }
   if (s.prog) {
     came(D.prog, s.prog);

@@ -21,6 +21,7 @@ LINE = 2250                  # kbps。線路檢測至少要這麼快：訊號差
 LAG = 2                      # 電腦連不上 Twitch 的走法，OBS 拉畫面的緩衝是 2 秒，所以要多等這麼久才有畫面
 ARRIVE = 15                  # 叫 OBS 開始送之後，最多等這麼久
 BACK = {1: 'obs', 2: 'via'}  # channels.solo：這一場先只用手機播，下播之後回到哪一種
+LATELY, ONCE = 600, 20       # 秒。「最近斷線幾次」看多久以前的；隔不到這麼久的，算同一次
 HUMAN = 'me', 'chat'         # 人說要做的：在網頁上按，或是在聊天室下指令
 TRIED = {'relay': 1, 'obs': 1, 'via': 2}      # channels.tried：手機的畫面和 OBS 送回來的，分開試播
 TWITCH = {'H264'}            # Twitch 收的影像格式
@@ -51,6 +52,8 @@ class Live:
         self.lag = 0                              # OBS 拉畫面的緩衝比平常多幾秒
         self.prog = None                          # OBS 送回來的畫面，也用一個 Live 來看
         self.missed = False                       # 直播中 OBS 的畫面不見了，時間軸上已經記過
+        self.drops = deque(maxlen=99)             # 這一場直播裡，電腦那一段斷線的時間
+        self.unsure = False                       # OBS 剛剛沒有在拉畫面了，還不知道算不算斷線
         self.writer = ''                          # 現在是誰在寫 out：w-＝手機的畫面，b-＝OBS 的畫面
         self.block = None                         # 為什麼不能開播
         self._clear()
@@ -178,13 +181,27 @@ class Live:
             self.tx += sent - self._sent if sent >= self._sent else sent
         self._sent = sent
 
-    def saw_readers(self, conns, t):
+    def saw_readers(self, conns, t, shown=True):
+        """OBS 拉手機畫面的連線。shown：OBS 在會放手機畫面的場景。有的人設定成離開那個場景就關掉來源，那不是斷線。"""
         seen = {c.id: c.tx for c in conns}
         if self._read is not None:
             self.tx += sum(max(0, n - self._read.get(i, 0)) for i, n in seen.items())
         self.readers, self._read = conns, seen
         if bool(conns) != self.pulled:
-            self.pulled, self.pulled_at = bool(conns), t
+            self.pulled, self.pulled_at, self.unsure = bool(conns), t, not conns
+        if self.unsure and t - self.pulled_at >= 2:       # 等 2 秒再看：如果是換了場景，控制頁這時候已經說了
+            self.unsure = False
+            if shown and not self.silent(t):      # 手機好好的，OBS 卻沒有在拉畫面
+                self.dropped(t)
+
+    def dropped(self, t):
+        """電腦那一段斷線了。OBS 拉畫面和送畫面常常一起斷，只差幾秒，所以算同一次。"""
+        if not self.drops or t - self.drops[-1] > ONCE:
+            self.drops.append(t)
+
+    def lately(self, t):
+        """最近十分鐘，電腦那一段斷線幾次。"""
+        return sum(t - x < LATELY for x in self.drops)
 
     def in_obs(self, t):
         """OBS 的實況場景裡，現在看得到手機的畫面嗎。None＝剛接上或剛斷，還不確定。"""

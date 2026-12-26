@@ -9,6 +9,7 @@
 搭配電腦的 OBS    手機 ──SRT──▶ 中繼站 ──SRT──▶ 使用者的 OBS ──▶ Twitch
 電腦打不開 Twitch 手機 ──SRT──▶ 中繼站 ──SRT──▶ 使用者的 OBS ──SRT──▶ 中繼站 ──RTMPS──▶ Twitch
 手機用兩個網路    手機 ══SRTLA═▶ bond（排好順序、合成一份）──SRT──▶ 中繼站，後面都一樣
+途中會換連接埠    手機或 OBS ──SRT──▶ roam（認得出是同一條連線）──SRT──▶ 中繼站，後面都一樣
 網頁              使用者的瀏覽器、OBS 控制頁、浮層、定位 ──HTTPS──▶ Cloudflare Tunnel ──▶ app
 追隨通知          app ──HTTPS──▶ Twitch 的 API（使用者自己同意過才會連）
 驗證碼和通知      app ──SMTP──▶ 你的信箱 ──▶ 使用者的信箱
@@ -27,7 +28,7 @@
 
 ## 需要準備
 
-- 一台有公網 IPv4 的 VPS：Ubuntu 或 Debian、x86_64、4 GB 記憶體以上。每位使用者直播 1 小時大約用 4.5 GB 的流量（進出都算）
+- 一台有公網 IPv4 的 VPS：Ubuntu 24.04、Debian 13 或更新的版本、x86_64、4 GB 記憶體以上。每位使用者直播 1 小時大約用 4.5 GB 的流量（進出都算）
 - 一個放在 Cloudflare 上的網域。用到的 Tunnel、Access、Turnstile 都有免費方案
 - 選用：一個可以用 SMTP 寄信的信箱，例如用自己網域的 Proton Mail。要開放註冊、讓人自己重設密碼才需要
 - 選用：在 Twitch 登記一個應用程式（免費），追隨通知要用

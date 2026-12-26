@@ -132,7 +132,7 @@ class Admin:
             busy[u['node_id']] = busy.get(u['node_id'], 0) + sum(x.kbps for x in (live, live.prog) if x.since is not None)
             users.append({
                 'who': u['id'], 'nick': u['nick'], 'email': u['email'], 'state': u['state'], 'region': u['region'], 'node': u['node_id'], 'mode': u['mode'],
-                'on': on, 'phone': live.since is not None, 'barred': u['barred'], 'used': self.engine.month(u['id']), 'quota_gb': u['quota_gb'],
+                'on': on, 'phone': live.since is not None, 'drops': self.engine.drops(u), 'barred': u['barred'], 'used': self.engine.month(u['id']), 'quota_gb': u['quota_gb'],
                 'last': self.store.user(u['id']).val('SELECT max(started_at) FROM lives'), 'ask': asks.get(u['id'])})
         came = {actor: net.split(' ')[0] if ' ' in net else '' for actor, net in self.core.all("SELECT actor,net FROM audit_log WHERE action='join'")}
         return answer({

@@ -1,25 +1,15 @@
 """聚合的接收端。先看排順序，再看註冊和各種亂送的，最後兩端都是真的 MediaMTX，中間用一支會分網路的手機。"""
 import asyncio
 import json
-import logging
 import os
 import random
-import socket
-import subprocess
-import tempfile
 import time
 import unittest
-from pathlib import Path
-from unittest import mock
 
-import aiohttp
-
+from lines import HERE, Desk, Real, later
 from phone import ACK, ALIVE, REG1, REG2, REG3, REG_ERR, REG_NGP, Phone
 from relay import bond
 from relay.bond import FAR, HELD, LAST, SLACK, WAIT, Bond, Link, Order
-from relay.conf import Conf
-
-HERE = '127.0.0.1'
 
 
 class Ordered(unittest.TestCase):
@@ -112,54 +102,17 @@ class Ordered(unittest.TestCase):
         self.assertLessEqual(len(self.order.held), HELD)
 
 
-class Desk(unittest.IsolatedAsyncioTestCase):
-    """註冊、轉送，還有不請自來的。MediaMTX 用一個普通的 socket 代替。"""
+class Register(Desk):
+    """註冊、轉送，還有不請自來的。"""
+    KIND, port, status = Bond, 12892, 12800
 
     async def asyncSetUp(self):
-        self.mtx = self.plug()
-        self.bond = Bond(Conf(srt_in='%s:%d' % self.mtx.getsockname()))
-        self.port, self.status = self.free(), self.free()
-        self.task = asyncio.create_task(self.bond.run(HERE, self.port, self.status))
-        await self.until(lambda: self.bond.to)
-        logging.getLogger('bond').setLevel(logging.ERROR)
+        await super().asyncSetUp()
+        self.bond = self.door
 
     async def asyncTearDown(self):
-        logging.getLogger('bond').setLevel(logging.NOTSET)
-        self.task.cancel()
-        await asyncio.wait((self.task,))
+        await super().asyncTearDown()
         self.assertEqual((self.bond.groups, self.bond.links), ({}, {}))
-
-    def plug(self, to=None):
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.addCleanup(s.close)
-        s.setblocking(False)
-        s.bind((HERE, 0))
-        if to:
-            s.connect((HERE, to))
-        return s
-
-    def free(self):
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.bind((HERE, 0))
-            return s.getsockname()[1]
-
-    async def until(self, done):
-        for _ in range(200):
-            if (got := done()):
-                return got
-            await asyncio.sleep(.01)
-        self.fail('等不到')
-
-    async def hear(self, s, secs=1.0):
-        """收一個。沒有就是 None。"""
-        try:
-            return await asyncio.wait_for(asyncio.get_running_loop().sock_recv(s, 2048), secs)
-        except TimeoutError:
-            return None
-
-    async def ask(self, s, data):
-        s.send(data)
-        return await self.hear(s)
 
     async def joined(self, links=2):
         """註冊好的一支手機：(每個網路的 socket, id)。"""
@@ -188,7 +141,7 @@ class Desk(unittest.IsolatedAsyncioTestCase):
     async def test_an_answer_that_is_too_old(self):
         one, half = self.plug(self.port), os.urandom(256)
         id = (await self.ask(one, REG1 + half))[2:]
-        with mock.patch.object(bond, 'mono', lambda: time.monotonic() + 2 * bond.SEAL):
+        with later(bond, lambda: time.monotonic() + 2 * bond.SEAL):
             self.assertEqual((await self.ask(one, REG2 + id))[:2], REG_NGP)
         self.assertEqual((await self.ask(one, REG2 + id[:-1] + bytes([id[-1] ^ 1])))[:2], REG_NGP)
         self.assertEqual((await self.ask(one, REG2 + id))[:2], REG3)
@@ -293,17 +246,17 @@ class Desk(unittest.IsolatedAsyncioTestCase):
         await self.hear(self.mtx)
         [group] = self.bond.groups.values()
         group.taken, at = 1, time.monotonic()
-        with mock.patch.object(bond, 'mono', lambda: at + bond.FAINT):
+        with later(bond, lambda: at + bond.FAINT):
             await self.ask(two, ALIVE)
             self.assertEqual([len(x) for x in self.bond.status().values()], [1])             # 5 秒沒有聲音：畫面上先不算它
-        with mock.patch.object(bond, 'mono', lambda: at + bond.QUIET + 1):
+        with later(bond, lambda: at + bond.QUIET + 1):
             other = REG2 + os.urandom(128)
             other += self.bond._seal(other[2:], bond.mono())
             self.assertEqual((await self.ask(one, other))[:2], REG_ERR)                      # 換一組來註冊，不能替舊的續命
             self.bond.sweep()
             self.assertEqual((len(group.links), len(self.bond.links)), (1, 1))
             self.assertEqual((await self.ask(one, other))[:2], REG3)
-        with mock.patch.object(bond, 'mono', lambda: at + 2 * bond.QUIET + 9):
+        with later(bond, lambda: at + 2 * bond.QUIET + 9):
             self.bond.sweep()
         self.assertEqual((self.bond.groups, self.bond.links, group.line), ({}, {}, None))
 
@@ -326,70 +279,15 @@ class Desk(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.task.done())
 
 
-class Real(unittest.IsolatedAsyncioTestCase):
-    """真的 MediaMTX 送（有加密）、真的 MediaMTX 收。中間的手機有兩個網路，一快一慢。"""
-    COMMON = 'logDestinations: [stdout]\nrtsp: false\nhls: false\nwebrtc: false\nmoq: false\nrtmp: false\n'
-    PASS = 'correct-horse-battery-staple'
+class TwoNetworks(Real):
+    """中間的手機有兩個網路，一快一慢。"""
+    KIND, NEAR, IN, DOOR, API, STATUS = Bond, 11600, 11890, 11892, 11997, 11800
 
-    async def asyncSetUp(self):
-        random.seed(3)
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        self.dir = Path(d.name)
-        self.relay = self.start('relay', f'srt: true\nsrtAddress: {HERE}:11890\napi: true\napiAddress: {HERE}:11997\nauthInternalUsers:\n'
-                                f'  - {{user: any, pass: , permissions: [{{action: publish}}, {{action: api}}]}}\npaths:\n  live/x:\n    srtPublishPassphrase: {self.PASS}\n')
-        logging.getLogger('bond').setLevel(logging.ERROR)
-        self.server = asyncio.create_task(Bond(Conf(srt_in=f'{HERE}:11890')).run(HERE, 11892, 11800))
-        self.http = aiohttp.ClientSession()
-        await self.until('MediaMTX 沒有起來', self.conns)
-
-    async def asyncTearDown(self):
-        logging.getLogger('bond').setLevel(logging.NOTSET)
-        for x in self.phone, self.http:
-            r = x.close()
-            if r:
-                await r
-        self.server.cancel()
-        await asyncio.wait((self.server,))
-        for p in self.sender, self.relay:
-            p.kill()
-            p.wait()
-
-    def start(self, name, text):
-        (self.dir / f'{name}.yml').write_text(self.COMMON + text)
-        with open(self.dir / f'{name}.log', 'wb') as f:
-            return subprocess.Popen(['mediamtx', self.dir / f'{name}.yml'], stdout=f, stderr=f)
-
-    def stream(self, *nets, passphrase=PASS):
-        self.phone = Phone(11600, (HERE, 11892), *nets)
-        self.sender = self.start('sender', 'srt: false\npaths:\n  x:\n    alwaysAvailable: true\n    alwaysAvailableFile: /cards/offline-landscape.mp4\n    forward:\n'
-                                 f'      - dest: "srt://{HERE}:11600?streamid=publish:live/x:u:p&passphrase={passphrase}&latency=2000"\n')
-
-    async def conns(self):
-        try:
-            async with self.http.get(f'http://{HERE}:11997/v3/srt/conns/list') as r:
-                return {'all': (await r.json())['items']}
-        except aiohttp.ClientError:
-            return None
-
-    async def live(self):
-        return next((x for x in (await self.conns())['all'] if x['state'] == 'publish' and x['packetsReceived'] > 150), None)
-
-    async def until(self, why, done, secs=25):
-        for _ in range(secs * 10):
-            if (got := await done()):
-                return got
-            await asyncio.sleep(.1)
-        self.fail(why + '：\n' + '\n'.join((self.dir / f'{n}.log').read_text()[-800:] for n in ('relay', 'sender') if (self.dir / f'{n}.log').exists()))
-
-    async def nets(self):
-        async with self.http.get(f'http://{HERE}:11800/') as r:
-            told = json.loads(await r.text())
-        self.assertEqual(told['me'], HERE)                                                   # MediaMTX 看到的就是這個位址
-        return told['nets']
+    def phone(self, *nets, **how):
+        self.stream(Phone(self.NEAR, (HERE, self.DOOR), *nets), **how)
 
     async def test_two_networks_one_stream(self):
-        self.stream({'ms': 20, 'jitter': 20}, {'ms': 110, 'jitter': 40})
+        self.phone({'ms': 20, 'jitter': 20}, {'ms': 110, 'jitter': 40})
         first = await self.until('沒有接上', self.live)
         await asyncio.sleep(8)
         one = await self.live()
@@ -397,30 +295,30 @@ class Real(unittest.IsolatedAsyncioTestCase):
         got, lost, again = (one[k] - first[k] for k in ('packetsReceived', 'packetsReceivedLoss', 'packetsReceivedRetrans'))
         self.assertGreater(got, 300)
         self.assertLessEqual(lost + again, got * .02, (got, lost, again))                    # 慢的網路晚到，不會被當成掉了
-        a, b = (n.sent for n in self.phone.nets)
+        a, b = (n.sent for n in self.road.nets)
         self.assertGreater(min(a, b), .1 * (a + b), (a, b))                                  # 兩個網路都有用到
         self.assertEqual(one['packetsReceivedUndecrypt'], 0)
-        nets = await self.nets()
+        nets = await self.told()
         self.assertEqual([len(x) for x in nets.values()], [2])
         self.assertIn(one['remoteAddr'], nets)                                               # app 靠這個知道是哪一支手機
         self.assertNotIn(self.PASS, json.dumps(nets))
 
         # 快的那個斷了：同一條連線繼續，缺的補得回來。再換一個位址接回來
-        self.phone.nets[0].down = True
+        self.road.nets[0].down = True
         await asyncio.sleep(6)
         two = await self.live()
         self.assertEqual(two and two['id'], one['id'])
         self.assertGreater(two['packetsReceivedUnique'] - one['packetsReceivedUnique'], 200)
-        self.phone.nets[0].move()
-        self.phone.nets[0].down = False
-        before = self.phone.nets[0].sent
+        self.road.nets[0].move()
+        self.road.nets[0].down = False
+        before = self.road.nets[0].sent
         await asyncio.sleep(5)
         three = await self.live()
         self.assertEqual(three and three['id'], one['id'])
-        self.assertGreater(self.phone.nets[0].sent - before, 50)
+        self.assertGreater(self.road.nets[0].sent - before, 50)
         missing = three['packetsReceivedLoss'] - (three['packetsReceivedRetrans'] - three['packetsReceivedDrop'])
         self.assertLessEqual(missing, .01 * three['packetsReceived'], three)
-        self.assertEqual(self.phone.wrong, [])
+        self.assertEqual(self.road.wrong, [])
 
     async def test_wrong_passphrase(self):
         """密碼不對的，MediaMTX 會自己拒絕，跟只用一個網路時一樣。"""
@@ -431,10 +329,10 @@ class Real(unittest.IsolatedAsyncioTestCase):
         await self.turned_away('', 'passphrase not provided')
 
     async def turned_away(self, passphrase, why):
-        self.stream({'ms': 5}, {'ms': 5}, passphrase=passphrase)
+        self.phone({'ms': 5}, {'ms': 5}, passphrase=passphrase)
 
         async def refused():
-            return any(f'[conn {HERE}:' in x and f'closed: {why}' in x for x in (self.dir / 'relay.log').read_text().splitlines())
+            return any(f'[conn {HERE}:' in x and f'closed: {why}' in x for x in self.said('relay').splitlines())
         await self.until('沒有拒絕', refused)
         self.assertIsNone(await self.live())
-        self.assertEqual(await self.nets(), {})
+        self.assertEqual(await self.told(), {})

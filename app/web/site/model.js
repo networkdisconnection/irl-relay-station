@@ -2,7 +2,8 @@
 // 直播方式（s.mode）：relay 只用手機；obs 搭配電腦的 OBS；via 也是搭配 OBS，但電腦打不開 Twitch，畫面要送回中繼站再到 Twitch。
 import { dur, fill, mbps } from './text.js';
 
-const TONE = { ok: 'go', low: 'care', frozen: 'care', noobs: 'care', join: 'care', codec: 'care', mute: 'care', nopass: 'care', bonded: 'care', badcode: 'care', astray: 'care', badprog: 'stop', noprog: 'stop',
+const OFTEN = 3;                                     // 十分鐘裡斷線這麼多次，就算現在是通的，也要說
+const TONE = { ok: 'go', drops: 'care', low: 'care', frozen: 'care', noobs: 'care', join: 'care', codec: 'care', mute: 'care', nopass: 'care', bonded: 'care', badcode: 'care', astray: 'care', badprog: 'stop', noprog: 'stop',
   nopull: 'stop', lost: 'stop', silent: 'stop', twitch: 'stop', away: 'rest', ending: 'rest', trying: 'rest', trial: 'rest', passed: 'go', soon: 'go' };
 
 /** 這種走法該說的話。via 只寫了跟 obs 不一樣的那幾句。 */
@@ -51,7 +52,7 @@ function kind(s, T) {
   const p = s.phone, g = s.prog, via = s.mode === 'via', waiting = !p || (via && !g);
   if (s.air === 'trial') return waiting ? s.refused || 'trying' : checks(s, T).every(c => c.mark === 'ok') ? 'passed' : 'trial';
   if (s.block) return s.block;                      // 管理員暫停的話，正在播的時候也要說：OBS 可能還在自己送到 Twitch
-  if (s.air === 'on') return s.state === 'lost' && s.gone == null ? 'silent' : s.state;
+  if (s.air === 'on') return s.state === 'lost' && s.gone == null ? 'silent' : s.state === 'ok' && often(s) ? 'drops' : s.state;
   if (!s.pc) return 'nopc';
   if (waiting && s.refused) return s.refused;      // 手機或電腦連過來了，但是被拒絕
   if (via) {
@@ -71,6 +72,9 @@ function kind(s, T) {
   return p ? (alone ? 'soon' : 'pushing') : alone ? 'ready' : 'manual';
 }
 
+/** 電腦那一段常常斷線。 */
+const often = s => s.mode !== 'relay' && s.drops >= OFTEN;
+
 /** 這一場先改用手機播，現在可以改回電腦的 OBS 了嗎。 */
 const back = s => s.solo === 'via' && (full(s) || Boolean(s.prog && s.prog.ok));
 
@@ -85,7 +89,8 @@ function buttons(k, s, T) {
     if (k === 'ending') return [['stopnow', 1]];
     if (['twitch', 'paused', 'barred'].includes(k)) return [['stop', 1, stop[2]]];
     const main = k === 'away' ? 'back' : !relay && s.agent && ['open', 'end'].includes(s.agent.scene) ? 'scene' : 'away';
-    return [[main, 1], ...(back(s) ? [['pc', 0]] : []), stop];
+    const other = back(s) ? [['pc', 0]] : often(s) && ['drops', 'join'].includes(k) ? [['solo', 0]] : [];
+    return [[main, 1], ...other, stop];
   }
   const refused = [[s.phone ? 'setobs' : 'setph', 1], s.mode === 'obs' ? ['start', 0, 1] : ['trial', 0]];         // 也可能是別人的手機，所以還是可以試播
   const fixpc = [['setobs', 1], ['start', 0, 1]];
@@ -105,12 +110,13 @@ function route(k, s, T) {
     [S.phone, silent ? V.none : p ? `${mbps(p.kbps)} Mbps` : k === 'ending' && !via ? V.stopped : V.wait, first],
     [S.relay, card ? V.card : silent ? V.again : !p ? V.norm : weak ? V.weak : V.line, first === 'weak' ? 'weak' : 'ok']];
   const legs = [first];
+  const loose = k === 'drops';                       // 電腦的兩邊都標成不穩
   if (s.mode !== 'relay') {
-    legs.push(a || (via && s.obs) ? (s.obs || !p ? 'ok' : 'weak') : on ? 'weak' : 'off');
-    stops.push([S.obs, a ? T.scene[a.scene] : on ? V.unk : V.off, a ? 'ok' : on || (via && g) ? 'weak' : 'off']);
+    legs.push(a || (via && s.obs) ? ((s.obs || !p) && !loose ? 'ok' : 'weak') : on ? 'weak' : 'off');
+    stops.push([S.obs, a ? T.scene[a.scene] : on ? V.unk : V.off, a && !loose ? 'ok' : on || (via && g) ? 'weak' : 'off']);
   }
   if (via) {
-    const came = g && !nothing ? (shaky(g) ? 'weak' : 'ok') : '';
+    const came = g && !nothing ? (loose || shaky(g) ? 'weak' : 'ok') : '';
     legs.push(came || (on ? 'down' : 'off'));
     stops.push([S.relay, came === 'weak' ? V.weak : came ? `${mbps(g.kbps)} Mbps` : on ? V.card : V.wait, came || (on ? 'ok' : 'off')]);
   }
@@ -126,7 +132,7 @@ export function look(s, T, stale = 0) {
   if (!s) return { key: 'loading', tone: 'idle', title: T.both.loading[0], sub: T.both.loading[1], stops: [], legs: [], acts: [] };
   const k = kind(s, T), left = { left: dur(s.left || 0, T) }, scene = s.mode === 'relay' ? T.sees.brb : T.sees[s.agent ? s.agent.scene : ''];
   let [title, sub] = said(T, s.mode, k) || T.both.loading;
-  sub = fill(sub, { dur: dur(s.at - (s.since || s.at), T), mbps: mbps(s.phone ? s.phone.kbps : 0), gone: dur(s.gone || 0, T), scene, ...left });
+  sub = fill(sub, { dur: dur(s.at - (s.since || s.at), T), mbps: mbps(s.phone ? s.phone.kbps : 0), gone: dur(s.gone || 0, T), scene, n: s.drops, ...left });
   if (k === 'ok' && s.solo) sub += s.solo === 'obs' ? T.soloNote : back(s) ? T.soloBack : T.soloWait;
   if (k === 'noprog' && s.left != null) sub += fill(T.leftNote, left);
   if (k === 'barred' && s.reason) sub += `\n${fill(T.reason, s)}`;

@@ -23,6 +23,7 @@ ROOT = RIG.parents[1]
 WORK = Path(os.environ.get('WORK', '/tmp/irl-rig'))
 MEDIA = RIG / 'media'
 os.environ.update(DOCKER_HOST=f'unix://{WORK}/docker.sock', DOCKER_CONFIG=f'{WORK}/client', PATH=f"{WORK}/docker:{os.environ['PATH']}")
+ROAM = os.environ.get('ROAM') == '1'                          # 每個人都當作連到一半換過連接埠：同樣的測試，全部經過 roam 再跑一遍
 APP = '' if os.environ.get('PINNED') == '1' else 'irl-relay-app:dev'      # 空的：用 compose.yml 釘的那一份，ctl 自己會去拿
 EXT, ROAD = (['nsenter', f'--net=/var/run/netns/{ns}'] for ns in ('ext', 'road'))
 FFMPEG = ['ffmpeg', '-hide_banner', '-loglevel', 'error']
@@ -78,6 +79,10 @@ def section(name):
 
 
 def done():
+    if ROAM:
+        who = re.findall(r'\[SRT\] \[conn ([\d.]+):\d+\] opened', run('docker', 'compose', 'exec', '-T', 'mediamtx', 'cat', '/logs/mediamtx.log')[1])
+        via = who.count(address('roam'))
+        check('真的都經過 roam', via > 0 and not [x for x in who if x.startswith('198.51.100.')], f'{via} 條，直接連的 {[x for x in who if x.startswith("198.51.100.")]}')
     print('全部通過' if not failed else f'沒過 {len(failed)} 項：{failed}', flush=True)
     sys.exit(bool(failed))
 
@@ -134,6 +139,10 @@ def running(lost=25):
         if state != 'disabled':
             admin('disable', who=uid)
         admin('delete', who=uid)
+    if ROAM:                                                  # 防火牆重新載入會清空，所以一直補
+        who = ', '.join(f'198.51.100.{n} . 8891 timeout 1h' for n in range(2, 255))
+        spawn('sh', '-c', f'while :; do nft add element inet irl_relay moved "{{ {who} }}" 2>/dev/null; sleep .5; done', ns=())
+        time.sleep(4)
 
 
 # ── 看狀態 ──
@@ -314,6 +323,33 @@ def frames(f, seconds):
     at = sorted(float(x) for x in re.findall(r'^\d[\d.]*', out, re.M))
     at = [x for x in at if x > at[-1] - seconds]
     return len(at), round(max(b - a for a, b in zip(at, at[1:])) * 1000)
+
+
+def router(who=''):
+    """外面變成一台家裡的路由器：用核心真的 NAT，連接埠亂選。who：誰要經過它，nft 的寫法。空的就是拿掉。"""
+    run(*EXT, 'nft', 'destroy', 'table', 'ip', 'router')
+    if who:                                                   # back：送到舊的連接埠的，真的路由器不會說什麼，就是不見了
+        net('ext', 'nft', f'''table ip router {{
+            chain out {{ type nat hook postrouting priority srcnat; {who} udp dport 8891 masquerade to :20000-60000 random; }}
+            chain back {{ type filter hook input priority filter; udp sport 8891 ct state new drop; }}
+        }}''')
+
+
+def swap():
+    """路由器忘了現在的連線：下一個封包就從另一個連接埠出去。有的路由器、寬頻業者、加速器，直播到一半會這樣。"""
+    must(run(*EXT, 'python3', '-I', '-c', '''
+import socket, struct
+s = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 12)              # NETLINK_NETFILTER
+s.send(struct.pack('=IHHII', 20, 1 << 8 | 2, 5, 1, 0) + struct.pack('=BBH', socket.AF_INET, 0, 0))      # ctnetlink 的「全部刪掉」
+raise SystemExit(-struct.unpack('=i', s.recv(99)[16:20])[0])'''))
+
+
+def smooth(f, seconds, each=lambda: None):
+    """這幾秒，觀眾是不是每一格都收到，而且從頭到尾是同一條連線。each：這段時間裡一直做的事。回傳 (是不是, 說明)。"""
+    c, line = f.conn(), f.on_twitch()
+    card = wait(lambda: each() or not f.online('out'), seconds)
+    count, gap = frames(f, seconds)
+    return card is None and len(c) == 1 and f.conn() == c and f.on_twitch() == line and gap < 60, f'{count} 格，最多隔 {gap} 毫秒；{numbers(detail(f))}'
 
 
 def card_seen(f, seconds):

@@ -6,6 +6,7 @@ import os
 import signal
 import time
 
+import rig
 from rig import (PUBLIC, ROAD, WORK, User, card_seen, check, detail, done, flaws, frames, holes, owner, must, net, numbers, quality, road, run, running, section, spawn, start, sweep,
                  unfilled, used, wait)
 
@@ -32,11 +33,8 @@ def nets(f):
 
 
 def smooth(f, seconds):
-    """這幾秒，觀眾是不是每一格都收到，而且從頭到尾是同一條連線。回傳 (是不是, 說明)。"""
-    c, line = f.conn(), f.on_twitch()
-    card = card_seen(f, seconds)
-    count, gap = frames(f, seconds)
-    return not card and len(c) == 1 and f.conn() == c and f.on_twitch() == line and gap < 60, f'{count} 格，最多隔 {gap} 毫秒；{numbers(detail(f))}；{nets(f)} kbps'
+    ok, info = rig.smooth(f, seconds)
+    return ok, f'{info}；{nets(f)} kbps'
 
 
 def quiet():

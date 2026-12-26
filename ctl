@@ -147,7 +147,7 @@ check)     # 從中繼站的容器裡面，連連看主機、其他容器，還�
 	say "主機、其他容器和你給的，共 ${#all[@]} 個位址和埠。主機自己連得到 $n 個"
 	[ "$n" -gt 0 ] || die '連主機自己也都連不到，所以無法比較。'
 	bad=0
-	for box in app mediamtx cards out bond; do
+	for box in app mediamtx cards out bond roam; do
 		got=$(dc exec -T "$box" sh -s -- "${all[@]}" <scripts/knock.sh) && [[ $got = *"試了 ${#all[@]} 個" ]] || die "✗ $box 裡面沒有試完，請用 ./ctl status 確認它有沒有在執行"
 		got=$(grep -v 試了 <<<"$got" | sort | tr '\n' ' ' || true)
 		if [ -z "$got" ]; then say "✓ $box 一個都連不到"; else say "✗ $box 連得到：$got"; bad=1; fi

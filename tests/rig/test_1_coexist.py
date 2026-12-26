@@ -67,7 +67,7 @@ check('外面的 443（Twitch）、587（寄信）和 7844（Cloudflare）通', 
 box = ('docker', 'exec', 'prod-cloudflared')
 free = [name for name, ip, port in targets if from_app(ip, port, box)]
 code, text = ctl('check', *(f'{ip}:{port}' for _, ip, port in targets))
-check('ctl check 也說一個都連不到', code == 0 and all(f'✓ {box} 一個' in text for box in ('app', 'mediamtx', 'cards', 'out', 'bond')), text.replace('\n', '  '))
+check('ctl check 也說一個都連不到', code == 0 and all(f'✓ {box} 一個' in text for box in ('app', 'mediamtx', 'cards', 'out', 'bond', 'roam')), text.replace('\n', '  '))
 check('對照：沒有隔離規則的容器，連得到主機的 SSH', '主機 SSH' in free, f'連得到：{"、".join(free)}')
 
 section('外面送來的大封包')

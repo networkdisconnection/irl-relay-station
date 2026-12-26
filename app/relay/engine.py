@@ -111,7 +111,7 @@ class Engine:
 
     async def run(self):
         async with asyncio.TaskGroup() as g:
-            for seconds, work in (1, self.sample), (1, self.look), (2, self.api.bonded), (.5, self.act), (5, self.chart), (60, self.save):
+            for seconds, work in (1, self.sample), (1, self.look), (2, self.api.bonded), (2, self.api.roamed), (.5, self.act), (5, self.chart), (60, self.save):
                 g.create_task(every(seconds, work))
 
     async def sample(self):
@@ -129,7 +129,7 @@ class Engine:
                 readers.setdefault(c.path, []).append(c)
         t = mono()
         for ch in self.channels():
-            uid, live, code = ch['user_id'], self.live(ch), ch['code']
+            uid, live, code, obs = ch['user_id'], self.live(ch), ch['code'], self.obs.get(ch['user_id'])
             for kind in live.feed(pushing.get(f'live/{code}'), t):
                 self._happened(ch, live, kind)
             for kind in live.prog.feed(pushing.get(f'prog/{code}'), t):
@@ -137,7 +137,7 @@ class Engine:
             live.rx, live.prog.rx = live.rx + live.prog.rx, 0      # 流量算在一起
             live.writer = pushing[f'out/{code}'].user if f'out/{code}' in pushing else ''
             live.lag = LAG if 'via' in (ch['mode'], BACK.get(ch['solo'])) else 0
-            live.saw_readers(readers.get(f'live/{code}', []), t)
+            live.saw_readers(readers.get(f'live/{code}', []), t, not obs or obs.scene in AUTO)
             if self.listeners.get(uid):
                 self.send(uid, self.view(uid))
 
@@ -188,6 +188,8 @@ class Engine:
             if live.missed != (ch['mode'] == 'via' and ch['air'] == 'on' and t - live.prog.fresh >= SILENT):
                 live.missed = not live.missed     # 直播中，OBS 送回來的畫面不見了，或又回來了
                 self.note(uid, 'noprog' if live.missed else 'prog')
+                if live.missed and (live.prog.since is not None or vanished(ch, live, obs) == 'lost'):        # 人停的不算
+                    live.dropped(t)
             what, why = decide(ch, live, obs, t, self.conf.stop_s, self.conf.lost_s)
             live.block = self.blocked(ch) if ch['air'] == 'off' or self.store.get('paused') == '1' or ch['barred'] is not None else None
             over = self.month(uid) >= ch['quota_gb'] * GB
@@ -333,6 +335,7 @@ class Engine:
     def _began(self, uid, mode, by):
         self.store.user(uid).run('INSERT INTO lives(started_at,mode) VALUES(?,?)', now(), mode)
         self.note(uid, 'start', by=by)
+        self.lives[uid].drops.clear()
         for listen in self.on_start:
             listen(uid)
 
@@ -392,6 +395,7 @@ class Engine:
         if ch['solo'] != 2:
             return
         await self._call(ch, live, lambda: not live.prog.silent(mono()) and live.prog.format_ok())
+        live.drops.clear()                        # 人說電腦好了，就從頭算
         await self._switch(ch['user_id'], {'mode': 'via', 'solo': 0, 'away': 0}, {'mode': 'relay', 'solo': 2, 'away': ch['away']})
         self.note(ch['user_id'], 'pc')
 
@@ -471,8 +475,11 @@ class Engine:
         obs = self.obs.get(ch['user_id'])
         # OBS 的畫面會經過中繼站的話，就算控制頁不在，也可以由這裡換成離線卡
         if ch['mode'] == 'obs' or (ch['mode'] == 'via' and here(obs) and obs.level >= SWITCH and 'away' in obs.names):
+            was = obs and obs.scene
             await self._order(ch['user_id'], 'scene', 'away')
-            return self.note(ch['user_id'], 'away', by=by)
+            if was != 'away':                     # 在聊天室連打兩次，只記一次
+                self.note(ch['user_id'], 'away', by=by)
+            return
         out = f"out/{ch['code']}"
         await self._switch(ch['user_id'], {'away': 1})
         for _ in range(5):                        # 要確認真的沒有畫面在送，才能說「已暫離」
@@ -487,7 +494,11 @@ class Engine:
         if ch['away']:
             await self._switch(ch['user_id'], {'away': 0}, {'away': 1})
         elif ch['mode'] != 'relay' and ch['air'] == 'on':
-            await self._order(ch['user_id'], 'scene', self._best(live, self._obs(ch['user_id'])))
+            obs = self._obs(ch['user_id'])
+            was = obs.scene
+            await self._order(ch['user_id'], 'scene', self._best(live, obs))
+            if was in AUTO:                       # 本來就沒有離開
+                return
         else:
             return
         self.note(ch['user_id'], 'back', by=by)
@@ -557,12 +568,17 @@ class Engine:
         keyless = {who == self.api.bond and 'not provided' in w for who, w in why if 'passphrase' in w}      # 會檢查到 passphrase，就表示連線碼是對的
         return 'badcode' if not keyless else 'nopass' if False in keyless else 'bonded'
 
+    def drops(self, ch):
+        """電腦和中繼站之間，最近斷線過幾次。只用手機播的話，沒有這一段。"""
+        return self.live(ch).lately(mono()) if ch['mode'] != 'relay' else 0
+
     def view(self, uid):
         """給前端的狀態。每個欄位都是明確列出來的，沒有任何碼、金鑰、IP。"""
         ch = self.channel(uid)
         live, t = self.live(ch), mono()
         prog = self._numbers(live.prog)
-        obs = live.readers and {'rtt': live.readers[0].rtt and round(live.readers[0].rtt), 'resent': live.readers[0].resent and round(live.readers[0].resent, 1), 'wait': live.readers[0].wait}
+        pull = live.readers[0] if live.readers else None
+        obs = pull and {'rtt': pull.rtt and round(pull.rtt), 'resent': pull.resent and round(pull.resent, 1), 'wait': pull.wait, 'moves': pull.moves}
         o = self.obs.get(uid)
         return {
             't': 'state', 'at': now(), 'state': self.state(ch, live, t), 'mode': ch['mode'], 'air': ch['air'],
@@ -570,7 +586,7 @@ class Engine:
             'gone': None if live.gone is None else round(t - live.gone), 'left': left(ch, live, self.obs.get(uid), t, self.conf.stop_s, self.conf.lost_s),
             'phone': self._numbers(live, takes(ch['mode'])), 'refused': self.refused(ch, live, t),
             'prog': prog and {**prog, 'line': live.prog.line() if ch['air'] != 'on' else None},
-            'obs': obs or None, 'out': live.forward, 'block': live.block, 'reason': ch['barred'] or '', 'solo': BACK.get(ch['solo']),
+            'obs': obs, 'drops': self.drops(ch), 'out': live.forward, 'block': live.block, 'reason': ch['barred'] or '', 'solo': BACK.get(ch['solo']),
             'pc': self._ready_pc(uid, ch['mode']),
             'agent': o and o.alive and {'scene': o.scene, 'streaming': o.streaming, 'full': o.level >= FULL} or None,
             'line': live.line() if ch['air'] != 'on' else None, 'backup': self.conf.rtmps_open,
@@ -580,7 +596,7 @@ class Engine:
         """手機，或 OBS 送回來的畫面，現在的速度和格式。"""
         c, tracks = x.conn, x.tracks or {}
         return c and {
-            'kind': c.kind, 'nets': c.nets, 'kbps': round(x.kbps), 'wait': c.wait, 'rtt': c.rtt and round(c.rtt), 'loss': None if x.loss is None else round(x.loss, 1),
+            'kind': c.kind, 'nets': c.nets, 'moves': c.moves, 'kbps': round(x.kbps), 'wait': c.wait, 'rtt': c.rtt and round(c.rtt), 'loss': None if x.loss is None else round(x.loss, 1),
             'lost': x.lost if c.packets else None, 'size': next((s for s in tracks.values() if s), None), 'tracks': sorted(tracks),
             'ok': x.format_ok(video), 'wrong': x.wrong(video)}
 

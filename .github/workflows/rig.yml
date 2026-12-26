@@ -3,7 +3,7 @@ name: rig
 
 on:
   push:
-    branches: [main, 'rig/**']
+    branches: [main, 'rig/**', 'roam/**']
     paths: ['app/**', '!app/web/**', 'compose.yml', 'ctl', 'guard/**', 'scripts/**', 'cards/*.mp4', 'caddy/**', 'tests/rig/**', '!tests/rig/soak.py', 'tests/fresh.sh', 'tests/services.py', 'tests/unit/post.py', 'tests/cloudflare.py', 'tools/pull.sh', '.env.example', 'bootstrap.sh', 'tests/ci.sh', '.github/workflows/rig.yml', '.github/workflows/run.yml']
 
 permissions:
@@ -15,8 +15,13 @@ concurrency:
 
 jobs:
   rig:
+    if: ${{ !startsWith(github.ref_name, 'roam/') }}
     uses: ./.github/workflows/run.yml
     with: {what: rig, minutes: 50, root: true}
+  roam:
+    if: ${{ !startsWith(github.ref_name, 'rig/') }}
+    uses: ./.github/workflows/run.yml
+    with: {what: roam, minutes: 50, root: true}
   fresh:
     if: ${{ github.ref_name == 'main' }}
     uses: ./.github/workflows/run.yml

@@ -3,7 +3,7 @@ name: checks
 
 on:
   push:
-    branches-ignore: ['ci-log/**', 'soak/**', 'rig/**', 'obs/**']
+    branches-ignore: ['ci-log/**', 'soak/**', 'rig/**', 'obs/**', 'roam/**']
 
 permissions:
   contents: write

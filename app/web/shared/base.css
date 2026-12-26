@@ -45,6 +45,7 @@ section h2{font-size:1.125rem;font-weight:700;line-height:1.5}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;border:2px solid var(--ink2)}
 .dot.on{background:var(--go);border-color:var(--go)}
 .dot.bad{background:var(--stop);border-color:var(--stop)}
+.dot.care{background:var(--care);border-color:var(--warn)}
 table{border-collapse:collapse;width:100%;font-size:.9375rem}
 th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);font-weight:400;vertical-align:top}
 th{color:var(--ink2);font-size:.875rem}
