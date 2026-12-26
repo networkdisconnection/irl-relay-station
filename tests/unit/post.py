@@ -42,7 +42,7 @@ class PostOffice:
     def __init__(self, user, token, host='localhost'):
         self.user, self.token, self.host = user, token, host
         self.letters, self.tokens = [], []       # 收到的信；有人拿來登入的權杖
-        self.plain, self.nobody, self.busy, self.closed = False, set(), set(), False      # 不會加密；沒有這些收件人；這些收件人晚一點才收；不收信
+        self.plain, self.nobody, self.busy, self.closed, self.rude = False, set(), set(), False, ''      # 不會加密；沒有這些收件人；這些收件人晚一點才收；不收信；道別時不好好說
 
     async def start(self, address='127.0.0.1', port=0):
         self._server = await asyncio.start_server(self._talk, address, port)
@@ -98,7 +98,8 @@ class PostOffice:
                         self.letters.append(email.message_from_bytes(data, policy=email.policy.default))
                         await say('250 sent')
                     case 'QUIT':
-                        await say('221 bye')
+                        if self.rude != 'gone':
+                            await say(self.rude or '221 bye')
                         break
                     case _:
                         await say('250 ok')

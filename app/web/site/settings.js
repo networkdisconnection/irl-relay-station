@@ -4,7 +4,7 @@ import { change, kept, mailPart, reach } from './enter.js';
 import { choose, input, radios, room as named, toggle } from './parts.js';
 import { card } from './picture.js';
 import { call, load, me, secret } from './session.js';
-import { day, fill, gb, T } from './text.js';
+import { called, day, fill, gb, T } from './text.js';
 
 /** 換一把 Twitch 金鑰，或刪除。懶人包也用這一個。done：做完之後要做什麼。 */
 export function target(done) {
@@ -21,8 +21,8 @@ export function target(done) {
   form.onsubmit = e => { e.preventDefault(); put.click(); };
   form.append(el('label', 'f', T.keyField, key), put);
   if (!me.target) return form;
-  return [el('p', '', fill(T.keyHave, { last4: me.target })), el('details', '', el('summary', '', T.keyChange), form, btn('small', T.keyDelete, async () => {
-    if (!await ask(T.askKey, T.keyDelete, T.cancel)) return;
+  return [el('p', '', fill(T.keyHave, { last4: me.target })), el('details', '', el('summary', '', T.keyChange), form, btn('small soft', T.keyDelete, async () => {
+    if (!await ask(T.askKey, T.keyDelete, T.cancel, '')) return;
     await call('/api/me/target', { key: null });
     await load();
     toast(T.keyGone);
@@ -56,11 +56,11 @@ export function settings(root, ctx) {
   const list = el('div');
   async function keys() {
     const have = (await call('/api/me/keys')).keys;
-    list.replaceChildren(have.length ? el('ul', 'keys', ...have.map(k => el('li', '', el('strong', '', k.label),
-      el('span', 'note', [k.label === T.kind[k.kind] ? '' : T.kind[k.kind], fill(T.made, { day: day(k.created_at) }), k.used_at ? fill(T.used, { day: day(k.used_at) }) : T.unused].filter(Boolean).join('，')),
-      btn('small', T.revoke, async () => {
+    list.replaceChildren(have.length ? el('ul', 'keys', ...have.map(k => el('li', '', el('strong', '', called(k.label)),
+      el('span', 'note', [called(k.label) === T.kind[k.kind] ? '' : T.kind[k.kind], fill(T.made, { day: day(k.created_at) }), k.used_at ? fill(T.used, { day: day(k.used_at) }) : T.unused].filter(Boolean).join('，')),
+      btn('small soft', T.revoke, async () => {
         const [title, text] = T.askRevoke;
-        if (!await ask([fill(title, k), text], T.revoke, T.cancel, '')) return;
+        if (!await ask([fill(title, { label: called(k.label) }), text], T.revoke, T.cancel, '')) return;
         await call('/api/me/revoke', { name: k.name });
         toast(T.revoked);
         await keys();

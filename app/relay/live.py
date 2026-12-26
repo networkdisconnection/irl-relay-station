@@ -9,7 +9,8 @@ from .obs import AUTO, DOWN, FULL, SWITCH, wanted
 from .store import now
 
 WEAK, FINE = 800, 1000       # kbps。低於 800 持續 3 秒算訊號弱；1000 以上持續 5 秒才算恢復
-LATE, PROMPT = 2500, 1500    # 毫秒。延遲太久也算訊號弱：缺的封包來不及重送，速度看起來夠，畫面還是會破
+LATE, PROMPT = 5 / 6, 1 / 2  # 來回時間是畫面延遲的幾成。太久也算訊號弱：缺的封包來不及重送，速度看起來夠，畫面還是會破
+HELD = 1000, 3000            # 毫秒。畫面延遲（手機的 latency）最多算這麼多，最少也算這麼多。懶人包建議 3 秒，也可以選 2 秒或 1 秒
 START = 3                    # 連續收到 3 秒才開播
 SILENT = 4                   # 這麼久沒資料，畫面上就說手機斷線
 READY = 5                    # OBS 接上之後，最多要這麼久才有畫面：等下一個關鍵格 2 秒，認格式、解碼再 2 秒多
@@ -116,9 +117,10 @@ class Live:
 
     def _judge(self, t):
         did, avg, rtt = [], self.kbps, self.conn.rtt or 0
+        held = min(max(self.conn.wait or HELD[1], HELD[0]), HELD[1])
         if len(self.rates) < 3:
             return did
-        good, poor = avg >= FINE and rtt < PROMPT, avg < WEAK or rtt >= LATE
+        good, poor = avg >= FINE and rtt < PROMPT * held, avg < WEAK or rtt >= LATE * held
         self.steady = (t if self.steady is None else self.steady) if good else None
         if self.weak:
             self._ok = (t if self._ok is None else self._ok) if good else None

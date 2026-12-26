@@ -27,7 +27,7 @@ export function apply(root, { reload }) {
       me.contact && el('section', '', reach(T.askAdmin, me.contact)),
       el('section', '', el('div', 'part', el('h2', '', T.account), el('p', 'note', fill(T.you, me)), btn('small', T.changePass, change)),
         el('div', 'part', el('h2', '', T.email), ...mailPart(reload)),
-        el('div', 'part', el('h2', '', T.leave), el('p', 'note', T.leaveNote), btn('small risk', T.leave, async () => {
+        el('div', 'part', el('h2', '', T.leave), el('p', 'note', T.leaveNote), btn('small soft', T.leave, async () => {
           if (!await ask(T.askLeave, T.leave, T.cancel, '')) return;
           await call('/api/me/leave', {});
           location.replace('/');

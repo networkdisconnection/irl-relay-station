@@ -158,15 +158,19 @@ class Accounts:
             self._seat()
             self.core.run('UPDATE channels SET barred=NULL WHERE user_id=?', uid)
 
+    def desk(self):
+        """有新的申請，通知寄到哪個信箱：站長在管理頁填的。沒有填，就寄到 .env 寫的那一個。"""
+        return self.store.get('notice') or self.conf.owner
+
     async def report(self):
         """有新的申請，寄信告訴站長。上一封還沒滿 10 分鐘的話先等等，這段時間裡的合成一封。寄不出去的話，之後再試。"""
         t = now()
         new = self.core.all("SELECT u.login,a.at FROM asks a JOIN users u ON u.id=a.user_id WHERE a.answer='' AND a.at>? AND a.at<? ORDER BY a.at", int(self.store.get('told_at', 0)), t)
-        if not new or not self.mail.ready or not self.conf.owner or t - self._told < 600:
+        if not new or not self.mail.ready or not self.desk() or t - self._told < 600:
             return
         self._told, names = t, '、'.join(r['login'] for r in new[:10]) + ('……' if len(new) > 10 else '')
         with suppress(Refused):
-            await self.mail.send(self.conf.owner, 'tw', 'asked', n=len(new), names=names, link=f'https://{self.conf.admin_host}/')
+            await self.mail.send(self.desk(), 'tw', 'asked', n=len(new), names=names, link=f'https://{self.conf.admin_host}/')
             self.store.put('told_at', new[-1]['at'])
 
     def answered(self, uid, what):

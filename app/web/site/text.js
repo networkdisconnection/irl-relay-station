@@ -40,6 +40,10 @@ export function chosen(lang) {
 export const lang = () => (T.lang === 'zh-Hans' ? 'cn' : 'tw');
 export const guess = () => chosen() || (/^zh-(cn|sg|hans)/i.test(navigator.language) ? 'cn' : 'tw');
 
+/** 裝置的名稱多半是懶人包幫忙取的，換語言時也要跟著換。使用者自己取的就照原樣。 */
+const PRESET = [['我的手機', '我的手机'], ['家裡的電腦', '家里的电脑'], ['看畫面的電腦', '看画面的电脑'], ['手機定位', '手机定位'], ['電腦的 OBS', '电脑的 OBS'], ['Android', '安卓']];
+export const called = label => (PRESET.find(both => both.includes(label)) || [label, label])[lang() === 'cn' ? 1 : 0];
+
 export const fill = (text, v = {}) => text.replace(/\{(\w+)\}/g, (all, k) => v[k] ?? all);
 
 export function dur(secs, t = T) {

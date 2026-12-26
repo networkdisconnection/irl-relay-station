@@ -70,9 +70,10 @@ class Browser {
 
   see(words, ms) { return this.until(words, 'w => document.body.innerText.includes(w)', [words], ms); }
 
-  /** 真的按下去：WebDriver 會先捲到看得到的地方，被蓋住就會說。 */
+  /** 真的按下去：先捲到中間，被蓋住的話 WebDriver 會說。它自己只捲到剛好看得到，「功能」頁上面固定著預覽，會壓到。 */
   async press(what, code, args) {
-    const e = Object.values(await this.until(what, code, args))[0];
+    const found = await this.until(what, code, args), e = Object.values(found)[0];
+    await this.run("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })", found);
     await this.do('POST', `/element/${e}/click`, {});
     return e;
   }
@@ -156,6 +157,8 @@ async function walk(name, b) {
   await b.tab('功能');
   await b.see('28°C');
   for (const x of ['速度和里程', '地圖', '字幕']) await b.turnOn(x);
+  const [top, bottom, tall] = await b.run("() => { const r = document.querySelector('.prev').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; }");
+  assert.ok(top > 40 && bottom < tall, `捲到字幕的開關時，看不到預覽：${[top, bottom, tall].map(Math.round)}`);
   await b.see('已儲存');                                                // 跳出來的提示不能擋住下面的按鈕
   assert.ok(await b.run("() => { const t = document.getElementById('toast'), r = t.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== t; }"), '提示擋住了下面的東西');
   await b.click('連接手機定位');

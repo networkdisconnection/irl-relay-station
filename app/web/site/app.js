@@ -1,5 +1,5 @@
 // 進入點：先看網址是哪一種連結，再看有沒有登入，然後在四個頁籤之間切換。
-import { $, api, btn, complain, dialog, el, keep, Problem, renew, say, svg } from './dom.js';
+import { $, api, btn, busy, complain, dialog, el, keep, Problem, renew, say, svg, toast } from './dom.js';
 import { Feed } from './feed.js';
 import { call, load, me, whenOut } from './session.js';
 import { chosen, fill, guess, lang, speak, T } from './text.js';
@@ -150,14 +150,16 @@ function language(redraw) {
   b.hidden = false;
   b.textContent = T.other;
   heading();
-  b.onclick = async () => {
+  b.onclick = () => busy(b, async () => {
     const next = lang() === 'cn' ? 'tw' : 'cn';
     chosen(next);
     await speak(next);
+    toast('');                                       // 還沒消失的提示是上一種語言
+    // 浮層也跟著換。先存好再重畫：城市的名稱是中繼站照這個設定給的。網路慢的話不等，之後會自己更新
+    if (me && me.scope === 'full' && !me.guest) await Promise.race([call('/api/me/settings', { lang: next }).catch(complain), new Promise(ok => { setTimeout(ok, 1500); })]);
     language(redraw);
     redraw();
-    if (me && me.scope === 'full' && !me.guest) call('/api/me/settings', { lang: next }).catch(complain);      // 浮層也跟著換
-  };
+  });
 }
 
 async function start() {

@@ -4,7 +4,7 @@ import { live } from './live.js';
 import { radios } from './parts.js';
 import { T } from './text.js';
 
-const LINE = { kind: 'srt', nets: null, size: [1920, 1080], tracks: ['H264', 'MPEG-4 Audio'], ok: true, wrong: null };
+const LINE = { kind: 'srt', nets: null, wait: 3000, size: [1920, 1080], tracks: ['H264', 'MPEG-4 Audio'], ok: true, wrong: null };
 const DOES = { trial: 'trial', tried: 'ready', untrial: 'ready', start: 'ok', away: 'away', back: 'ok', stop: 'ready' };      // 按了哪個按鈕，會變成哪一種情況
 const NOTES = { trial: ['trial'], ready: ['end', { by: 'me' }], ok: ['back', { by: 'me' }], away: ['away', { by: 'me' }], low: ['weak'], lost: ['lost'] };
 const FAST = 6;                                      // 試播要看一分鐘的線路，這裡演快一點

@@ -6,6 +6,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import { gzipSync } from 'node:zlib';
+import { odd } from './han.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)), WEB = join(ROOT, 'app/web'), read = f => readFileSync(f, 'utf8');
 const walk = d => readdirSync(d).flatMap(f => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
@@ -34,6 +35,8 @@ async function test(name, fn) {
     console.log(`  FAIL  ${name}\n${String(e.stack || e).split('\n').slice(0, 12).map(l => `          ${l}`).join('\n')}`);
   }
 }
+
+const tw = (await load('tw.js')).default, cn = (await load('cn.js')).default;
 
 await test('每個檔案的語法，和它們互相匯入的名稱', async () => {
   const wrong = [];
@@ -84,8 +87,17 @@ await test('存在電腦裡的那一份，控制頁和浮層要用的都有', ()
   return `${list.length} 個檔`;
 });
 
-await test('OBS 的場景檔照著約定（docs/obs-template.md）', () => {
-  const text = read(join(sites.site, 'obs-template.json')), t = JSON.parse(text), wrong = [], need = (ok, what) => { if (!ok) wrong.push(what); };
+await test('OBS 的場景檔照著約定（docs/obs-template.md），換成簡體也是', async () => {
+  const { filled } = await load('guide.js'), raw = read(join(sites.site, 'obs-template.json')), has = { pull: 'srt://a?x=1', agent: 'https://a/agent#k1', overlay: 'https://a/o#k2', level: 5 };
+  globalThis.location = { origin: 'https://a' };
+  const [tw2, cn2] = [false, true].map(cn => filled(raw, has, cn)), han = x => [...new Set(x.match(/"[^"]*\p{Script=Han}[^"]*"/gu))];
+  assert.equal(filled(raw, has), tw2);
+  assert.ok(!/\{\{/.test(tw2 + cn2) && JSON.parse(cn2).sources.length === JSON.parse(tw2).sources.length);
+  const known = [...readFileSync(join(ROOT, 'app/relay/obs.py'), 'utf8').matchAll(/'(?:open|live|low|brb|away|end)': \(([^)]+)\)/g)].map(([, x]) => x.match(/[^', ]+/g)).map(x => [x[0], x.at(-1)]);
+  for (const [a, b] of known) assert.ok(han(tw2).includes(`"${a}"`) && han(cn2).includes(`"${b}"`) && cn.sceneNames.includes(b) && tw.sceneNames.includes(a), a);
+  assert.equal(odd('cn', han(cn2).join('')), '');
+  for (const x of JSON.parse(cn2).sources.filter(s => s.id === 'scene')) for (const i of x.settings.items) assert.ok(JSON.parse(cn2).sources.some(s => s.name === i.name), i.name);
+  const text = raw, t = JSON.parse(text), wrong = [], need = (ok, what) => { if (!ok) wrong.push(what); };
   const scene = names => t.sources.find(s => s.id === 'scene' && names.includes(s.name)), using = what => t.sources.filter(s => JSON.stringify(s.settings).includes(what));
   need(t.name && t.current_scene, '沒有 name 或 current_scene，OBS 不讓人匯入');
   for (const [, role, names] of readFileSync(join(ROOT, 'app/relay/obs.py'), 'utf8').matchAll(/'(open|live|low|brb|away|end)': \(([^)]+)\)/g)) need(scene(names), `少了場景 ${role}`);
@@ -117,7 +129,6 @@ await test('沒有會被 CSP 擋下，或把文字當成 HTML 的寫法', () => 
   assert.deepEqual(wrong, []);
 });
 
-const tw = (await load('tw.js')).default, cn = (await load('cn.js')).default;
 const holes = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
 
 await test('繁體和簡體的文字一一對應', () => {
@@ -137,19 +148,19 @@ await test('繁體和簡體的文字一一對應', () => {
   return `${n} 段`;
 });
 
-/** 某個編碼收了哪些漢字。繁體用 Big5，簡體用 GB2312，混到另一種就會被抓出來。 */
-function chars(encoding, rows, cells) {
-  const d = new TextDecoder(encoding), out = new Set();
-  for (const a of rows) for (const b of cells) for (const c of d.decode(new Uint8Array([a, b]))) if (/\p{Script=Han}/u.test(c)) out.add(c);
-  return out;
-}
-const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-
 await test('繁體裡沒有簡體字，簡體裡沒有繁體字', async () => {
-  const big5 = chars('big5', range(0xa4, 0xf9), [...range(0x40, 0x7e), ...range(0xa1, 0xfe)]), gb = chars('gbk', range(0xb0, 0xf7), range(0xa1, 0xfe));
-  const texts = x => (typeof x === 'string' ? [x] : Object.values(x).flatMap(texts)), odd = (list, set) => [...new Set(texts(list).join('').match(/\p{Script=Han}/gu))].filter(c => !set.has(c)).join('');
-  assert.equal(odd({ ...tw, other: '' }, big5), '', '繁體');
-  assert.equal(odd({ ...cn, other: '' }, gb), '', '簡體');
+  const texts = x => (typeof x === 'string' ? [x] : Object.values(x).flatMap(texts));
+  for (const [lang, T] of [['tw', tw], ['cn', cn]]) assert.equal(odd(lang, texts({ ...T, other: '' }).join('')), '', lang);
+});
+
+await test('懶人包幫忙取的裝置名稱，兩種語言都換得過去', async () => {
+  const { called, speak } = await load('text.js'), names = T => [T.phoneName, T.pcName, T.watchName, T.loc, ...Object.values(T.putWhere).map(([x]) => x)];
+  globalThis.document = { documentElement: {} };
+  for (const [now, mine, other] of [['tw', tw, cn], ['cn', cn, tw]]) {
+    await speak(now);
+    assert.deepEqual([names(other).map(called), names(mine).map(called), called('阿海的 iPhone')], [names(mine), names(mine), '阿海的 iPhone']);
+  }
+  delete globalThis.document;
 });
 
 await test('沒有用不到的文字', () => {
@@ -182,7 +193,7 @@ await test('後端每一個錯誤代號和事件都有文字', () => {
 
 const { look, checks, happened } = await load('model.js'), { worded } = await load('text.js');
 const said = Object.fromEntries([['tw', tw], ['cn', cn]].map(([k, raw]) => [k, Object.fromEntries(['ios', 'and'].map(ph => [ph, worded(raw, raw.phone[ph])]))]));      // 換成那種手機的說法，跟網頁一樣
-const PHONE = { kind: 'srt', kbps: 5000, rtt: 40, loss: .4, lost: 3, size: [1920, 1080], tracks: ['H264', 'MPEG-4 Audio'], ok: true, wrong: null };
+const PHONE = { kind: 'srt', kbps: 5000, wait: 3000, rtt: 40, loss: .4, lost: 3, size: [1920, 1080], tracks: ['H264', 'MPEG-4 Audio'], ok: true, wrong: null };
 const base = { t: 'state', at: 10_000, state: 'ok', mode: 'relay', air: 'on', since: 6000, auto: true, tried: true, hold: false, gone: null, left: null, phone: PHONE, prog: null, refused: null, obs: null, pc: true,
   out: 'forwarding', block: null, solo: null, agent: null, line: null, used: { live: 1e9, month: 5e9, quota: 3e11 }, backup: false };
 const AGENT = { scene: 'live', streaming: true, full: true }, OBS = { ...base, mode: 'obs', out: null, agent: AGENT, obs: { rtt: 10, resent: 0 } };
@@ -283,14 +294,14 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   assert.deepEqual([away(null).mark, away(null).sub, away('nopass').mark, away('nopass').title], ['', '等待手機連線', 'bad', '手機設定需要調整']);
   assert.equal(away('nopass').sub, tw.both.nopass[1]);
   const line = (kbps, good, phone = {}) => checks({ ...base, air: 'trial', state: 'trial', phone: { ...PHONE, ...phone }, line: { secs: 60, good, slow: kbps < 2250, kbps } }, said.tw.ios).find(c => c.id === 'line');
-  assert.deepEqual(line(4900, true), { id: 'line', mark: 'ok', title: '網路穩定', sub: '延遲 40 毫秒，掉包 0.4%', loose: true });
+  assert.deepEqual(line(4900, true), { id: 'line', mark: 'ok', title: '網路穩定', sub: '網路延遲 40 毫秒，掉包 0.4%', loose: true });
   assert.deepEqual(line(2500, true), { id: 'line', mark: 'ok', title: '網路穩定', sub: '速度 2.5 Mbps，可以直播，但畫面不會太清楚', loose: true });
-  assert.equal(line(2500, true, { tracks: ['H265', 'MPEG-4 Audio'] }).sub, '延遲 40 毫秒，掉包 0.4%');          // H.265 用比較少的流量，2.5 Mbps 就夠清楚
+  assert.equal(line(2500, true, { tracks: ['H265', 'MPEG-4 Audio'] }).sub, '網路延遲 40 毫秒，掉包 0.4%');          // H.265 用比較少的流量，2.5 Mbps 就夠清楚
   assert.deepEqual(line(1800, false), { id: 'line', mark: 'bad', title: '網路不穩定', sub: '速度只有 1.8 Mbps。請在 Moblin 把位元率調低到 2,500 kbps，或換個地方，再測試一次。', loose: true });
   const nets = list => checks({ ...base, air: 'trial', state: 'trial', phone: { ...PHONE, nets: list } }, said.tw.ios)[0];
   assert.deepEqual([null, [3100, 1900], [5000]].map(x => nets(x).sub), ['1080p、5.0 Mbps', '1080p、5.0 Mbps、2 個網路', '1080p、5.0 Mbps。目前只用到一個網路，請確認行動數據和 Wi-Fi 都已經打開']);
   assert.equal(nets([5000]).mark, 'ok');               // 只有一個網路也可以播
-  assert.equal(line(4900, false, { rtt: 350, loss: 12 }).sub, '延遲 350 毫秒，掉包 12%。請在 Moblin 把位元率調低到 2,500 kbps，或換個地方，再測試一次。');
+  assert.equal(line(4900, false, { rtt: 350, loss: 12 }).sub, '網路延遲 350 毫秒，掉包 12%。請在 Moblin 把位元率調低到 2,500 kbps，或換個地方，再測試一次。');
   return `${rows.length} 種`;
 });
 
@@ -384,7 +395,7 @@ await test('功能的選項跟後端一致', () => {
 });
 
 await test('四個 App 的匯入連結', async () => {
-  const { importing, quality } = await load('apps.js'), { qr } = await load('qr.js');
+  const { importing: made, paced, quality, WAITS } = await load('apps.js'), { qr } = await load('qr.js'), importing = (app, given, q, two = false, names = tw.streams) => made(app, given, q, two, names);
   const srt = { url: 'srt://ab12cd34.in.example.test:8891', streamid: 'publish:live/ab12cd34:p1234567:' + 'x'.repeat(32), passphrase: 'a+b&c=d e'.padEnd(32, '-'), latency: 3000 };
   const read = link => Object.fromEntries(link.slice(link.indexOf('?') + 1).split('&').map(x => x.split('=')).map(([k, v]) => [k, decodeURIComponent(v)]));
   const conn = { 'conn[][url]': srt.url, 'conn[][name]': 'IRL', 'conn[][overwrite]': 'on', 'conn[][mode]': 'va', 'conn[][srtmode]': 'c', 'conn[][srtlatency]': '3000', 'conn[][srtpass]': srt.passphrase, 'conn[][srtstreamid]': srt.streamid };
@@ -405,6 +416,11 @@ await test('四個 App 的匯入連結', async () => {
     webBrowser: { home: given.web }, quickButtons: { buttons: [{ type: 'Browser', enabled: true, page: 1 }, { type: 'Lock screen', enabled: true, page: 1 }] } });
   const other = moblin({ backup: 'rtmps://hk1.example.test:1936/live/ab12cd34?user=p1&pass=x' }, most, true).streams, fast = { ...video, codec: 'H.265/HEVC', fps: 60, bitrate: 4200000 };
   assert.deepEqual(other.map(s => [s.url, s.video, s.audio]), [[at(given.bond), fast, audio], ['rtmps://hk1.example.test:1936/live/ab12cd34?user=p1&pass=x', fast, audio]]);
+  const slow = { ...given, backup: 'rtmps://b', srt: { ...srt, latency: 1000 } }, spoken = JSON.parse(decodeURIComponent(importing('ios', slow, usual, false, cn.streams).slice('moblin://?'.length))).streams;      // 延遲改低、用簡體的人
+  assert.deepEqual([spoken.map(s => s.name), spoken[0].srt.latency, read(importing('larix', slow, usual))['conn[][srtlatency]'], read(importing('iw', slow, usual)).srtLatency], [['我的直播', '我的直播（备用）'], 1000, '1000', '1000']);
+  for (const x of [tw, cn]) assert.ok(x.phone.ios.h264.includes(x.streams[0]) && x.phone.ios.lag.includes(x.streams[0]) && x.check.backup.includes(x.streams[1].match(/（(.+)）/)[1]));
+  assert.deepEqual(Object.keys(WAITS), Object.keys(tw.pick.lat[1]));
+  assert.equal(paced('srt://a:1?streamid=read:live/x&passphrase=p&latency=2000000', WAITS[2][1]), 'srt://a:1?streamid=read:live/x&passphrase=p&latency=1500000');
   return `QR code 最大 ${Math.max(...['irlpro', 'larix', 'iw', 'ios'].map(a => qr(importing(a, given, most, true)).size))} 格`;
 });
 

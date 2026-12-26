@@ -72,6 +72,14 @@ class Sending(World):
         self.assertEqual(self.mail.bad[1], 'ConnectionRefusedError')
         self.no_secrets()
 
+    async def test_the_goodbye_does_not_matter(self):
+        """信已經收下了，道別時才出錯：不能當成沒寄到，不然等一下會再寄一封一樣的。"""
+        for n, rude in enumerate(['gone', '421 too busy', 'what?'], 1):
+            with self.subTest(rude=rude):
+                self.post.rude = rude
+                await self.mail.send(AMY, 'tw', 'join', code='042917')
+                self.assertEqual((len(self.post.letters), self.mail.bad), (n, None))
+
     async def test_only_when_it_is_set_up(self):
         self.assertTrue(self.mail.ready)
         for k in 'mail_host', 'mail_from':
@@ -118,7 +126,7 @@ class Words(unittest.TestCase):
         v = {'code': '042917', 'login': 'amy', 'link': 'https://live.irl.test/', 'reason': '說明', 'n': 2, 'names': 'amy、bob'}
         fields = lambda x: sorted(f for part in (x[0], *x[1]) for _, f, *_ in string.Formatter().parse(part) if f)  # noqa: E731
         letters = {lang: {k: x for k, x in words.items() if isinstance(x, tuple)} for lang, words in mail.LETTERS.items()}
-        self.assertEqual(letters['tw'].keys() - letters['cn'].keys(), {'asked', 'test'})      # 這兩封只寄給站長
+        self.assertEqual(letters['tw'].keys() - letters['cn'].keys(), {'asked', 'test', 'notice'})      # 這幾封只寄給站長
         for lang, found in letters.items():
             for what, x in found.items():
                 self.assertEqual(fields(x), fields(letters['tw'][what]), (lang, what))

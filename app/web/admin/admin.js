@@ -4,6 +4,7 @@ import { $, api, ask, btn, busy, copy, dialog, el, flip, keep, meter, renew, say
 const WORDS = {
   access: 'Cloudflare Access 的登入已經過期，請重新整理頁面', noaccess: 'Cloudflare Access 還沒設定完成，請先在主機上使用 ./ctl', offline: '連不到中繼站，或是 Access 的登入已經過期，請重新整理頁面',
   full: '能直播的名額已經滿了。請先到「註冊」增加名額，或關閉其他人的「允許直播」', gone: '找不到這個帳號，可能剛剛已經刪除，或已經處理過了', value: '流量上限要填 1 到 5000 的整數', text: '內容是空的，或是太長了',
+  email: '這個 Email 無法使用，請檢查有沒有打錯。通知還是寄到原本的信箱', mail: '測試信寄不出去，所以沒有更改。請過幾分鐘再試一次',
   nohuman: '要先設定 Cloudflare Turnstile，才能開放註冊。請在主機的 irl-relay 資料夾執行 ./ctl turnstile，再依照畫面貼上金鑰', nomail: '註冊要寄驗證碼，所以要先設定寄信用的信箱，才能開放註冊。請在主機的 irl-relay 資料夾執行 ./ctl mail，再依照畫面貼上信箱的 SMTP 權杖', slots: '名額要在 1 到 10 之間', contact: '聯絡方式最多 100 個字', region: '請選擇對方主要在哪裡使用',
   notlive: '設定已經儲存，但 MediaMTX 還沒套用，系統會持續重試。請先查看主機的狀態', origin: '網址不正確，請從原本的網址打開' };
 const PLACE = { out: '打得開 Twitch 的地方', cn: '打不開 Twitch 的地方，例如中國大陸' };
@@ -68,17 +69,19 @@ function row(cells) {
 /** 表格裡什麼都沒有時的那句話。橫跨整張表，才不會把第一欄撐開。 */
 function none(text) {
   const tr = row([['', el('span', 'note', text)]]);
-  tr.firstChild.colSpan = 7;
+  tr.firstChild.colSpan = 5;
   return tr;
 }
 
 const light = (cls, text) => [el('span', `dot ${cls}`.trim()), text];
+/** 一格寫兩行：上面是最想知道的，下面是補充。欄位少一點，平板上才排得下。 */
+const two = (main, more) => [el('div', '', main), el('div', 'note', more)];
 
 function draw() {
   const { users, guests, nodes, config, backup, version, join } = state, sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
   $('version').textContent = `v${version}`;
   $('pause').textContent = state.paused ? '恢復所有直播' : '暫停所有直播';
-  $('pause').className = `btn small ${state.paused ? 'main' : 'risk'}`;
+  $('pause').className = `btn small ${state.paused ? 'main' : 'soft'}`;
   review(guests.filter(g => g.ask && !g.ask.answer).sort((a, b) => a.ask.at - b.ask.at));
   signup(join, users.filter(u => u.state !== 'disabled' && u.barred == null).length);
   idle(guests.filter(g => !g.ask || g.ask.answer));
@@ -111,7 +114,7 @@ function review(list) {
   $('waiting').hidden = !list.length;
   keep($('waiting'), list, () => [el('h2', '', `等你審核的申請（${list.length}）`), el('ul', 'asks', ...list.map(g => el('li', '',
     el('h3', '', g.login, el('span', 'note', [`${when(g.ask.at)} 送出`, country(g.country)].filter(Boolean).join('，'))), facts([...said(g.ask), ['Email', mailto(g.email)]]),
-    el('div', 'tools', btn('small main', '同意', () => approve(g)), btn('small', '不同意', () => refuse(g)), btn('small risk', '刪除帳號', () => remove(g, g.login))))))]);
+    el('div', 'tools', btn('small main', '同意', () => approve(g)), btn('small', '不同意', () => refuse(g)), btn('small soft', '刪除帳號', () => remove(g, g.login))))))]);
 }
 
 /** 「允許直播」的開關。撥了之後取消，就會撥回去。 */
@@ -159,11 +162,11 @@ function places(value) {
   return s;
 }
 
-/** 開不開放註冊、有幾個名額、別人怎麼聯絡管理員。 */
+/** 開不開放註冊、有幾個名額、別人怎麼聯絡管理員、有人申請時通知誰。 */
 function signup(join, taken) {
   const { mail } = state;
   keep($('door'), [join, taken, mail], () => {
-    const slots = el('select'), contact = Object.assign(el('input'), { type: 'text', maxLength: 100, value: join.contact, autocomplete: 'off', placeholder: '例如 Email 或 Discord 帳號' });
+    const slots = el('select'), notice = Object.assign(el('input'), { type: 'email', maxLength: 254, value: join.notice, autocomplete: 'email', placeholder: join.owner }), contact = Object.assign(el('input'), { type: 'text', maxLength: 100, value: join.contact, autocomplete: 'off', placeholder: '例如 Email 或 Discord 帳號' });
     for (let n = 1; n <= Math.max(join.most, join.slots); n++) slots.append(Object.assign(el('option', '', `${n} 位`), { value: n }));
     slots.value = join.slots;
     slots.onchange = () => busy(slots, () => post('join', { slots: Number(slots.value) }, '已儲存'));
@@ -175,7 +178,9 @@ function signup(join, taken) {
         mail && el('p', 'wrong', `${when(mail.at)} 有一封信寄不出去（${mail.why}），之後也還沒有寄成功過。這時候沒有人能註冊或重設密碼，請確認寄信用的權杖還有效。`), turn),
       el('div', '', el('p', 'f', '首頁的網址'), el('p', 'url n', join.link), el('p', 'note', '打開就能看到介紹，也可以在這裡註冊和登入。'), btn('small', '複製網址', async () => { toast(await copy(join.link) ? '已複製' : '無法自動複製，請手動選取網址'); })),
       el('div', '', el('label', 'f', '最多讓幾位使用者直播', slots), el('p', 'note', `目前使用了 ${taken} 個名額，包含還沒接受邀請的人，不包含暫停直播的人。所有人一起分享線路，同時直播的人越多，每個人能用的速度越少。`)),
-      el('div', '', el('label', 'f', '你的聯絡方式', contact), el('p', 'note', `會顯示在首頁和註冊頁，任何人都看得到。${join.reply ? `留空的話，會顯示 ${join.reply}。` : '不想公開的話，請留空。'}`), btn('small', '儲存', () => post('join', { contact: contact.value }, '已儲存')))];
+      el('div', '', el('label', 'f', '你的聯絡方式', contact), el('p', 'note', `會顯示在首頁和註冊頁，任何人都看得到。${join.reply ? `留空的話，會顯示 ${join.reply}。` : '不想公開的話，請留空。'}`), btn('small', '儲存', () => post('join', { contact: contact.value }, '已儲存'))),
+      join.owner && el('div', '', el('label', 'f', '有人申請直播時，通知寄到', notice), el('p', 'note', `請填你平常收信的信箱，每次只會寄一封。留空的話，會寄到 ${join.owner}。`),
+        btn('small', '儲存，並寄一封測試信', () => post('join', { notice: notice.value }, '已儲存。測試信寄出去了，請到信箱看看')))].filter(Boolean);
   });
 }
 
@@ -183,15 +188,17 @@ function signup(join, taken) {
 function idle(list) {
   $('others').hidden = !list.length;
   $('others').firstElementChild.textContent = `只有註冊、還不能直播的人（${list.length}）`;
-  keep($('guests'), list, () => list.map(g => row([['', g.login], ['允許直播', allow(g)], ['狀態', g.ask ? '申請沒有通過' : '還沒申請'], ['註冊時間', when(g.at), 'n'], ['上次使用', when(g.seen), 'n'], ['國家或地區', country(g.country) || '不清楚'], ['', el('div', 'tools', btn('small', '管理', () => manage(g)))]])));
+  keep($('guests'), list, () => list.map(g => row([['', two(g.login, country(g.country) || '不清楚在哪裡')], ['允許直播', allow(g), 'may'], ['狀態', g.ask ? '申請沒有通過' : '還沒申請'], ['上次使用', two(when(g.seen), `${when(g.at)} 註冊`), 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(g)))]])));
 }
 
-function user(u) {
+/** 能直播的人。名字後面是第幾位：只是照順序數，刪掉一個人，後面的就往前補，不會跳號。 */
+function user(u, i) {
   const now = u.state === 'invited' ? light('', '等待接受邀請') : u.state === 'disabled' ? light('', '已停用') : u.barred != null ? light('', '已暫停') : u.on ? light('on', '直播中') : u.phone ? light('', '手機已連上，尚未開始直播') : light('', '未直播');
-  return row([['', [u.nick, el('span', 'note', ` #${u.who}`)]], ['允許直播', u.state === 'disabled' ? '不能直播' : allow(u)], ['狀態', now], ['直播方式', u.state === 'invited' ? '尚未設定' : MODE[u.mode]], ['本月流量', `${gb(u.used)} / ${gb(u.quota_gb * 1e9)} GB`, 'n'], ['上次直播', when(u.last) || '還沒直播過', 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(u)))]]);
+  return row([['', [u.nick, el('span', 'note', ` #${i + 1}`)]], ['允許直播', u.state === 'disabled' ? '不能直播' : allow(u), 'may'], ['狀態', two(now, u.state === 'invited' ? '還沒有設定手機' : MODE[u.mode])],
+    ['本月流量', two(`${gb(u.used)} / ${gb(u.quota_gb * 1e9)} GB`, u.last ? `上次直播：${when(u.last)}` : '還沒直播過'), 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(u)))]]);
 }
 
-/** 能對一個帳號做的事：[名稱, 會怎麼樣, 要做什麼, 很難反悔的用紅色]。 */
+/** 能對一個帳號做的事：[名稱, 會怎麼樣, 要做什麼, 很難反悔]。很難反悔的平常不搶眼，選到時才變紅，按下去還會再問一次。 */
 function actions(u) {
   const { who } = u, name = u.nick || u.login, active = u.state === 'active', guest = !u.state;
   const link = async () => {
@@ -220,7 +227,8 @@ async function manage(u) {
     b.onclick = () => { work = does; b.closest('dialog').close(); };
     return b;
   });
-  await dialog(u.nick || u.login, [facts([...(u.ask ? said(u.ask) : []), ['Email', mailto(u.email)], ['主要在哪裡使用', PLACE[u.region]], ['沒有通過的原因', u.ask && u.ask.answer === 'no' && u.ask.reason], ['暫停的原因', u.barred]]), el('div', 'menu', ...list)], [['關閉', true]]);
+  await dialog(u.nick || u.login, [facts([...(u.ask ? said(u.ask) : []), ['Email', mailto(u.email)], ['主要在哪裡使用', PLACE[u.region]], ['沒有通過的原因', u.ask && u.ask.answer === 'no' && u.ask.reason], ['暫停的原因', u.barred]]), el('div', 'menu', ...list),
+    u.state && el('p', 'note', `只還原這個人的備份時，要用的代號是 ${u.who}。`)].filter(Boolean), [['關閉', true]]);
   if (work) await work();
 }
 

@@ -44,6 +44,8 @@ line = f.on_twitch()
 check('不是測試模式', not twitch(f.key)[0]['query'])
 time.sleep(4)
 check('狀態是直播中', f.state() == 'ok', f.state())
+got = f.get('/api/me/state')['phone']['wait']
+check('網頁上寫的畫面延遲，就是手機設的', got == 500, f'{got} 毫秒')           # f.srt 的 latency
 t = time.time()
 lost(phone)
 ok = wait(lambda: not f.online('out'))

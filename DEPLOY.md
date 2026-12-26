@@ -46,6 +46,7 @@ cd /opt/irl-relay && git fetch --tags && git checkout <版本>
 1. `.env` 填 `MAIL_HOST`、`MAIL_FROM`（寄件的地址，也是登入那個伺服器的帳號）和 `MAIL_REPLY`（對方回信會寄到這裡，也會顯示在網站上），再 `./ctl up`。
 2. 在信箱那邊產生寄信用的權杖。Proton Mail 在「設定 → 所有設定 → IMAP/SMTP → SMTP 權杖」，伺服器是 `smtp.protonmail.ch`，只有自己網域的地址才能用，而且權杖只會顯示一次。
 3. 執行 `./ctl mail` 貼上。它會先登入、寄一封測試信給你，成功才存，馬上生效。收到測試信才算成功；在垃圾信件裡的話，檢查網域的 SPF、DKIM 和 DMARC。
+4. 有人申請直播的時候，通知會寄到 `ADMIN_EMAIL`。如果你平常看的是另一個信箱，到管理頁的「註冊」改，不要用轉寄的：兩個信箱會各收到一封。
 
 不想再寄信的話，執行 `./ctl mail off`。寄出的信會留在你信箱的寄件備份裡，看得到使用者的 Email。
 

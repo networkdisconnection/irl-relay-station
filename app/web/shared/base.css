@@ -58,6 +58,9 @@ td.r,th.r{text-align:right;padding-right:0}
 .btn[aria-busy]{opacity:.55;cursor:progress}
 .btn.risk{border-color:var(--bad);color:var(--bad)}
 .btn.small{flex:none;min-height:44px;font-size:1rem;padding:6px 16px}
+/* 移除、刪除、暫停所有人：平常不搶眼，滑鼠移過去或用鍵盤選到時才變紅。真的要做的那一顆在問的視窗裡，那裡才用 .risk */
+.btn.soft{border:1px solid var(--rule);background:none;color:var(--ink2);font-weight:600}
+.btn.soft:hover,.btn.soft:focus-visible{border-color:var(--bad);color:var(--bad)}
 
 .f{display:block;margin-top:16px;font-weight:600}
 fieldset{border:0;margin:0;padding:0;min-width:0}
@@ -85,11 +88,11 @@ select{appearance:none;-webkit-appearance:none;padding-right:34px;text-overflow:
 select:disabled{opacity:.6}
 .f+.note{margin-top:4px}
 
-/* 開關 */
+/* 開關：打開是綠色，圓點在右邊；關著是空心的，圓點在左邊 */
 .sw{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;margin:6px 0;border-radius:16px;border:2px solid var(--ink2);background:var(--page);position:relative;cursor:pointer}
 .sw::before{content:"";position:absolute;inset:-10px -8px}       /* 手指比開關大，旁邊一點也按得到 */
 .sw::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--ink2);transition:transform .15s}
-.sw:checked{background:var(--ink);border-color:var(--ink)}
+.sw:checked{background:var(--lit);border-color:var(--lit)}
 .sw:checked::after{background:var(--page);transform:translateX(20px)}
 .sw:disabled{opacity:.45;cursor:not-allowed}
 

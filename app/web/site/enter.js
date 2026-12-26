@@ -1,5 +1,5 @@
 // 進門：首頁的說明和登入、註冊、忘記密碼、接受邀請，和手機登入碼進來的人補輸入密碼。
-import { api, btn, busy, complain, dialog, el, Problem, say, toast } from './dom.js';
+import { api, btn, busy, complain, dialog, el, glide, Problem, say, toast } from './dom.js';
 import { stops } from './route.js';
 import { call, me, secret } from './session.js';
 import { fill, lang, T } from './text.js';
@@ -109,7 +109,16 @@ const to = (cls, text, href) => Object.assign(el('a', `btn ${cls}`.trim(), text)
 /** 主要按鈕下面的小字：換一條路走。to 是網址，或按了要做的事。 */
 const aside = (text, to) => Object.assign(el(typeof to === 'string' ? 'a' : 'button', 'quiet', text), typeof to === 'string' ? { href: to } : { type: 'button', onclick: to });
 
-/** 首頁的說明：這裡在做什麼、手機斷線時會怎麼樣、怎麼開始用。已經有帳號的人，按一下就到登入的地方。 */
+/** 登入的表單就在同一頁：捲過去、框起來亮一下、把游標放好。 */
+function lead(card, input) {
+  glide(card);
+  input.focus({ preventScroll: true });
+  card.classList.remove('here');
+  card.getBoundingClientRect();                      // 重新排版過，再按一次才會再亮一次
+  card.classList.add('here');
+}
+
+/** 首頁的說明：這裡在做什麼、手機斷線時會怎麼樣、怎麼開始用。已經有帳號的人，按一下就帶到登入的表單。 */
 function intro(told, toLogin) {
   const { front: F, val: V, stop3: S } = T, go = el('div', 'go');
   const scene = (title, ...of) => el('figure', '', el('figcaption', '', title), el('ol', 'route', ...stops([S.phone, S.relay, S.twitch].map((name, i) => ({ name, val: of[i][0], s: of[i][1] })), [of[0][1], of[2][1]])));
@@ -137,7 +146,7 @@ export function login(root, done) {
   });
   root.className = 'front';
   side.append(main);
-  root.append(intro(told, () => user.focus()), side);
+  root.append(intro(told, () => lead(main, user)), side);
   told.then(({ mail, contact }) => {
     if (mail) main.append(aside(T.forgot, '/forgot'));
     if (contact || !mail) side.append(el('div', 'enter', contact ? reach(mail ? T.report[1] : T.loginAsk, contact) : el('p', 'note', T.loginNote)));

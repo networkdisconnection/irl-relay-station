@@ -562,7 +562,7 @@ class Engine:
         ch = self.channel(uid)
         live, t = self.live(ch), mono()
         prog = self._numbers(live.prog)
-        obs = live.readers and {'rtt': live.readers[0].rtt and round(live.readers[0].rtt), 'resent': live.readers[0].resent and round(live.readers[0].resent, 1)}
+        obs = live.readers and {'rtt': live.readers[0].rtt and round(live.readers[0].rtt), 'resent': live.readers[0].resent and round(live.readers[0].resent, 1), 'wait': live.readers[0].wait}
         o = self.obs.get(uid)
         return {
             't': 'state', 'at': now(), 'state': self.state(ch, live, t), 'mode': ch['mode'], 'air': ch['air'],
@@ -580,7 +580,7 @@ class Engine:
         """手機，或 OBS 送回來的畫面，現在的速度和格式。"""
         c, tracks = x.conn, x.tracks or {}
         return c and {
-            'kind': c.kind, 'nets': c.nets, 'kbps': round(x.kbps), 'rtt': c.rtt and round(c.rtt), 'loss': None if x.loss is None else round(x.loss, 1),
+            'kind': c.kind, 'nets': c.nets, 'kbps': round(x.kbps), 'wait': c.wait, 'rtt': c.rtt and round(c.rtt), 'loss': None if x.loss is None else round(x.loss, 1),
             'lost': x.lost if c.packets else None, 'size': next((s for s in tracks.values() if s), None), 'tracks': sorted(tracks),
             'ok': x.format_ok(video), 'wrong': x.wrong(video)}
 

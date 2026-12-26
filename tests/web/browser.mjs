@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
+import { odd } from './han.mjs';
 import { ADMIN, close, KEY, LIVE, logs, OUT, PASS, PHOTO, photoArrived, serve, sleep, stage } from './stage.mjs';
 
 const ready = serve();
@@ -94,16 +95,20 @@ class Tab {
   gone(words, ms) { return this.until(`「${words}」消失`, 'w => !document.body.innerText.includes(w)', [words], ms); }
   goto(url) { return this.send('Page.navigate', { url }); }
 
-  /** 真的用滑鼠按：先捲到看得到的地方，再確認那個位置沒有被別的東西蓋住。 */
+  /** 真的用滑鼠按：先捲到看得到的地方，再確認那個位置沒有被別的東西蓋住。那一瞬間剛好重畫、或上面的東西展開把它推走了，就再找一次。 */
   async press(what, code, args) {
-    await this.until(what, code, args);
-    const at = await this.run(`async (...a) => {
-      const e = (${code})(...a);
-      e.scrollIntoView({ block: 'center' });
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, top = document.elementFromPoint(x, y);
-      return { x, y, off: e.disabled, over: top && (e.contains(top) || top.contains(e)) ? '' : top ? top.outerHTML.slice(0, 160) : '畫面外' };
-    }`, ...args);
+    let at = { again: true };
+    for (let i = 0; at.again && i < 5; i++) {
+      await this.until(what, code, args);
+      at = await this.run(`async (...a) => {
+        const e = (${code})(...a);
+        e?.scrollIntoView({ block: 'center' });
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (!e?.isConnected) return { again: true, over: '（一直重畫）' };
+        const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, top = document.elementFromPoint(x, y);
+        return { x, y, off: e.disabled, again: !top, over: !top ? '畫面外' : e.contains(top) || top.contains(e) ? '' : top.outerHTML.slice(0, 160) };
+      }`, ...args);
+    }
     assert.ok(!at.over, `「${what}」按不到，上面是 ${at.over}`);
     assert.ok(!at.off, `「${what}」不能按`);
     for (const type of ['mousePressed', 'mouseReleased']) await this.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
@@ -471,8 +476,11 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   await t.see('目前沒有開放註冊');
   await t.gone('怎麼開始使用');                                          // 步驟的第一步就是註冊
   assert.ok(!(await t.run("() => document.querySelector('.go .btn')")));
+  await t.size(390, 640);                                               // 手機上，表單在很下面
   await t.click('登入', '.have button');
   assert.equal(await t.run("() => document.activeElement.autocomplete"), 'username');
+  await t.until('帶到登入的表單', "() => { const r = document.querySelector('form.enter.here').getBoundingClientRect(); return r.top >= 0 && r.top < 60; }");
+  await t.size(390, 844);
 
   await stage('mail', { on: true });
   await a.gone('要先設定寄信用的信箱');
@@ -484,6 +492,24 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
     await a.press('儲存', "() => [...document.querySelectorAll('#signup button')].find(b => b.textContent === '儲存')", []);
     await a.see('已儲存');
   };
+  const notice = async (to, words) => {
+    await a.gone('已儲存');
+    await a.fill('有人申請直播時，通知寄到', to);
+    await a.click('儲存，並寄一封測試信');
+    await a.see(words);
+  }, kept = () => a.run("() => document.querySelector('#door input[type=email]').value");
+  await notice('boss@irl', '這個 Email 無法使用');
+  await stage('mail', { on: true, closed: true });
+  await notice('boss@irl.test', '測試信寄不出去，所以沒有更改');
+  await a.goto(`${ADMIN}/?again`);
+  await a.see('有一封信寄不出去');
+  assert.equal(await kept(), '');
+  await stage('mail', { on: true });
+  await notice('Boss@irl.test', '測試信寄出去了，請到信箱看看');
+  const told = await stage('letter', { to: 'boss@irl.test' });
+  assert.deepEqual([told.title, told.count, await kept()], ['IRL 中繼站：申請的通知會寄到這裡', 1, 'boss@irl.test']);
+  await notice('', '測試信寄出去了，請到信箱看看');                      // 留空：寄到原本的
+  assert.deepEqual([(await stage('letter', { to: 'support@irl.test' })).title, await kept()], ['IRL 中繼站：申請的通知會寄到這裡', '']);
   await reach(`https://discord.gg/${'x'.repeat(80)}`);
   const thin = await door({ width: 320 }), found = [];                 // 驗證的大小在打開的時候就決定了，所以窄的另外開
   for (const [path, name] of [['/', '首頁，開放註冊'], ['/join', '註冊']]) {
@@ -1377,6 +1403,21 @@ await test('管理頁', async () => {
   assert.deepEqual(await audit(t, '管理頁'), []);
   await t.size(390, 844);
   await t.shot('admin-phone');
+  await t.size(1280, 900);
+  // 編號是第幾位：刪掉一個人，後面的往前補，新來的接在最後，中間不會跳號
+  const names = async () => (await t.run("() => [...document.querySelectorAll('#users tr')].map(r => r.firstChild.textContent)")).map(x => x.split(' #')), before = await names(), at = before.findIndex(([x]) => x === '<i>小安</i>');
+  assert.deepEqual(before.map(([, n]) => Number(n)), before.map((_, i) => i + 1));
+  assert.equal(before[at + 1][0], '新使用者');
+  await manage('<i>小安</i>', '刪除帳號');
+  await t.click('取消', 'dialog button');
+  assert.equal((await names()).length, before.length);                  // 會先問，按了取消就什麼都沒發生
+  await manage('<i>小安</i>', '刪除帳號');
+  await t.click('刪除', 'dialog button.risk');
+  await t.until('刪掉了', "() => !document.querySelector('#users').textContent.includes('小安')");
+  await stage('user', { name: 'cody', nick: '補上來的人' });
+  await t.see('補上來的人');
+  const after = await names();
+  assert.deepEqual([after.map(([, n]) => Number(n)), after[at][0], after.at(-1)[0]], [before.map((_, i) => i + 1), '新使用者', '補上來的人']);
   t.clean();
 });
 
@@ -1394,8 +1435,8 @@ await test('懶人包：Android 的三個 App', async () => {
   await t.click('Android', '.pick label');
   await t.see('安裝 IRLwhatever');
   assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '直播 App']);
-  await t.click('更多選項（聚合、60 FPS）');
-  assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '直播 App', '手機要用幾個網路？', '每秒幾格（FPS）？']);
+  await t.click('更多選項（聚合、延遲、60 FPS）');
+  assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '直播 App', '手機要用幾個網路？', '畫面延遲', '每秒幾格（FPS）？']);
   assert.ok((await store()).endsWith('?id=com.irlwhatever.app'));
   await t.click('產生手機設定');
   const one = await link(t, 'irlwhatever://settings?');
@@ -1411,7 +1452,7 @@ await test('懶人包：Android 的三個 App', async () => {
   await t.see('安裝 IRLwhatever');
   await t.see('Android 只有 IRLwhatever 能同時用兩個網路');
   await t.see('讓手機同時連上兩個網路');                                 // 同一把碼，只有連到哪裡不一樣，所以不用重新產生
-  assert.deepEqual([await by(), await asked()], ['SRTLA', ['要用電腦的 OBS 嗎？', '手機', '相機', '手機要用幾個網路？', '每秒幾格（FPS）？']]);
+  assert.deepEqual([await by(), await asked()], ['SRTLA', ['要用電腦的 OBS 嗎？', '手機', '相機', '手機要用幾個網路？', '畫面延遲', '每秒幾格（FPS）？']]);
   assert.equal(await link(t, 'irlwhatever://settings?'), one.replace(/srt%3A%2F%2F.*?%3A8891/, two));
   await t.click('不用匯入，自己填寫設定');
   assert.ok((await given(t)).startsWith('srtla://'));
@@ -1423,7 +1464,7 @@ await test('懶人包：Android 的三個 App', async () => {
   await t.see('安裝 IRL Pro');
   await t.gone('讓手機同時連上兩個網路');
   await t.gone('Android 只有 IRLwhatever 能同時用兩個網路，');
-  assert.deepEqual([await by(), (await asked()).slice(-3)], ['SRT', ['直播 App', '手機要用幾個網路？', '每秒幾格（FPS）？']]);
+  assert.deepEqual([await by(), (await asked()).slice(-4)], ['SRT', ['直播 App', '手機要用幾個網路？', '畫面延遲', '每秒幾格（FPS）？']]);
   assert.ok((await store()).endsWith('?id=app.irlpro.android'));
   const pro = await link(t, 'larix://set/v1/?');
   assert.ok(pro.includes('=srt%3A%2F%2F') && pro.includes('enc[vid][format]=avc') && pro.includes('enc[vid][adaptiveBitrate]=4'), pro.split('&').filter(x => x.startsWith('enc')).join('&'));
@@ -1446,7 +1487,7 @@ await test('懶人包：Android 的三個 App', async () => {
   await t.shot('help-android-larix');
   await t.click('DJI Pocket', '.pick label');                          // 要接相機就只剩一個能用，不再問用哪一個
   await t.see('安裝 IRLwhatever');
-  assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '手機要用幾個網路？', '每秒幾格（FPS）？']);
+  assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '手機要用幾個網路？', '畫面延遲', '每秒幾格（FPS）？']);
   await t.click('兩個一起用', '.pick label');
   assert.ok((await link(t, 'irlwhatever://settings?')).includes(two));
   await t.see('如果相機連的是手機的熱點');
@@ -1475,7 +1516,7 @@ await test('懶人包：60 FPS 和 H.265', async () => {
   await t.click('產生手機設定');
   assert.deepEqual(await video(), ['H.264/AVC', 30, 5_000_000]);
   await t.see('大約會使用 2.3 GB');
-  await t.click('更多選項（聚合、60 FPS）');
+  await t.click('更多選項（聚合、延遲、60 FPS）');
   await t.click('60', '.pick label');                                  // 不用重新產生，同一份設定換成新的畫質
   await t.see('每秒 60 格的動作比較順');
   await t.see('大約會使用 2.8 GB');
@@ -1503,6 +1544,138 @@ await test('懶人包：60 FPS 和 H.265', async () => {
   await t.until('捲到常見問題', "() => { const y = document.querySelector('.faq').getBoundingClientRect().top; return y > 40 && y < innerHeight / 2; }");      // 沒有被最上面的頁籤蓋住
   assert.deepEqual(found, []);
   t.clean();
+});
+
+await test('懶人包：讓使用者自己選延遲', async () => {
+  const f = await stage('user', { name: 'gina', nick: '小雨', region: 'cn' }), t = await Tab.open({ cookie: f.cookie, width: 1280, height: 900 });
+  const phone = async () => { const s = JSON.parse(decodeURIComponent((await link(t, 'moblin://?')).slice('moblin://?'.length))).streams[0]; return [s.srt.latency, new URL(s.url).protocol]; };
+  const seconds = () => t.run("() => [...[...document.querySelectorAll('fieldset')].find(e => e.textContent.startsWith('畫面延遲')).querySelectorAll('label')].filter(l => l.checkVisibility()).map(l => l.textContent + (l.querySelector('input').checked ? '＊' : ''))");
+  const pc = () => t.run("() => [...document.querySelectorAll('.copyable code')].map(c => (c.textContent.match(/^srt:.*latency=(\\d+)$/) || [])[1]).filter(Boolean)");
+  await t.goto(`${LIVE}/#help`);
+  await t.click('產生手機設定');
+  assert.deepEqual(await phone(), [3000, 'srt:']);
+  await t.click('更多選項（聚合、延遲、60 FPS）');
+  assert.deepEqual(await seconds(), ['1 秒', '2 秒', '3 秒（建議）＊']);
+  await t.click('1 秒', '.pick label');                                 // 不用重新產生，同一份設定換成新的延遲
+  await t.see('延遲越低，觀眾越快看到你的反應');
+  assert.deepEqual(await phone(), [1000, 'srt:']);
+  await t.click('兩個一起用（聚合）', '.pick label');                    // 兩個網路要排好順序，不能只有 1 秒
+  await t.see('所以延遲最低只能選 2 秒');
+  assert.deepEqual([await seconds(), await phone()], [['2 秒＊', '3 秒（建議）'], [2000, 'srtla:']]);
+  await t.click('一個', '.pick label');
+  await t.click('要，但電腦打不開 Twitch', '.pick label');
+  await t.see('手機和電腦的設定都要重新產生並匯入');
+  await t.click('產生電腦設定');
+  await t.click('不用場景檔，自己加入來源');
+  assert.deepEqual(await pc(), ['1500000', '1500000']);
+  await t.click('1 秒', '.pick label');
+  await t.click('不用場景檔，自己加入來源');
+  assert.deepEqual([await pc(), await phone()], [['1000000', '1000000'], [1000, 'srt:']]);
+  const found = await audit(t, '延遲');
+  await t.size(1280, 900);
+  await t.shot('help-delay-1280');
+  await t.goto(`${LIVE}/?again#help`);                                  // 記得上次選的
+  await t.see('延遲越低，觀眾越快看到你的反應');
+  assert.deepEqual(await seconds(), ['1 秒＊', '2 秒', '3 秒（建議）']);
+  assert.deepEqual(found, []);
+  t.clean();
+});
+
+await test('功能頁：一邊開關，一邊看得到預覽', async () => {
+  const f = await stage('user', { name: 'nora', nick: '小諾' }), t = await Tab.open({ cookie: f.cookie });
+  await t.goto(`${LIVE}/#feat`);
+  await t.see('28°C');
+  await t.turnOn('文字');
+  await t.inside('文字', 'summary');
+  // 捲到每一個開關，預覽都要看得到，而且沒有蓋住開關。手機橫著拿的時候畫面很矮，捲到最上面會少看到預覽的下緣
+  const looks = () => t.run(`async () => {
+    const bad = [], prev = document.querySelector('.prev'), bar = document.querySelector('.bar'), all = [...document.querySelectorAll('.feat .sw')];
+    for (const s of all) {
+      s.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const p = prev.getBoundingClientRect(), b = s.getBoundingClientRect(), top = Math.max(0, bar.getBoundingClientRect().bottom);
+      if (p.top < top - 1 || p.bottom - innerHeight > (innerHeight < 500 ? p.height / 4 : 0)) bad.push(s.closest('li').dataset.name + '：看不到預覽 ' + [p.top, p.bottom, top].map(Math.round));
+      if (p.left < b.right && b.left < p.right && p.top < b.bottom && b.top < p.bottom) bad.push(s.closest('li').dataset.name + '：開關被預覽蓋住');
+      if (p.height > innerHeight * .6) bad.push('預覽太高 ' + Math.round(p.height));
+    }
+    return all.length < 8 ? ['開關只有 ' + all.length + ' 個'] : bad;
+  }`);
+  for (const [w, h] of [[1280, 900], [1024, 768], [768, 1024], [844, 390], [600, 800], [390, 844], [360, 640]]) {
+    await t.size(w, h);
+    await sleep(200);
+    assert.deepEqual(await looks(), [], `${w} × ${h}`);
+  }
+  await t.size(390, 844);
+  await t.press('文字的內容', "() => document.querySelector('.feat input[type=text]')", []);       // 打字的時候讓開，不然鍵盤跳出來會被擋住
+  assert.equal(await t.run("() => getComputedStyle(document.querySelector('.look')).position"), 'relative');
+  await t.run("() => { document.activeElement.blur(); scrollTo({ top: 1e6, behavior: 'instant' }); }");
+  await t.until('捲過清單之後，預覽就離開', "() => document.querySelector('.prev').getBoundingClientRect().bottom < 200");
+  await t.size(1280, 700);
+  await t.run("() => scrollTo({ top: 0, behavior: 'instant' })");
+  await t.turnOn('速度和里程');
+  await t.click('連接手機定位');                                         // 提醒裡的按鈕：捲到定位的卡片，不能被固定的預覽蓋住
+  await t.see('OwnTracks 會詢問是否套用設定');
+  await sleep(900);
+  const [card, prev] = await t.run("() => ['.side section', '.prev'].map(c => document.querySelector(c).getBoundingClientRect()).map(r => [r.top, r.bottom])");
+  assert.ok(card[0] >= prev[1] - 1, `卡片從 ${card[0]} 開始，預覽到 ${prev[1]}`);
+  t.clean();
+});
+
+await test('切換語言：整個網站都換過去，不混在一起', async () => {
+  const f = await stage('user', { name: 'lily', nick: 'Lily', tried: true, mode: 'via', region: 'cn' }), t = await Tab.open({ cookie: f.cookie, width: 1280, height: 900 }), wrong = [];
+  await stage('history', { who: f.who });
+  await t.goto(`${LIVE}/#help`);
+  await t.click('產生手機設定');                                         // 裝置的名稱是當時的語言
+  await t.click('產生電腦設定');
+  await link(t, 'moblin://?');
+  await t.until('電腦的設定', "() => document.querySelectorAll('.copyable code').length > 2");
+  await t.tab('功能');
+  await t.see('28°C');
+  await t.inside('天氣', 'summary');
+  await t.run("() => { const s = [...document.querySelectorAll('.feat select')].find(x => [...x.options].some(o => o.value === 'guangzhou')); s.value = 'guangzhou'; s.dispatchEvent(new Event('change')); }");
+  await t.see('廣州 ');
+  /** 按右上角的語言。按鈕上的字和整頁是一起換的。 */
+  const turn = async (x, lang) => {
+    await x.press('換語言', "() => [document.getElementById('lang')].find(b => b?.checkVisibility())", []);
+    await x.until('換過去', "w => document.getElementById('lang').textContent === w", [lang === 'cn' ? '繁體' : '简体']);
+    assert.equal(await x.run('() => document.documentElement.lang'), lang === 'cn' ? 'zh-Hans' : 'zh-Hant-TW');
+  };
+  const swap = async (lang, city) => {
+    await turn(t, lang);
+    assert.ok((await t.until('功能頁重畫', "() => { const x = document.querySelector('.prev')?.textContent; return x?.includes('28°C') && x; }")).includes(`${city} 28°C`), '城市的名稱要一起換，不能等下一次更新');
+  };
+  const read = async (lang, tabs) => {
+    for (const name of tabs) {
+      await t.tab(name);
+      await t.until(name, "() => document.querySelector('#page').innerText.length > 80");
+      await sleep(600);
+      await t.run("() => document.querySelectorAll('details').forEach(d => { d.open = true; })");
+      await sleep(100);
+      const mixed = odd(lang, (await t.text()).replace(/简体|繁體|^手機$/gm, ''));       // 有一支裝置的名稱是「手機」：自己取的名稱照原樣顯示
+      if (mixed) wrong.push(`${name}：${mixed}`);
+    }
+  };
+  await swap('cn', '广州');
+  await read('cn', ['直播', '懒人包', '设置']);
+  for (const x of ['我的手机', '家里的电脑']) await t.see(x);
+  await t.tab('功能');
+  await t.until('功能頁', "() => document.querySelector('.prev')?.textContent.includes('28°C')");
+  await read('cn', ['功能']);
+  await swap('tw', '廣州');
+  await read('tw', ['直播', '功能', '懶人包', '設定']);
+  for (const x of ['我的手機', '家裡的電腦']) await t.see(x);
+  const out = await Tab.open({ width: 1280, height: 900 });
+  for (const path of ['/', '/join', '/forgot']) {
+    await out.goto(LIVE + path);
+    for (const lang of ['cn', 'tw']) {
+      await turn(out, lang);
+      await sleep(300);
+      const mixed = odd(lang, (await out.text()).replace(/简体|繁體/g, ''));
+      if (mixed) wrong.push(`${path}：${mixed}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+  for (const x of [t, out]) x.clean();
 });
 
 await test('版面：五種寬度、繁簡、深淺', async () => {

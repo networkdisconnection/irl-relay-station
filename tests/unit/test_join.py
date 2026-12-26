@@ -342,6 +342,25 @@ class Telling(Open):
         await self.accounts.report()
         self.assertEqual(len(self.to_owner()), 3)                        # 上次沒寄出去的，之後補寄
 
+    async def test_another_mailbox(self):
+        """站長可以把通知改寄到平常收信的信箱，不用再轉寄。一件申請只寄一封，而且只寄到一個地方。"""
+        at = lambda box: [m['Subject'].partition('：')[2] for m in self.post.to(box)]  # noqa: E731
+        self.assertEqual((await self.admin('join', notice='owner@irl'))[1], {'error': 'email'})
+        self.post.closed = True
+        self.assertEqual((await self.admin('join', notice='owner@irl.test'))[1], {'error': 'mail'})
+        self.post.closed = False
+        self.assertEqual(self.accounts.desk(), 'support@irl.test')       # 寄不到的話不換
+        self.assertEqual((await self.admin('join', notice=' Owner@irl.test '))[0], 200)
+        self.assertEqual((at('owner@irl.test'), at('support@irl.test')), (['申請的通知會寄到這裡'], []))
+        amy = await self.join('amy')
+        await amy.post('/api/me/ask', **ASK)
+        self.clock += 60
+        for _ in range(3):
+            await self.accounts.report()
+        self.assertEqual((at('owner@irl.test')[1:], at('support@irl.test')), (['有 1 件申請等你審核'], []))
+        self.assertEqual((await self.admin('join', notice=''))[0], 200)  # 留空：又寄到 .env 寫的那一個
+        self.assertEqual((self.accounts.desk(), at('support@irl.test')), ('support@irl.test', ['申請的通知會寄到這裡']))
+
     async def test_the_answer(self):
         amy, bob = await self.join('amy'), await self.join('bob')
         await amy.post('/api/me/ask', **ASK, lang='cn')

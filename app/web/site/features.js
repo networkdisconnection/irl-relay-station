@@ -1,5 +1,5 @@
 // 功能頁：每一項開關、即時預覽、Twitch 帳號、手機定位、把浮層放進畫面。
-import { ask, btn, complain, copy, el, keep, svg, toast } from './dom.js';
+import { ask, btn, complain, copy, el, glide, keep, svg, toast } from './dom.js';
 import { arrange, pieces } from './fit.js';
 import { choose, copyable, input, open, outside, radios, scan, toggle } from './parts.js';
 import { call, load, me } from './session.js';
@@ -31,7 +31,7 @@ export function features(root, { feed, go }) {
   new ResizeObserver(() => arrange(prev, corners)).observe(prev);                      // 換到這一頁才看得到，那時候才量得出來
   const source = (name, href) => Object.assign(el('a', '', name), { href, target: '_blank', rel: 'noreferrer' });          // 資料的授權要求寫出來源
   const credit = el('p', 'note', T.credit[0], source('Open-Meteo（CC BY 4.0）', 'https://open-meteo.com/'), T.credit[1], source('OpenStreetMap（ODbL）', 'https://www.openstreetmap.org/copyright'), T.credit[2]);
-  root.append(el('div', 'lead', el('h2', '', T.feat), el('p', '', trial ? T.featTry : T.featNote)), prev, el('section', 'flist', list, credit),
+  root.append(el('div', 'lead', el('h2', '', T.feat), el('p', '', trial ? T.featTry : T.featNote)), el('div', 'pair', el('div', 'look', prev), el('section', 'flist', list, credit)),
     el('div', 'side', ...(trial ? [el('section', '', el('h2', '', T.later[0]), el('ul', 'do', ...T.later[1].map(x => el('li', '', x))))]
       : [spot, el('section', '', el('h2', '', T.put), el('p', 'note', T.putNote), put)])));
 
@@ -116,7 +116,7 @@ export function features(root, { feed, go }) {
       again: () => need(fill(T.follow.again, f), btn('small', T.followAgain, () => go2('start'))),
       asking: () => [need(fill(T.follow.asking, f), outside(T.followOpen, f.url), btn('small', T.followCopy, async () => { if (await copy(f.url)) toast(T.copied); }), btn('small', T.cancel, () => go2('stop'))),
         el('p', 'note', T.follow.far), scan(T.followQr, f.url)],
-      on: () => [need(fill(T.follow.on, f), btn('small', T.followStop, async () => {
+      on: () => [need(fill(T.follow.on, f), btn('small soft', T.followStop, async () => {
         if (!await ask(T.askFollow, T.followStop, T.cancel, '')) return;
         await go2('stop');
         toast(T.followGone);
@@ -132,7 +132,7 @@ export function features(root, { feed, go }) {
     li.dataset.name = name;
     if (f.on) {
       if (!d.loc.linked && (['speed', 'map'].includes(name) || f.opt.by === 'phone')) {
-        li.append(el('div', 'need', el('span', '', T.needLoc), btn('small', T.locDo, () => { spot.scrollIntoView({ block: 'start', behavior: 'smooth' }); return connect(); })));
+        li.append(el('div', 'need', el('span', '', T.needLoc), btn('small', T.locDo, () => { glide(spot); return connect(); })));
       }
       if (name === 'alert' && !trial) li.append(twitch);
       if (name === 'cap') li.append(el('p', 'note', T.capNote));

@@ -13,7 +13,7 @@ class Line:
 
     def __init__(self):
         self.live, self.t, self.rx, self.id, self.gaps, self.filled = Live(1, 'abc', 0.0), 0.0, 0, 'c1', 0, 0
-        self.rtt, self.kind, self.did = 40.0, 'srt', []
+        self.rtt, self.kind, self.wait, self.did = 40.0, 'srt', None, []
 
     def feed(self, seconds, kbps=None):
         """kbps=None 代表連線不見了；0 代表連線還在，但沒有資料。"""
@@ -24,7 +24,7 @@ class Line:
                 continue
             self.rx += kbps * 125
             packets = (self.gaps, self.filled, self.rx // 1316) if self.kind == 'srt' else None
-            self.did += self.live.feed(Conn(self.kind, self.id, 'publish', 'live/abc', 'p1', False, self.rx, 0, self.rtt, packets), self.t)
+            self.did += self.live.feed(Conn(self.kind, self.id, 'publish', 'live/abc', 'p1', False, self.rx, 0, self.rtt, packets, wait=self.wait), self.t)
         return self
 
 
@@ -69,6 +69,18 @@ class Feeding(unittest.TestCase):
         a.rtt = 300.0
         a.feed(6, 1100)
         self.assertEqual(a.did, ['on', 'weak', 'fine'])
+
+    def test_late_depends_on_the_setting_of_the_phone(self):
+        """畫面延遲設得越低，缺的封包越來不及重送，所以來回時間短一點就算訊號弱。"""
+        for wait, fine, late in (None, 2400, 2500), (3000, 2400, 2500), (2000, 1600, 1700), (1000, 800, 850), (120, 800, 850), (8000, 2400, 2500):      # 太低或太高的，照 1 秒和 3 秒算
+            with self.subTest(wait=wait):
+                a = Line()
+                a.wait = wait
+                a.feed(1).feed(10, 5000)
+                a.rtt = float(fine)
+                self.assertEqual(a.feed(8, 5000).did, ['on'])
+                a.rtt = float(late)
+                self.assertEqual(a.feed(5, 5000).did, ['on', 'weak'])
 
     def test_short_dip_is_ignored(self):
         self.assertEqual(Line().feed(1).feed(10, 5000).feed(1, 200).feed(10, 5000).did, ['on'])

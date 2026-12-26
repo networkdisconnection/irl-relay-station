@@ -36,6 +36,7 @@ class Conn:
     packets: tuple | None = None   # 到現在為止的封包：(缺過幾個, 重送之後補上幾個, 收到幾個)。RTMPS 沒有
     resent: float | None = None    # 往 OBS 重傳的比例，百分比
     nets: list | None = None       # 聚合的手機：每個網路現在的 kbps。None＝沒有用聚合
+    wait: float | None = None      # 畫面延遲（SRT 的 latency），毫秒。用的是兩邊之中比較大的，中繼站這邊只有 120，所以就是手機或 OBS 的設定
 
 
 class Api:
@@ -77,7 +78,8 @@ class Api:
                     (x.get('remoteAddr') or '').startswith('127.'),
                     x.get('bytesReceived') or 0, x.get('bytesSent') or 0,
                     x.get('msRTT'), (gaps, again - useless, got) if kind == 'srt' else None,
-                    100 * (x.get('packetsRetrans') or 0) / sent if sent else None, self._nets.get(x.get('remoteAddr'))))
+                    100 * (x.get('packetsRetrans') or 0) / sent if sent else None, self._nets.get(x.get('remoteAddr')),
+                    x.get('msReceiveTsbPdDelay')))
         return out
 
     async def tracks(self, path):

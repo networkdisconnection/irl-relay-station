@@ -158,9 +158,9 @@ logs)
 backup)    # 加密的備份，放在 backups/
 	dc exec -T app python -m relay backup ;;
 restore)   # 給解密後的備份檔，或用 - 從標準輸入讀（這樣解密後的內容不會寫到這台的磁碟）
-	# 後面再加使用者的編號（管理頁名字旁邊那個）：只換那個人的功能設定和紀錄，大家的直播都不會斷
+	# 後面再加使用者的代號（管理頁按「管理」，寫在最下面。不是名字旁邊的編號）：只換那個人的功能設定和紀錄，大家的直播都不會斷
 	f=${2:-} who=${3:-}
-	{ [ "$f" = - ] || [ -s "$f" ]; } && [[ $who =~ ^[0-9]*$ ]] || die '用法：./ctl restore <解密後的備份檔> [使用者的編號]，或 … | ./ctl restore - [使用者的編號]'
+	{ [ "$f" = - ] || [ -s "$f" ]; } && [[ $who =~ ^[0-9]*$ ]] || die '用法：./ctl restore <解密後的備份檔> [使用者的代號]，或 … | ./ctl restore - [使用者的代號]'
 	quiet restore; images
 	if [ "$f" = - ]; then app restore-check $who; else app restore-check $who <"$f"; fi      # 檔案壞了、主金鑰不對，都停在這裡，沒有動任何資料
 	if [ -n "$who" ]; then dc stop app; else alldc down --remove-orphans; fi
@@ -186,5 +186,5 @@ wipe)      # 全部刪光，只留程式、.env 和備份
 	[ -z "$img" ] || docker image rm "$img" >/dev/null 2>&1 || true
 	say '已全部刪除' ;;
 *)
-	say '用法：./ctl init|token|turnstile [off]|mail [off]|up|down|reset|status|check [位址:埠 …]|logs|backup|restore <檔案或 -> [編號]|key|invite <暱稱>|join on|off|wipe' ;;
+	say '用法：./ctl init|token|turnstile [off]|mail [off]|up|down|reset|status|check [位址:埠 …]|logs|backup|restore <檔案或 -> [代號]|key|invite <暱稱>|join on|off|wipe' ;;
 esac

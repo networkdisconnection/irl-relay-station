@@ -49,8 +49,10 @@ export function checklist(state) {
 function numbers(s) {
   const D = T.d, p = s.phone, out = [], head = x => out.push([x]), row = (a, b) => out.push([a, b]);
   const know = (v, text) => (v == null ? D.none : text);
+  const held = x => x.wait && row(D.wait, `${x.wait / 1000} ${T.s}`);      // 手機的 App 或 OBS 設定的 latency
   const came = (title, x) => {
     head(title);
+    held(x);
     row(D.rtt, know(x.rtt, fill(D.ms, { n: x.rtt })));
     row(D.loss, know(x.loss, `${x.loss}%`));
     row(D.lost, know(x.lost, fill(D.packets, { n: x.lost })));
@@ -61,6 +63,7 @@ function numbers(s) {
   if (p) came(D.phone, p);
   if (s.obs) {
     head(D.obs);
+    held(s.obs);
     row(D.rtt, know(s.obs.rtt, fill(D.ms, { n: s.obs.rtt })));
     row(D.resent, know(s.obs.resent, `${s.obs.resent}%`));
   }

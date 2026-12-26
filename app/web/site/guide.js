@@ -1,6 +1,6 @@
 // 懶人包：選好怎麼播，只列出要做的步驟。會產生碼的步驟，做完當場就能試播。
 // 要不要用電腦，選的是 no、out、cn，對應的直播方式是 relay、obs、via。
-import { APPS, importing, quality } from './apps.js';
+import { APPS, importing, paced, quality, WAITS } from './apps.js';
 import { api, btn, copy, el, keep, toast } from './dom.js';
 import { reach } from './enter.js';
 import { act, checklist, through } from './live.js';
@@ -9,14 +9,14 @@ import { copyable, input, open, outside, radios, scan } from './parts.js';
 import { stops } from './route.js';
 import { call, load, me } from './session.js';
 import { target } from './settings.js';
-import { fill, phone as handset, suit, T, worded } from './text.js';
+import { fill, lang, phone as handset, suit, T, worded } from './text.js';
 
 const MODES = { no: 'relay', out: 'obs', cn: 'via' };
 const mine = () => Object.keys(MODES).find(k => MODES[k] === me.mode);
 
 /** 上次選的走法，只記在這個瀏覽器。 */
 function remembered() {
-  const pick = { pc: mine(), ph: handset(), cam: 'none', app: 'iw', net: 'one', fps: '30', fmt: 'avc' };
+  const pick = { pc: mine(), ph: handset(), cam: 'none', app: 'iw', net: 'one', lat: '3', fps: '30', fmt: 'avc' };
   try {
     const saved = JSON.parse(localStorage.getItem('pick') || '{}');
     for (const k in pick) if (Object.hasOwn(T.pick[k][1], saved[k])) pick[k] = saved[k];
@@ -24,10 +24,16 @@ function remembered() {
   return pick;
 }
 
+/** 場景檔裡的名稱是繁體，用簡體的人換成簡體。場景的名稱，中繼站兩種都認得（relay/obs.py 的 ROLES）。 */
+const CN = {
+  'IRL 中繼站': 'IRL 中转站', 開場: '开场', 實況: '直播', 低碼率: '低码率', 馬上回來: '马上回来', 暫離: '暂离', 手機的畫面: '手机的画面', 控制頁: '控制页', 畫面資訊: '画面信息',
+  開場的畫面: '开场的画面', 馬上回來的畫面: '马上回来的画面', 暫離的畫面: '暂离的画面', 收播的畫面: '收播的画面' };
+
 /** 場景檔範本裡的空格，換成這個人的值。範本的約定寫在 docs/obs-template.md。 */
-export function filled(template, given) {
+export function filled(template, given, cn = false) {
   const values = { SITE: location.origin, PULL: given.pull, AGENT: given.agent.split('#')[1], OVERLAY: given.overlay.split('#')[1] };
-  return template.replaceAll('"{{LEVEL}}"', String(given.level)).replace(/\{\{(\w+)\}\}/g, (all, k) => (k in values ? JSON.stringify(values[k]).slice(1, -1) : all));
+  return template.replaceAll('"{{LEVEL}}"', String(given.level)).replace(/"((?:[^"\\]|\\.)*)"/g, (all, x) => (cn && Object.hasOwn(CN, x) ? `"${CN[x]}"` : all))
+    .replace(/\{\{(\w+)\}\}/g, (all, k) => (k in values ? JSON.stringify(values[k]).slice(1, -1) : all));
 }
 
 function save(name, text) {
@@ -65,8 +71,8 @@ export function guide(root, ctx) {
     draw();
   })]));
   // 大多數人用不到的收起來。上次選過的話就打開，才看得到選了什麼
-  const { net, fps, fmt, ...usual } = asks, extra = el('summary'), more = el('details', '', extra, net, fps, fmt);
-  more.open = pick.net !== 'one' || pick.fps !== '30' || pick.fmt !== 'avc';
+  const { net, lat, fps, fmt, ...usual } = asks, extra = el('summary'), more = el('details', '', extra, net, lat, fps, fmt);
+  more.open = pick.net !== 'one' || pick.lat !== '3' || pick.fps !== '30' || pick.fmt !== 'avc';
   pickers.append(...Object.values(usual), more);
 
   /** 一個步驟。換了選項才多出來的、內容不一樣的，會亮一下。 */
@@ -94,7 +100,7 @@ export function guide(root, ctx) {
       li.append(...named(T.phoneName, T.make, async label => { phone = await call('/api/me/device', { label }); }));
       return li;
     }
-    const { srt, bond } = phone, link = importing(app, phone, q, two), here = ios ? /iphone/i : /android/i;
+    const { bond } = phone, srt = { ...phone.srt, latency: WAITS[pick.lat][0] }, link = importing(app, { ...phone, srt }, q, two, T.streams), here = ios ? /iphone/i : /android/i;
     li.append(open(fill(T.openApp, { name: APPS[app][0] }), link));
     if (!ios) li.append(btn('small', T.copyLink, async () => { if (await copy(link)) toast(T.copied); }), el('p', 'note', T.paste[app]));
     li.append(el('p', 'note', T.once), scan(T.scan, link, !here.test(navigator.userAgent)));
@@ -119,8 +125,9 @@ export function guide(root, ctx) {
       }));
       return li;
     }
-    const by = [copyable(['pull', 'agent', 'overlay'].map(k => [T.field[k], pc[k], T.fieldNote[k]])), el('p', 'note', T.sceneNames)];
-    if (template) li.append(btn('small main', T.download, async () => save('irl-obs.json', filled(template, pc))), el('details', '', el('summary', '', T.byHand), ...by));
+    const given = { ...pc, pull: via ? paced(pc.pull, WAITS[pick.lat][1]) : pc.pull };
+    const by = [copyable(['pull', 'agent', 'overlay'].map(k => [T.field[k], given[k], T.fieldNote[k]])), el('p', 'note', T.sceneNames)];
+    if (template) li.append(btn('small main', T.download, async () => save('irl-obs.json', filled(template, given, lang() === 'cn'))), el('details', '', el('summary', '', T.byHand), ...by));
     else li.append(...by);
     li.append(el('p', 'note', T.obsLog));
     return li;
@@ -128,7 +135,7 @@ export function guide(root, ctx) {
 
   /** 電腦打不開 Twitch：OBS 的畫面送回中繼站，要改「串流」和「輸出」。 */
   function backStep(q) {
-    step(T.g.push, ...(pc && pc.push ? [copyable([[T.field.push, pc.push]]), el('p', 'note', T.pushOnce)] : [el('p', 'note', T.pushWait)]));
+    step(T.g.push, ...(pc && pc.push ? [copyable([[T.field.push, paced(pc.push, WAITS[pick.lat][1])]]), el('p', 'note', T.pushOnce)] : [el('p', 'note', T.pushWait)]));
     step(worded(T.g.out, q), el('p', 'note', T.outNote));
   }
 
@@ -170,6 +177,11 @@ export function guide(root, ctx) {
     const ios = pick.ph === 'ios', pcs = pick.pc !== 'no', via = pick.pc === 'cn', obs = pick.pc === 'out', cam = pick.cam, two = pick.net === 'two', any = cam === 'none' && !two, at = {};
     const app = ios ? 'ios' : any ? pick.app : 'iw';           // Android 上只有 IRLwhatever 能接 DJI、GoPro，也只有它能同時用兩個網路（docs/decisions.md 的「聚合」）
     const q = quality(pick.fps, pcs ? pick.fmt : 'avc');       // Twitch 只收 H.264。有電腦的話，OBS 會重新編碼
+    if (two && pick.lat === '1') pick.lat = '2';               // 兩個網路的封包要排好順序，1 秒來不及
+    for (const i of lat.querySelectorAll('input')) {
+      i.checked = i.value === pick.lat;
+      i.parentElement.hidden = two && i.value === '1';
+    }
     asks.app.hidden = ios || !any;
     fmt.hidden = !pcs;
     extra.textContent = fill(T.extra, { list: Object.entries(T.extras).filter(([k]) => !asks[k].hidden).map(([, x]) => x).join('、') });
@@ -190,7 +202,7 @@ export function guide(root, ctx) {
       now.legs.add(line);
       leg.classList.toggle('new', Boolean(was && !was.legs.has(line)));
     });
-    const notes = [two && !ios && cam === 'none' && T.netApp, via && fill(T.pcCn, q), obs && me.region === 'cn' && T.pcOutCn, q.fps === '60' && T.fps60, q.format === 'hevc' && T.hevc].filter(Boolean);
+    const notes = [two && !ios && cam === 'none' && T.netApp, via && fill(T.pcCn, q), obs && me.region === 'cn' && T.pcOutCn, pick.lat !== '3' && T.fast, pick.lat !== '3' && via && T.fastPc, two && T.fastTwo, q.fps === '60' && T.fps60, q.format === 'hevc' && T.hevc].filter(Boolean);
     way.replaceChildren(el('h2', '', T.way), route, ...notes.map(x => el('p', 'note', x)));
 
     step(T.g[app], outside(T.getApp, APPS[app][1]), ios || app === 'irlpro' ? null : el('p', 'note', T.untested));      // IRL Pro 有使用者用真的手機播過

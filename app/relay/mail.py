@@ -12,6 +12,7 @@ import smtplib
 import ssl
 import time
 from collections import deque
+from contextlib import suppress
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
@@ -50,8 +51,9 @@ LETTERS = {
         'stop': ('你的直播已經暫停', ['「IRL 中繼站」的管理員暫停了帳號「{login}」的直播。', '{reason}', '你還是可以登入，帳號和設定也都會保留，只是暫時不能直播。恢復的時候，我們會再寄信通知你。', '{link}']),
         'asked': ('有 {n} 件申請等你審核', ['有人在「IRL 中繼站」申請直播：{names}', '請到管理頁查看申請的內容，再決定要不要同意。', '{link}']),
         'test': ('測試信', ['看到這封信，就表示中繼站可以寄信了。', '接下來可以到管理頁開放註冊。', '{link}']),
+        'notice': ('申請的通知會寄到這裡', ['之後有人申請直播，中繼站就會寄信到這個信箱。', '每次只會寄一封。如果你收到兩封一樣的，另一封是信箱的轉寄規則送來的。', '{link}']),
         'foot': '這封信由系統寄出。如果有問題，直接回覆就可以。',
-        'open': {'have': '重新設定密碼', 'yes': '前往 IRL 中繼站', 'no': '前往 IRL 中繼站', 'stop': '前往 IRL 中繼站', 'asked': '開啟管理頁', 'test': '開啟管理頁'}, 'why': '管理員的說明：{reason}'},
+        'open': {'have': '重新設定密碼', 'yes': '前往 IRL 中繼站', 'no': '前往 IRL 中繼站', 'stop': '前往 IRL 中繼站', 'asked': '開啟管理頁', 'test': '開啟管理頁', 'notice': '開啟管理頁'}, 'why': '管理員的說明：{reason}'},
     'cn': {
         'join': ('验证码 {code}', ['有人用这个邮箱在“IRL 中转站”注册账号。如果是你，请回到注册的页面，输入这组验证码：', '{code}', '验证码在 15 分钟内有效。', '如果不是你，请忽略这封邮件。没有输入验证码，就不会创建账号。']),
         'have': ('你已经有账号了', ['刚才有人在“IRL 中转站”填写了这个邮箱，不过它已经有账号了：', '{login}', '请直接登录。如果忘记密码，可以在这里重新设置：', '{link}', '如果刚才不是你，请忽略这封邮件，你的账号没有任何改变。']),
@@ -100,7 +102,8 @@ def tls():
 
 def post(conf, secret, to=None, letter=None):
     """連到寄信的伺服器並登入，有給信的話就寄出去。要在另一個執行緒裡跑，因為會等網路。"""
-    with smtplib.SMTP(conf.mail_host, conf.mail_port, local_hostname=conf.live_host, timeout=10) as s:
+    s = smtplib.SMTP(conf.mail_host, conf.mail_port, local_hostname=conf.live_host, timeout=10)
+    try:
         s.starttls(context=tls())
         s.login(conf.mail_from, secret)
         if letter:
@@ -113,6 +116,10 @@ def post(conf, secret, to=None, letter=None):
             m.set_content(plain)
             m.add_alternative(rich, subtype='html')
             s.send_message(m)
+    finally:
+        with suppress(OSError):                   # 伺服器收下之後，道別時才斷線的話，信已經寄出去了。當成沒寄到，就會再寄一封一樣的
+            s.quit()
+        s.close()
 
 
 def why(e):

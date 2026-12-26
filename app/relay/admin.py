@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.hashes import SHA256
 from . import __version__
 from .accounts import clean
 from .errors import Refused
+from .mail import address
 from .mtx import NotApplied
 from .turnstile import Turnstile
 from .web import answer, body, errors, security_headers
@@ -139,7 +140,8 @@ class Admin:
             'guests': [{'who': g['id'], 'login': g['login'], 'email': g['email'], 'at': g['created_at'], 'seen': g['seen_at'], 'country': came.get(f"u{g['id']}", ''), 'ask': asks.get(g['id'])}
                        for g in self.core.all("SELECT id,login,email,created_at,seen_at FROM users WHERE state='guest' ORDER BY id")],
             'join': {'on': self.store.get('join') == '1', 'lack': self._lack(), 'link': f'https://{self.conf.live_host}/',
-                     'slots': self.accounts.slots(), 'most': SLOTS, 'contact': self.store.get('contact', ''), 'reply': self.conf.mail_reply},
+                     'slots': self.accounts.slots(), 'most': SLOTS, 'contact': self.store.get('contact', ''), 'reply': self.conf.mail_reply,
+                     'notice': self.store.get('notice', ''), 'owner': self.conf.owner if self.mail.ready else ''},
             'mail': self.mail.bad and {'at': self.mail.bad[0], 'why': self.mail.bad[1]},
             'nodes': [{'id': n['id'], 'line_mbps': self.conf.line_mbps, 'cap_mbps': n['cap_mbps'], 'mbps': round(busy.get(n['id'], 0) / 1000, 1), 'ok': not self.engine.down}
                       for n in self.core.all('SELECT * FROM nodes ORDER BY id')],
@@ -153,8 +155,8 @@ class Admin:
         return 'nohuman' if not self.turnstile.asks() else 'nomail' if not self.mail.ready else ''
 
     async def join(self, d):
-        """開不開放註冊、最多幾個人能直播、別人怎麼聯絡站長。"""
-        on, slots, contact = (d.get(k) for k in ('on', 'slots', 'contact'))
+        """開不開放註冊、最多幾個人能直播、別人怎麼聯絡站長、申請的通知寄到哪裡。"""
+        on, slots, contact, notice = (d.get(k) for k in ('on', 'slots', 'contact', 'notice'))
         if on is not None:
             if on and self._lack():
                 raise Refused(self._lack(), 409)
@@ -167,6 +169,11 @@ class Admin:
             self.store.audit('admin', f'slots {slots}')
         if contact is not None:
             self.store.put('contact', clean(contact, 100, 'contact') if str(contact).strip() else '')
+        if notice is not None:                    # 先寄一封過去，寄得到才換。不然打錯字的話，以後都收不到通知
+            to = address(notice) if str(notice).strip() else ''
+            await self.mail.send(to or self.conf.owner, 'tw', 'notice', link=f'https://{self.conf.admin_host}/')
+            self.store.put('notice', to)
+            self.store.audit('admin', 'notice')
 
     async def approve(self, d):
         """讓對方可以直播：只註冊的人（不一定要先申請），或是之前暫停的人。"""

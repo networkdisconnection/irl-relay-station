@@ -55,6 +55,9 @@ export function complain(e) {
   if (words) toast(words);
 }
 
+/** 慢慢捲到這裡。系統設定「減少動態效果」的人直接到。 */
+export const glide = e => e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+
 export function btn(cls, text, work) {
   const b = el('button', `btn ${cls}`.trim(), text);
   b.type = 'button';
