@@ -1,0 +1,19 @@
+# 真的 OBS：有電腦的兩種走法。改到會用到的程式才跑，推到 obs/** 分支也會跑
+name: obs
+
+on:
+  push:
+    branches: [main, 'obs/**']
+    paths: ['compose.yml', 'app/relay/**', 'scripts/**', 'app/web/shared/**', 'app/web/site/agent*', 'app/web/site/link.js', 'app/web/site/sw.js', 'app/web/site/tick.js', 'app/web/site/words.js', 'app/web/site/o.*', 'app/web/site/obs-template.json', 'tests/rig/test_7_obs.py', 'tests/rig/test_9_obs_via.py', 'tests/rig/desk.py', 'tests/rig/rig.py', 'tests/rig/up.sh', 'tests/rig/stand-in/**', '.github/workflows/obs.yml', '.github/workflows/run.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: obs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  obs:
+    uses: ./.github/workflows/run.yml
+    with: {what: obs, minutes: 40, root: true}

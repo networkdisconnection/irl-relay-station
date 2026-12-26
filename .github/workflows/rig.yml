@@ -1,0 +1,23 @@
+# 在假的正式 VPS 上裝起來測，另外在全新的機器上照「換一台機器」做一遍。只有改到後端、Docker 或這些測試時才跑
+name: rig
+
+on:
+  push:
+    branches: [main, 'rig/**']
+    paths: ['app/**', '!app/web/**', 'compose.yml', 'ctl', 'guard/**', 'scripts/**', 'cards/*.mp4', 'caddy/**', 'tests/rig/**', '!tests/rig/soak.py', 'tests/fresh.sh', 'tests/services.py', 'tests/unit/post.py', 'tests/cloudflare.py', 'tools/pull.sh', '.env.example', 'bootstrap.sh', 'tests/ci.sh', '.github/workflows/rig.yml', '.github/workflows/run.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rig-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rig:
+    uses: ./.github/workflows/run.yml
+    with: {what: rig, minutes: 50, root: true}
+  fresh:
+    if: ${{ github.ref_name == 'main' }}
+    uses: ./.github/workflows/run.yml
+    with: {what: fresh, minutes: 15, root: true}

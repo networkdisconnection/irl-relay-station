@@ -1,0 +1,18 @@
+# 每次推送都跑：語法、設定檔、單元測試、網頁。推到 rig/<編號>、obs/<編號> 是只想跑那一個，就不跑
+name: checks
+
+on:
+  push:
+    branches-ignore: ['ci-log/**', 'soak/**', 'rig/**', 'obs/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/run.yml
+    with: {what: checks, minutes: 20}

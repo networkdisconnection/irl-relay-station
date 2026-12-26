@@ -1,0 +1,15 @@
+# 改了做離線卡的程式才跑：重做離線卡。做好的檔案在 ci-log/cards 分支，看過再放進 cards/
+name: cards
+
+on:
+  push:
+    branches-ignore: ['ci-log/**', 'soak/**']
+    paths: ['cards/make.sh', 'cards/rings.py', '.github/workflows/cards.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  cards:
+    uses: ./.github/workflows/run.yml
+    with: {what: cards, minutes: 15, root: true}

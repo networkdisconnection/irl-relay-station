@@ -1,0 +1,50 @@
+# 共用的步驟：抓這一版的程式 → tests/ci.sh <項目> → 把結果推到 ci-log/<項目> 分支。
+# 不用任何第三方的 action，也沒有任何秘密。工作自己的權杖只用來抓程式和推結果。
+name: run
+
+on:
+  workflow_call:
+    inputs:
+      what: {type: string, required: true}
+      minutes: {type: number, required: true}
+      root: {type: boolean, default: false}      # 要架假的正式 VPS、裝工具的，用 root 跑
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    name: ${{ inputs.what }}
+    runs-on: ubuntu-26.04                        # 跟正式的 VPS 同一版
+    timeout-minutes: ${{ inputs.minutes }}
+    env:
+      WHAT: ${{ inputs.what }}
+      ROOT: ${{ inputs.root }}
+    steps:
+      - name: 抓這一版的程式
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git init -q --object-format=sha256 .
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$AUTH" fetch -q --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          # compose.yml 釘的映像在 image/ 分支，那裡只有一個 commit。還沒釘就沒有，測試會現做一份
+          d=$(sed -n 's/.*irl-relay-app@sha256:\([0-9a-f]\{12\}\).*/\1/p' compose.yml)
+          [ -z "$d" ] || git -c http.extraheader="$AUTH" fetch -q --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "+refs/heads/image/$d:refs/remotes/origin/image/$d"
+      - name: 測試
+        run: |
+          set -o pipefail
+          mkdir -p ci-out
+          run=(tests/ci.sh "$WHAT")
+          [ "$ROOT" != true ] || run=(sudo env GITHUB_ACTIONS=true "GITHUB_REF_NAME=$GITHUB_REF_NAME" "${run[@]}")
+          "${run[@]}" 2>&1 | tee ci-out/log.txt
+      - name: 留下結果
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          STATUS: ${{ job.status }}
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" ci-out
+          tests/publish-log.sh "$WHAT"

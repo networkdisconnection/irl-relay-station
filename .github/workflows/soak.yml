@@ -1,0 +1,18 @@
+# 兩台機器的切換，再用同一條連線一直播。推到 soak/<分鐘數> 分支才跑，例如 soak/155（約 3 小時）
+name: soak
+
+on:
+  push:
+    branches: ['soak/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: soak
+  cancel-in-progress: true
+
+jobs:
+  soak:
+    uses: ./.github/workflows/run.yml
+    with: {what: soak, minutes: 240, root: true}
