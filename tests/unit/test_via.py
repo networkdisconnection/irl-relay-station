@@ -544,7 +544,7 @@ class Via(World):
         await o.ws.close()
         o.dead = True
         await self.seconds(1)
-        self.assertEqual((await self.press(f, 'away'))['state'], 'away')
+        self.assertEqual((await f.post('/api/me/live', do='away'))[1]['state'], 'away')          # 不用等 OBS，所以時間不走：在寫的那個程式要是被踢掉的，不能是它自己先走了
         self.assertNotIn(f'path: out/{f.code}', self.config())           # 兩個程式都不准寫，觀眾看到離線卡
         self.assertNotIn('# on ', self.config())
         self.assertIn('forward', self.path_config(f'out/{f.code}'))

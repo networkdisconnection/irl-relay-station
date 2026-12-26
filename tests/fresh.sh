@@ -163,7 +163,10 @@ name=$(me ./ctl backup | tail -n 1) home=/tmp/home
 [ -s "backups/$name" ] && [ -n "$name" ] || { echo '   ✗ 做不出備份'; exit 1; }
 mkdir -p /tmp/bin $home && printf '#!/bin/sh\nshift 2\nexec runuser -u deploy -- sh -c "$*"\n' > /tmp/bin/ssh && chmod 755 /tmp/bin/ssh      # 用本機的那個帳號代表 ssh vps
 pull() { PATH=/tmp/bin:$PATH tools/pull.sh vps $home; }
+sed -i 's/^TUNNEL_TOKEN=.*/TUNNEL_TOKEN=notforhome/' .env
 ok '拿到的跟 VPS 上的一樣' eval 'pull && cmp "$home/$name" "backups/$name"'
+ok '換機器要用的設定也拿到了，只少了 token' eval '[ "$(stat -c %a $home/env.txt)" = 600 ] && ! grep -q notforhome $home/env.txt && cmp $home/env.txt <(sed "s/^TUNNEL_TOKEN=.*/TUNNEL_TOKEN=/" .env)'
+sed -i 's/^TUNNEL_TOKEN=.*/TUNNEL_TOKEN=/' .env
 for i in $(seq 1 100); do touch "$home/irl-relay-$(TZ=Asia/Taipei date -d "-$i days" +%Y%m%d)-040000.tar.gz.age"; done
 touch $home/別人的檔案
 ok '最近 14 份，再加 8 週各一份，別的檔案不碰' eval 'pull && [ "$(ls $home/*.age | wc -l)" = 22 ] && [ -e $home/別人的檔案 ]'
