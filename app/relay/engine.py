@@ -30,11 +30,11 @@ GB = 10 ** 9
 TAIPEI = timezone(timedelta(hours=8))
 PATIENCE = 12                # 人按了按鈕，叫電腦的 OBS 做一件事：包含等控制頁連回來，最多等這麼久
 
-TURNED_AWAY = re.compile(r'^(\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) .*\[SRT\] \[conn (?!127\.)[^]]+\] closed: (passphrase not provided|invalid passphrase|failed to authenticate)', re.M)
+TURNED_AWAY = re.compile(r'^(\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) .*\[SRT\] \[conn (?!127\.)([^]:]+):\d+\] closed: (passphrase not provided|invalid passphrase|failed to authenticate)', re.M)
 
 
 def turned_away(path, t):
-    """最近 30 秒有哪些裝置連過來卻被拒絕：[(幾秒前, 原因)]。
+    """最近 30 秒有哪些裝置連過來卻被拒絕：[(幾秒前, 從哪裡來, 原因)]。
 
     MediaMTX 只把原因寫在 log 裡，沒有寫是哪一位的，也分不出是手機還是電腦，所以畫面上只能說「有裝置」。
     從 127.0.0.1 來的不算：有人暫離時，轉聲音的程式會一直被拒絕（mtx.py），那是故意的。
@@ -45,8 +45,8 @@ def turned_away(path, t):
             found = TURNED_AWAY.findall(f.read().decode('utf-8', 'replace'))
     except OSError:
         return []
-    ago = [(t - calendar.timegm(time.strptime(at, '%Y/%m/%d %H:%M:%S')), why) for at, why in found]
-    return [(s, why) for s, why in ago if 0 <= s <= 30]
+    ago = [(t - calendar.timegm(time.strptime(at, '%Y/%m/%d %H:%M:%S')), who, why) for at, who, why in found]
+    return [x for x in ago if 0 <= x[0] <= 30]
 
 
 def today():
@@ -101,6 +101,8 @@ class Engine:
     def blocked(self, ch):
         if self.store.get('paused') == '1':
             return 'paused'
+        if ch['barred'] is not None:              # 站長只暫停這一位
+            return 'barred'
         if ch['mode'] != 'obs' and not self.core.val('SELECT 1 FROM targets WHERE user_id=?', ch['user_id']):
             return 'notarget'
         return 'quota' if self.month(ch['user_id']) >= ch['quota_gb'] * GB else None
@@ -187,7 +189,7 @@ class Engine:
                 live.missed = not live.missed     # 直播中，OBS 送回來的畫面不見了，或又回來了
                 self.note(uid, 'noprog' if live.missed else 'prog')
             what, why = decide(ch, live, obs, t, self.conf.stop_s, self.conf.lost_s)
-            live.block = self.blocked(ch) if ch['air'] == 'off' or self.store.get('paused') == '1' else None
+            live.block = self.blocked(ch) if ch['air'] == 'off' or self.store.get('paused') == '1' or ch['barred'] is not None else None
             over = self.month(uid) >= ch['quota_gb'] * GB
             if over != bool(ch['shut']) and (ch['air'] == 'off' or not over):
                 self.set(uid, shut=int(over))     # 正在播的可以播完，下一場才擋
@@ -436,7 +438,7 @@ class Engine:
             await self._quiet(uid)
 
     async def _stop(self, ch, live, by):
-        """by：me＝使用者按的；chat＝聊天室的指令；stop、lost＝等太久自動下播；over＝試播結束；paused＝站長全部暫停；obs、noobs＝OBS 停了或不見了。"""
+        """by：me＝使用者按的；chat＝聊天室的指令；stop、lost＝等太久自動下播；over＝試播結束；paused＝站長暫停；obs、noobs＝OBS 停了或不見了。"""
         uid = ch['user_id']
         if ch['air'] == 'off' or (source(ch['mode'], live).since is not None and by in ('stop', 'lost')):      # 剛好在這一刻連回來了，就不下播
             return
@@ -543,16 +545,17 @@ class Engine:
         return 'frozen' if live.frozen else 'low' if live.weak else 'ok'
 
     def refused(self, ch, live, t):
-        """等手機或 OBS 的時候，有沒有裝置剛剛被拒絕。nopass：沒有帶 passphrase，或是不對；badcode：連線碼不對。"""
+        """等手機或 OBS 的時候，有沒有裝置剛剛被拒絕。nopass：沒有帶 passphrase，或是不對；bonded：同時用兩個網路的手機沒有帶；badcode：連線碼不對。"""
         waiting = [x.gone for x in (live, source(ch['mode'], live)) if x.since is None]
         if not waiting or ch['air'] == 'on':
             return None
         if self._refused[0] != now():             # 每秒最多看一次 log
             self._refused = now(), turned_away(self.conf.logs / 'mediamtx.log', now())
-        why = [w for ago, w in self._refused[1] if ago < t - min(waiting)]       # 連上之前的，已經解決了
+        why = [(who, w) for ago, who, w in self._refused[1] if ago < t - min(waiting) and (live.since is None or who != self.api.bond)]       # 連上之前的，已經解決了。自己的手機連上了，聚合的就是別人的
         if not why or ch['air'] == 'off' and any(c['air'] == 'trial' for c in self.channels()):
             return None                           # 別人正在試播的話，多半是那一位的手機
-        return 'nopass' if any('passphrase' in w for w in why) else 'badcode'    # 會檢查到 passphrase，就表示連線碼是對的
+        keyless = {who == self.api.bond and 'not provided' in w for who, w in why if 'passphrase' in w}      # 會檢查到 passphrase，就表示連線碼是對的
+        return 'badcode' if not keyless else 'nopass' if False in keyless else 'bonded'
 
     def view(self, uid):
         """給前端的狀態。每個欄位都是明確列出來的，沒有任何碼、金鑰、IP。"""
@@ -567,7 +570,7 @@ class Engine:
             'gone': None if live.gone is None else round(t - live.gone), 'left': left(ch, live, self.obs.get(uid), t, self.conf.stop_s, self.conf.lost_s),
             'phone': self._numbers(live, takes(ch['mode'])), 'refused': self.refused(ch, live, t),
             'prog': prog and {**prog, 'line': live.prog.line() if ch['air'] != 'on' else None},
-            'obs': obs or None, 'out': live.forward, 'block': live.block, 'solo': BACK.get(ch['solo']),
+            'obs': obs or None, 'out': live.forward, 'block': live.block, 'reason': ch['barred'] or '', 'solo': BACK.get(ch['solo']),
             'pc': self._ready_pc(uid, ch['mode']),
             'agent': o and o.alive and {'scene': o.scene, 'streaming': o.streaming, 'full': o.level >= FULL} or None,
             'line': live.line() if ch['air'] != 'on' else None, 'backup': self.conf.rtmps_open,

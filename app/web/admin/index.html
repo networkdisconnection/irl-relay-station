@@ -17,16 +17,17 @@
   <p class="wrong" id="wrong" role="alert"></p>
   <section id="waiting" hidden></section>
   <div class="sum" id="sum"></div>
+  <section><h2>使用者</h2>
+    <p class="note">能不能直播由你決定：打開「允許直播」的人才能開始直播。關閉之後，對方還是可以登入和修改設定，只是不能直播。</p>
+    <table class="wide"><thead><tr><th>暱稱</th><th>允許直播</th><th>狀態</th><th>直播方式</th><th>本月流量</th><th>上次直播</th><th></th></tr></thead><tbody id="users"></tbody></table>
+    <p class="note">為了保護隱私，這裡不會顯示使用者的串流金鑰、連線碼、位置和功能設定。</p>
+    <details id="others" hidden><summary></summary>
+      <p class="note">這些人只能用示範資料試用。不用等對方申請，打開「允許直播」就能讓對方直播。超過 30 天沒有登入的帳號會自動刪除。</p>
+      <table class="wide"><thead><tr><th>帳號</th><th>允許直播</th><th>狀態</th><th>註冊時間</th><th>上次使用</th><th>國家或地區</th><th></th></tr></thead><tbody id="guests"></tbody></table></details></section>
+  <section id="signup"><h2>註冊</h2><div class="signup" id="door"></div></section>
   <section><h2>主機</h2>
     <table class="wide"><thead><tr><th>名稱</th><th>狀態</th><th>線路速度</th><th>正在直播</th></tr></thead><tbody id="nodes"></tbody></table>
     <p class="note" id="nodes-note"></p></section>
-  <section><h2>使用者</h2>
-    <table class="wide"><thead><tr><th>暱稱</th><th>狀態</th><th>直播方式</th><th>本月流量</th><th>上次直播</th><th></th></tr></thead><tbody id="users"></tbody></table>
-    <p class="note">為了保護隱私，這裡不會顯示使用者的串流金鑰、連線碼、位置和功能設定。</p></section>
-  <section id="signup"><h2>註冊</h2><div class="signup" id="door"></div>
-    <details id="others" hidden><summary></summary>
-      <table class="wide"><thead><tr><th>帳號</th><th>狀態</th><th>註冊時間</th><th>上次使用</th><th>國家或地區</th><th></th></tr></thead><tbody id="guests"></tbody></table>
-      <p class="note">超過 30 天沒有登入的帳號會自動刪除。</p></details></section>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>

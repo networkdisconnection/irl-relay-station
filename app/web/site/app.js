@@ -2,7 +2,7 @@
 import { $, api, btn, complain, dialog, el, keep, Problem, renew, say, svg } from './dom.js';
 import { Feed } from './feed.js';
 import { call, load, me, whenOut } from './session.js';
-import { chosen, fill, guess, speak, T } from './text.js';
+import { chosen, fill, guess, lang, speak, T } from './text.js';
 
 const VIEWS = {
   live: async () => (await import('./live.js')).live, feat: async () => (await import('./features.js')).features,
@@ -151,12 +151,12 @@ function language(redraw) {
   b.textContent = T.other;
   heading();
   b.onclick = async () => {
-    const lang = T.lang === 'zh-Hans' ? 'tw' : 'cn';
-    chosen(lang);
-    await speak(lang);
+    const next = lang() === 'cn' ? 'tw' : 'cn';
+    chosen(next);
+    await speak(next);
     language(redraw);
     redraw();
-    if (me && me.scope === 'full' && !me.guest) call('/api/me/settings', { lang }).catch(complain);      // 浮層也跟著換
+    if (me && me.scope === 'full' && !me.guest) call('/api/me/settings', { lang: next }).catch(complain);      // 浮層也跟著換
   };
 }
 
@@ -169,6 +169,7 @@ async function start() {
   }
   if (DOORS[location.pathname]) return location.replace('/');      // 已經登入了
   await speak(chosen() || me.settings.lang || guess());
+  if (me.scope === 'full' && me.settings.lang === null) call('/api/me/settings', { lang: lang() }).catch(() => {});      // 管理員直接允許的人：浮層也用這種中文
   language(render);
   inside();
 }

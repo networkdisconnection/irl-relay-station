@@ -279,7 +279,7 @@ class Stage(World):
     async def do_invite(self, nick):
         return (await self.admin('invite', nick=nick))[1]
 
-    async def do_user(self, name, nick='小瑞', key=True, tried=True, region='out', **channel):
+    async def do_user(self, name, nick='小明', key=True, tried=True, region='out', **channel):
         """已經設定好的使用者。回傳登入用的 cookie。"""
         f = await self.user(name, key=KEY if key else None, tried=tried)
         self.store.core.run('UPDATE users SET nick=?, region=? WHERE id=?', nick, region, f.uid)
@@ -322,10 +322,10 @@ class Stage(World):
             if not ws.closed:
                 await self.twitch.follow(ws, name, name)
 
-    async def do_refuse(self, why):
-        """手機連過來，但是 MediaMTX 不收。原因只寫在 log 裡。"""
+    async def do_refuse(self, why, bonded=False):
+        """手機連過來，但是 MediaMTX 不收。原因只寫在 log 裡。bonded：同時用兩個網路的手機。"""
         with open(self.conf.logs / 'mediamtx.log', 'a') as f:
-            f.write(time.strftime('%Y/%m/%d %H:%M:%S', time.gmtime()) + f' INF [SRT] [conn 203.0.113.9:4242] closed: {why}\n')
+            f.write(time.strftime('%Y/%m/%d %H:%M:%S', time.gmtime()) + f' INF [SRT] [conn {self.api.bond if bonded else "203.0.113.9"}:4242] closed: {why}\n')
 
     async def do_history(self, who):
         """補上最近 10 分鐘的數據，中間有一段訊號弱、一段斷線。"""

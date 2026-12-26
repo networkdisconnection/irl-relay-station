@@ -102,7 +102,7 @@ ok '拿掉替身之後，一切照常' healthy
 echo '── 換一把、關掉登入頁的驗證'
 ok '換一把也可以' eval '[[ $(secret 2x0000000000000000000000000000000AA) = *存好了* && $(cat secrets/turnstile.key) = 2x* ]]'
 ok '關得掉' eval 'me ./ctl turnstile off && [ ! -e secrets/turnstile.key ] && ! asks'
-link=$(me ./ctl invite 小瑞 | grep -o 'https://live.irl.test/i#[A-Za-z0-9_-]*')
+link=$(me ./ctl invite 小明 | grep -o 'https://live.irl.test/i#[A-Za-z0-9_-]*')
 ok '產生得出邀請連結' [ -n "$link" ]
 
 echo '── 規則擋著的時候，從容器裡連真的 Twitch、天氣和地名'
@@ -180,7 +180,7 @@ ok '刪光了，備份還在，而且這個帳號拿得到' eval '[ ! -e data ] 
 build
 me ./ctl init >/dev/null 2>&1 && echo "$key" > secrets/dash.key
 ok '還原' eval 'age -d -i /tmp/age.key "backups/$name" | me ./ctl restore - 2>&1 && healthy'
-ok '使用者還在' eval '[[ $(docker compose exec -T app python -c "import sqlite3; print(sqlite3.connect(\"/db/core.db\").execute(\"SELECT nick FROM users\").fetchall())") = *小瑞* ]]'
+ok '使用者還在' eval '[[ $(docker compose exec -T app python -c "import sqlite3; print(sqlite3.connect(\"/db/core.db\").execute(\"SELECT nick FROM users\").fetchall())") = *小明* ]]'
 [ -z "${card:-}" ] || ok '自己的「馬上回來」圖片也還在，MediaMTX 讀得到' eval 'grep -q "$card" data/mtx/mediamtx.yml && docker compose exec -T mediamtx test -s "$card"'
 me ./ctl down >/dev/null 2>&1
 exit $bad

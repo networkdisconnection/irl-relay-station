@@ -35,7 +35,7 @@ class FakeApi:
     """MediaMTX 的替身：連線清單由測試決定。"""
 
     def __init__(self):
-        self.list, self.kicked, self.track, self.sent, self.up = [], [], {}, {}, True
+        self.list, self.kicked, self.track, self.sent, self.up, self.bond = [], [], {}, {}, True, '172.31.77.6'
 
     async def conns(self):
         if not self.up:

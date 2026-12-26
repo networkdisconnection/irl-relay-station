@@ -338,7 +338,7 @@ class Bond:
     async def _tell(self, reader, writer):
         with contextlib.suppress(OSError, TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError):
             await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), 3)
-            body = json.dumps(self.status()).encode()
+            body = json.dumps({'me': writer.get_extra_info('sockname')[0], 'nets': self.status()}).encode()      # me：MediaMTX 看到聚合的手機，都是從這裡來的
             writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: %d\r\n\r\n' % len(body) + body)
             await writer.drain()
         writer.close()

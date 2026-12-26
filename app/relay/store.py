@@ -106,6 +106,9 @@ CREATE TABLE asks(                                           -- 直播的申請�
 -- v1.8.0：Email。自己註冊的一定有，而且確認過是本人的；受邀請的人可以不填。一個 Email 只能有一個帳號
 ALTER TABLE users ADD COLUMN email TEXT;                     -- 一律小寫
 CREATE UNIQUE INDEX users_email ON users(email);
+""", """
+-- v1.9.0：站長可以先暫停一個人的直播，帳號、設定和連線碼都留著。NULL＝可以直播；不是 NULL＝暫停中，內容是寫給對方看的原因，可以是空的
+ALTER TABLE channels ADD COLUMN barred TEXT;
 """]
 
 USER = ["""

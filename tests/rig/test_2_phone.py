@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 
-from rig import FFMPEG, MEDIA, User, check, ctl, done, flaws, frames, goodbye, holes, lost, must, relay, run, running, section, seen, spawn, stop, twitch, wait
+from rig import FFMPEG, MEDIA, User, admin, check, ctl, done, flaws, frames, goodbye, holes, lost, must, relay, run, running, section, seen, spawn, stop, twitch, wait
 
 # 照實際的速度餵影片：播 12 秒，停 8 秒，再繼續
 STALL = """
@@ -256,6 +256,34 @@ time.sleep(4)
 check('舊的碼連不上', not f.conn())
 lost(phone)
 f.leave()
+
+section('站長暫停一個人，再恢復')
+f, g = User(), User()
+phone, other = f.phone(), g.phone()
+wait(lambda: f.on_twitch() and g.on_twitch())
+theirs = lambda: (g.conn(), g.on_twitch())
+same = theirs()
+t = time.time()
+admin('bar', who=f.uid, reason='這週主機要維修')
+gone = wait(lambda: not f.conn() and not f.on_twitch(), 15)
+check('直播結束，手機被踢', gone is not None, f'{time.time() - t:.1f} 秒')
+s = f.get('/api/me/state')
+check('網頁上說得出來，也看得到原因', (s['air'], s['block'], s['reason']) == ('off', 'barred', '這週主機要維修'), f"{s['air']} {s['block']} {s['reason']}")
+lost(phone)
+phone = f.phone()
+time.sleep(4)
+code, why = f.call('POST', '/api/me/live', {'do': 'start'})
+check('同一份設定連不上，也不能開播', not f.conn() and code != 200, f'{code} {why}')
+lost(phone)
+admin('approve', who=f.uid)
+phone = f.phone()
+ok = wait(f.on_twitch)
+check('恢復之後，用原本的設定就能播', ok is not None, f'{ok} 秒')
+check('別人的直播從頭到尾是同一條', same == theirs() and all(same), f'{same}')
+lost(phone)
+lost(other)
+f.leave()
+g.leave()
 
 section('電腦掛了，改成只用手機')
 f = User(obs=True)

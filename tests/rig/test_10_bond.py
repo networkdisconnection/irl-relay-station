@@ -128,11 +128,16 @@ b, now = used('bond'), owner()
 check('站長自己的直播沒斷，也沒有沒補回來的封包', now['id'] == m['id'] and unfilled(now) == unfilled(m), f'接收的程式用了 {(b[0] - a[0]) / (time.time() - t):.2f} 核')
 sent.wait()
 
-section('連線碼不對')
-g = User()
-bond(g, 6001, passphrase='x' * 40)
-ok = wait(lambda: g.get('/api/me/state')['refused'] == 'nopass', 15)
-check('連不上，網站說得出原因', ok is not None and not g.conn(), f"{g.get('/api/me/state')['refused']}，{ok} 秒")
+section('連不上的手機')
+for i, (what, phrase, why) in enumerate((('passphrase 不對', 'x' * 40, 'nopass'), ('App 沒有送出 passphrase（IRL Pro 就是這樣）', '', 'bonded'))):
+    if i:
+        g.leave()
+    g = User()
+    p = bond(g, 6001 + i, passphrase=phrase)
+    ok = wait(lambda: g.get('/api/me/state')['refused'] == why, 15)
+    check(f'{what}：連不上，網站說得出原因', ok is not None and not g.conn(), f"{g.get('/api/me/state')['refused']}，{ok} 秒")
+    os.killpg(p.pid, signal.SIGKILL)
+    time.sleep(2)                                             # log 只寫到秒，下一位才不會看到這一支的
 check('別人的直播不受影響', f.online('out') and f.on_twitch() == line)
 
 section('三支手機同時用聚合（1080p，6.5 Mbps）')

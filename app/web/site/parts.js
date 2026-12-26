@@ -1,17 +1,11 @@
 // 功能、懶人包、設定都會用到的零件。
-import { btn, busy, copy, el, svg, toast } from './dom.js';
+import { btn, busy, copy, el, flip, svg, toast } from './dom.js';
 import { qr } from './qr.js';
 import { T } from './text.js';
 
-/** 開關：標題、說明、右邊一個撥桿。change 失敗時撥回去。 */
+/** 一項設定：標題、說明、右邊一個開關。 */
 export function toggle(title, note, on, change, off = false) {
-  const box = el('input', 'sw');
-  Object.assign(box, { type: 'checkbox', checked: on, disabled: off });
-  box.setAttribute('role', 'switch');
-  box.onchange = () => busy(box, async () => {
-    try { await change(box.checked); } catch (e) { box.checked = !box.checked; throw e; }
-  });
-  return el('label', 'hd', el('strong', '', title), box, el('span', 'note', note));
+  return el('label', 'hd', el('strong', '', title), Object.assign(flip(on, change), { disabled: off }), el('span', 'note', note));
 }
 
 /** 下拉選單。options：{值: 文字} 或 [[值, 文字]]。 */

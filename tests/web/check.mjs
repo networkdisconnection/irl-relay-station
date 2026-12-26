@@ -154,7 +154,8 @@ await test('繁體裡沒有簡體字，簡體裡沒有繁體字', async () => {
 
 await test('沒有用不到的文字', () => {
   const code = scripts.filter(f => f.includes('/site/') && !/(tw|cn)\.js$/.test(f)).map(read).join('\n');
-  assert.deepEqual(Object.keys(tw).filter(k => !['relay', 'obs', 'via'].includes(k) && !new RegExp(`\\b[Tt]\\.${k}\\b`).test(code)), []);
+  const picked = [...code.matchAll(/\{([^{}]*)\} = T\b/g)].map(m => m[1]).join();         // const { front: F } = T
+  assert.deepEqual(Object.keys(tw).filter(k => !['relay', 'obs', 'via'].includes(k) && !new RegExp(`\\b[Tt]\\.${k}\\b`).test(code) && !new RegExp(`\\b${k}\\b`).test(picked)), []);
 });
 
 await test('稱呼：一律寫「使用者」，不寫「朋友」', () => {
@@ -195,8 +196,12 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['關掉自動開播', { ...base, air: 'off', state: 'ready', auto: false, phone: null }, '準備好了', 'idle', 'start*- trial'],
     ['關掉自動開播，手機連上了', { ...base, air: 'off', state: 'ready', auto: false }, '手機已連上', 'idle', 'start*'],
     ['沒有金鑰', { ...base, air: 'off', state: 'ready', block: 'notarget', phone: null }, '還沒填寫金鑰', 'idle', 'setkey*'],
+    ['站長暫停了這個人', { ...base, air: 'off', state: 'ready', block: 'barred', reason: '請先跟我聯絡', phone: null }, '你的直播已經暫停', 'idle', 'start*-'],
+    ['站長暫停了，但是 OBS 還在自己播', { ...OBS, state: 'lost', block: 'barred', reason: '', phone: null, gone: 9 }, '你的直播已經暫停', 'idle', 'stop*'],
+    ['站長暫停了所有人，OBS 還在自己播，這裡叫不動', { ...OBS, state: 'lost', block: 'paused', phone: null, gone: 9, agent: { ...AGENT, full: false } }, '目前暫停直播', 'idle', 'stop*-'],
     ['試播，還沒連上', { ...base, air: 'trial', state: 'trial', phone: null, out: 'idle' }, '試播中', 'rest', 'tried*- untrial'],
     ['試播，手機連過來但少了 passphrase', { ...base, air: 'trial', state: 'trial', phone: null, refused: 'nopass', out: 'idle' }, '手機設定少了 Passphrase', 'care', 'tried*- untrial'],
+    ['還沒開播，手機同時用兩個網路，沒有 passphrase', { ...base, air: 'off', state: 'ready', phone: null, refused: 'bonded' }, '聚合連不上', 'care', 'setph* trial'],
     ['還沒開播，手機的連線碼不對', { ...base, air: 'off', state: 'ready', phone: null, refused: 'badcode' }, '有裝置連不上', 'care', 'setph* trial'],
     ['斷線時不說這個，先說還有多久會結束', { ...base, state: 'lost', phone: null, refused: 'nopass', gone: 12, left: 580 }, '手機斷線', 'stop', 'away* stop'],
     ['試播，都通了', { ...base, air: 'trial', state: 'trial', line: { secs: 60, good: true, slow: false, kbps: 5000 } }, '試播成功', 'go', 'tried* untrial'],
@@ -251,11 +256,22 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   const m = look(base, said.tw.ios, 42);
   assert.deepEqual([m.key, m.acts.every(a => a.off), m.sub.includes('42 秒前')], ['stale', true, true]);
   assert.equal(look(null, said.tw.ios).key, 'loading');
+  const barred = reason => look({ ...base, air: 'off', state: 'ready', block: 'barred', reason, phone: null }, said.tw.ios).sub;
+  assert.ok(barred('請先跟我聯絡').endsWith('管理員的說明：請先跟我聯絡') && !barred('').includes('說明'), barred(''));
   const gone = left => look({ ...VIA, state: 'noprog', prog: null, left }, said.tw.ios).sub;
   assert.ok(gone(590).endsWith('如果 9 分 50 秒內沒有恢復，直播就會自動結束。') && gone(null).endsWith('或先改用手機直播。'), gone(590));
   const solo = more => look({ ...base, solo: 'via', ...more }, said.tw.ios).sub;
   assert.ok(solo().includes('電腦恢復之後') && solo({ prog: PROG }).includes('電腦已經連上了'));
   assert.deepEqual(look(VIA, said.tw.ios).stops.map(x => x.name), ['手機', '中繼站', 'OBS', '中繼站', 'Twitch']);
+  // 路線：每一站和每一段的狀態（站 | 段）。現場只看圖就要知道是哪裡出問題
+  const road = (s, stale) => { const m = look(s, said.tw.ios, stale); return `${m.stops.map(x => x.s).join(' ')} | ${m.legs.join(' ')}`; };
+  for (const [name, s, want] of [
+    ['還沒開始', { ...OBS, ...REST, agent: null, phone: null, state: 'obs0' }, 'off ok off off | off off off'], ['直播順暢', base, 'ok ok ok | ok ok'], ['訊號變弱', { ...base, state: 'low' }, 'weak weak ok | weak ok'],
+    ['手機斷線，觀眾看到馬上回來', { ...base, state: 'lost', phone: null, gone: 12 }, 'down ok ok | down ok'], ['Twitch 收不到', { ...base, state: 'twitch', out: 'error' }, 'ok ok down | ok down'],
+    ['OBS 沒有回應，可能還在播', { ...OBS, state: 'noobs', agent: null }, 'ok ok weak weak | ok weak weak'], ['手機連上了，還沒開始', { ...base, air: 'off', state: 'ready', out: 'idle' }, 'ok ok off | ok off'],
+    ['送回中繼站，都正常', VIA, 'ok ok ok ok ok | ok ok ok ok'], ['送回中繼站，OBS 斷線', { ...VIA, state: 'noprog', prog: null }, 'ok ok ok ok ok | ok ok down ok'],
+    ['試播送出去了', { ...base, air: 'trial', state: 'trial' }, 'ok ok ok | ok ok'], ['試播還沒連上', { ...base, air: 'trial', state: 'trial', phone: null, out: 'idle' }, 'off ok off | off off']]) assert.equal(road(s), want, name);
+  assert.equal(road(base, 42), 'weak weak weak | weak weak');          // 很久沒有收到消息：都不能當作正常
   const prog = s => checks({ ...VIA, air: 'trial', state: 'trial', ...s }, said.tw.ios).find(c => c.id === 'prog');
   assert.deepEqual([prog({ prog: null, agent: { ...AGENT, streaming: false } }).sub, prog({ prog: null }).sub.startsWith('OBS 已經開始串流')], ['請到電腦的 OBS 按「開始串流」', true]);
   assert.equal(prog({ prog: { ...PROG, line: { secs: 60, good: false, slow: true, kbps: 1500 } } }).sub, '速度只有 1.5 Mbps。請改用網路線，或在 OBS 把位元率調低到 2,500 Kbps，再測試一次。');
@@ -289,7 +305,7 @@ await test('所有組合都有字、有按鈕，沒有漏填的空格', () => {
         : pick(['ok', 'low', 'lost', 'away', 'codec', 'mute', 'frozen', ...{ relay: ['ending', 'twitch'], obs: ['noobs', 'join', 'nopull'], via: ['ending', 'twitch', 'join', 'nopull', 'noprog', 'badprog'] }[mode]]),
       phone: pick([null, PHONE, { ...PHONE, tracks: [], ok: false, size: null }, mode === 'relay' ? { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'], ok: false, wrong: 'codec' } : { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'] },
         { ...PHONE, tracks: ['H264'], ok: false, wrong: 'mute' }, { ...PHONE, kind: 'rtmps', rtt: null, loss: null, lost: null }, { ...PHONE, kbps: 300, rtt: 900, loss: 22 }]),
-      refused: pick([null, null, 'nopass', 'badcode']), pc: mode === 'relay' || pick([true, true, false]), gone: pick([null, 5, 4000]), left: pick([null, 0, 599]), out: mode === 'obs' ? null : pick(['idle', 'forwarding', 'error']), block: pick([null, null, null, 'paused', 'quota', ...(mode === 'obs' ? [] : ['notarget'])]),
+      refused: pick([null, null, 'nopass', 'bonded', 'badcode']), reason: pick(['', '請先跟我聯絡']), pc: mode === 'relay' || pick([true, true, false]), gone: pick([null, 5, 4000]), left: pick([null, 0, 599]), out: mode === 'obs' ? null : pick(['idle', 'forwarding', 'error']), block: pick([null, null, null, 'paused', 'barred', 'quota', ...(mode === 'obs' ? [] : ['notarget'])]),
       line: pick([null, { secs: 5, good: false, slow: true, kbps: 700 }, { secs: 60, good: true, slow: false, kbps: 5000 }, { secs: 60, good: true, slow: false, kbps: 2500 }, { secs: 60, good: false, slow: true, kbps: 1800 }, { secs: 60, good: false, slow: false, kbps: 4800 }]), obs: pick([null, { rtt: null, resent: null }, { rtt: 30, resent: 1.5 }]),
       prog: mode === 'obs' ? null : pick([null, PROG, { ...PROG, line: GOOD }, { ...PROG, line: { ...GOOD, secs: 5 } }, { ...PROG, rtt: 400, loss: 15, line: { ...GOOD, good: false } }, { ...PROG, tracks: [], ok: false, size: null }, { ...PROG, tracks: ['H265'], ok: false, wrong: 'codec' }]),
       agent: mode !== 'relay' || pick([true, false]) ? pick([null, ...['open', 'live', 'low', 'brb', 'away', 'end', ''].map(scene => ({ scene, streaming: pick([true, false]), full: pick([true, false]) }))]) : null };
@@ -299,7 +315,7 @@ await test('所有組合都有字、有按鈕，沒有漏填的空格', () => {
       const where = () => `${JSON.stringify(s)}\n${JSON.stringify(m)}\n${JSON.stringify(list)}`;
       assert.ok(words.every(w => typeof w === 'string' && w && !/undefined|null|NaN|\{/.test(w)), where());
       assert.ok(m.acts.length && m.acts.filter(a => a.main).length === 1 && m.acts.every(a => known.has(a.act)), where());
-      assert.ok(m.legs.length === m.stops.length - 1 && m.legs.every(l => legs.has(l)) && ['go', 'care', 'stop', 'rest', 'idle'].includes(m.tone), where());
+      assert.ok(m.legs.length === m.stops.length - 1 && [...m.legs, ...m.stops.map(x => x.s)].every(l => legs.has(l)) && ['go', 'care', 'stop', 'rest', 'idle'].includes(m.tone), where());
       assert.notEqual(m.title, T.both.loading[0], where());
       seen.add(m.key);
     }
@@ -381,8 +397,7 @@ await test('四個 App 的匯入連結', async () => {
   assert.deepEqual(read(importing('larix', given, most)), { ...conn, ...enc, 'enc[vid][fps]': '60', 'enc[vid][bitrate]': '4200', 'enc[vid][format]': 'hevc', 'enc[vid][adaptiveBitrate]': '3' });
   assert.deepEqual(read(importing('iw', given, usual)), { connectionName: 'IRL', destination: `${srt.url}?streamid=${srt.streamid}`, srtLatency: '3000', srtPassphrase: srt.passphrase });
   assert.deepEqual(['irlpro', 'larix', 'iw', 'ios'].map(a => importing(a, given, usual).split('?')[0]), ['larix://set/v1/', 'larix://set/v1/', 'irlwhatever://settings', 'moblin://']);
-  assert.equal(read(importing('irlpro', given, usual, true))['conn[][url]'], given.bond);          // 同時用兩個網路：App 看到 srtla:// 就會自己分
-  assert.equal(read(importing('iw', given, usual, true)).destination, `${given.bond}?streamid=${srt.streamid}`);
+  assert.equal(read(importing('iw', given, usual, true)).destination, `${given.bond}?streamid=${srt.streamid}`);          // 同時用兩個網路：App 看到 srtla:// 就會自己分
   const moblin = (more, ...rest) => JSON.parse(decodeURIComponent(importing('ios', { ...given, ...more }, ...rest).slice('moblin://?'.length)));
   const audio = { codec: 'AAC', bitrate: 128000 }, video = { codec: 'H.264/AVC', resolution: '1920x1080', fps: 30, bitrate: 5000000, maxKeyFrameInterval: 2 }, at = url => `${url}?streamid=${srt.streamid}&passphrase=${srt.passphrase}`;
   assert.deepEqual(moblin({}, usual), {

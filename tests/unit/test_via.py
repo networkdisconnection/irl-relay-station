@@ -663,7 +663,7 @@ class Upgrade(World):
         con.close()
         new = Store(root)
         self.addCleanup(new.close)
-        self.assertEqual([tuple(r) for r in new.core.all('SELECT * FROM channels ORDER BY user_id')], before)
+        self.assertEqual([tuple(r)[:len(before[0])] for r in new.core.all('SELECT * FROM channels ORDER BY user_id')], before)
         self.assertEqual((new.core.val('PRAGMA user_version'), new.core.all('PRAGMA foreign_key_check')), (len(store.CORE), []))
         new.core.run("UPDATE channels SET mode='via', solo=2 WHERE user_id=1")
         new.core.run('DELETE FROM users WHERE id=2')                      # 刪人的時候，頻道還是要跟著刪

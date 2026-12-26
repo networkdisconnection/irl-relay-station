@@ -62,6 +62,18 @@ export function btn(cls, text, work) {
   return b;
 }
 
+/** 開關。change 沒有做成的話撥回去：丟出錯誤，或是回傳 false。 */
+export function flip(on, change) {
+  const box = el('input', 'sw');
+  Object.assign(box, { type: 'checkbox', checked: on });
+  box.setAttribute('role', 'switch');
+  box.onchange = () => busy(box, async () => {
+    let done = false;
+    try { done = await change(box.checked) !== false; } finally { if (!done) box.checked = !box.checked; }
+  });
+  return box;
+}
+
 /** 用了幾成的那一條。只要用過，就至少畫出看得見的一小段。 */
 export function meter(part, over = part >= 1) {
   const bar = el('i', over ? 'over' : '');

@@ -512,7 +512,7 @@ class Site:
 
     def _settings(self, uid):
         """只有這四項給前端。隱私區的圓心也存在同一張表，不能整張回傳。"""
-        return {k: self.store.setting(uid, k, d) for k, d in (('lang', 'tw'), ('china', False), ('twitch', ''), ('orders', False))}
+        return {k: self.store.setting(uid, k, d) for k, d in (('lang', None), ('china', False), ('twitch', ''), ('orders', False))}
 
     def _save_settings(self, uid, d):
         good = {'lang': lambda v: v in ('tw', 'cn'), 'china': lambda v: isinstance(v, bool), 'orders': lambda v: isinstance(v, bool), 'twitch': lambda v: isinstance(v, str) and (not v or NAME.fullmatch(v))}

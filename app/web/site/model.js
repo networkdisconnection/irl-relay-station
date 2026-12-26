@@ -2,7 +2,7 @@
 // 直播方式（s.mode）：relay 只用手機；obs 搭配電腦的 OBS；via 也是搭配 OBS，但電腦打不開 Twitch，畫面要送回中繼站再到 Twitch。
 import { dur, fill, mbps } from './text.js';
 
-const TONE = { ok: 'go', low: 'care', frozen: 'care', noobs: 'care', join: 'care', codec: 'care', mute: 'care', nopass: 'care', badcode: 'care', astray: 'care', badprog: 'stop', noprog: 'stop',
+const TONE = { ok: 'go', low: 'care', frozen: 'care', noobs: 'care', join: 'care', codec: 'care', mute: 'care', nopass: 'care', bonded: 'care', badcode: 'care', astray: 'care', badprog: 'stop', noprog: 'stop',
   nopull: 'stop', lost: 'stop', silent: 'stop', twitch: 'stop', away: 'rest', ending: 'rest', trying: 'rest', trial: 'rest', passed: 'go', soon: 'go' };
 
 /** 這種走法該說的話。via 只寫了跟 obs 不一樣的那幾句。 */
@@ -50,8 +50,8 @@ export const passable = list => list.every(c => c.loose || c.mark === 'ok');
 function kind(s, T) {
   const p = s.phone, g = s.prog, via = s.mode === 'via', waiting = !p || (via && !g);
   if (s.air === 'trial') return waiting ? s.refused || 'trying' : checks(s, T).every(c => c.mark === 'ok') ? 'passed' : 'trial';
+  if (s.block) return s.block;                      // 管理員暫停的話，正在播的時候也要說：OBS 可能還在自己送到 Twitch
   if (s.air === 'on') return s.state === 'lost' && s.gone == null ? 'silent' : s.state;
-  if (s.block) return s.block;
   if (!s.pc) return 'nopc';
   if (waiting && s.refused) return s.refused;      // 手機或電腦連過來了，但是被拒絕
   if (via) {
@@ -83,7 +83,7 @@ function buttons(k, s, T) {
     if (k === 'noprog') return [['solo', 1], ...(full(s) ? [['again', 0]] : []), stop];
     if (['noobs', 'nopull', 'badprog'].includes(k)) return [['solo', 1], stop];
     if (k === 'ending') return [['stopnow', 1]];
-    if (k === 'twitch') return [['stop', 1]];
+    if (['twitch', 'paused', 'barred'].includes(k)) return [['stop', 1, stop[2]]];
     const main = k === 'away' ? 'back' : !relay && s.agent && ['open', 'end'].includes(s.agent.scene) ? 'scene' : 'away';
     return [[main, 1], ...(back(s) ? [['pc', 0]] : []), stop];
   }
@@ -91,35 +91,34 @@ function buttons(k, s, T) {
   const fixpc = [['setobs', 1], ['start', 0, 1]];
   return {
     ready: relay ? [['trial', 1]] : [['start', 1]], wiring: [['start', 1]], manual: [['start', 1, 1], ['trial', 0]], untried: good ? [['trial', 1], ['start', 0]] : [['trial', 1]],
-    pushing: [['start', 1, !good]], notarget: [['setkey', 1]], nophone: [['setph', 1], ['start', 0, 1]], nopass: refused, badcode: refused, nopc: [['setobs', 1], ['relay', 0]], obs0: fixpc, astray: fixpc, badprog: fixpc,
+    pushing: [['start', 1, !good]], notarget: [['setkey', 1]], nophone: [['setph', 1], ['start', 0, 1]], nopass: refused, bonded: [['setph', 1], refused[1]], badcode: refused, nopc: [['setobs', 1], ['relay', 0]], obs0: fixpc, astray: fixpc, badprog: fixpc,
   }[k] || [['start', 1, 1]];
 }
 
-/** 一站一站的路線。via 會經過中繼站兩次。 */
+/** 一站一站的路線。via 會經過中繼站兩次。每一站、每一段的狀態見 route.js。 */
 function route(k, s, T) {
   const V = T.val, S = T.stop3, p = s.phone, g = s.prog, a = s.agent, on = s.air === 'on', via = s.mode === 'via', silent = ['lost', 'silent'].includes(k), nothing = ['noprog', 'badprog', 'ending'].includes(k);
   const shaky = x => Boolean(x && ((x.rtt || 0) > 200 || (x.loss || 0) > 10)), weak = k === 'low' || shaky(p), sent = { forwarding: 'ok', error: 'down' }[s.out];
   const card = on && s.mode === 'relay' && (silent || ['ending', 'away', 'codec', 'mute'].includes(k));
+  const first = silent ? 'down' : !p ? 'off' : weak ? 'weak' : 'ok';
   const stops = [
-    [S.phone, silent ? V.none : p ? `${mbps(p.kbps)} Mbps` : k === 'ending' && !via ? V.stopped : V.wait, Boolean(p) && !silent],
-    [S.relay, card ? V.card : silent ? V.again : !p ? V.norm : weak ? V.weak : V.line, true]];
-  const legs = [silent ? 'down' : !p ? 'off' : weak ? 'weak' : 'ok'];
+    [S.phone, silent ? V.none : p ? `${mbps(p.kbps)} Mbps` : k === 'ending' && !via ? V.stopped : V.wait, first],
+    [S.relay, card ? V.card : silent ? V.again : !p ? V.norm : weak ? V.weak : V.line, first === 'weak' ? 'weak' : 'ok']];
+  const legs = [first];
   if (s.mode !== 'relay') {
     legs.push(a || (via && s.obs) ? (s.obs || !p ? 'ok' : 'weak') : on ? 'weak' : 'off');
-    stops.push([S.obs, a ? T.scene[a.scene] : on ? V.unk : V.off, Boolean(a || (via && g))]);
+    stops.push([S.obs, a ? T.scene[a.scene] : on ? V.unk : V.off, a ? 'ok' : on || (via && g) ? 'weak' : 'off']);
   }
   if (via) {
-    legs.push(g && !nothing ? (shaky(g) ? 'weak' : 'ok') : on ? 'down' : 'off');
-    stops.push([S.relay, g && !nothing ? (shaky(g) ? V.weak : `${mbps(g.kbps)} Mbps`) : on ? V.card : V.wait, on || Boolean(g)]);
+    const came = g && !nothing ? (shaky(g) ? 'weak' : 'ok') : '';
+    legs.push(came || (on ? 'down' : 'off'));
+    stops.push([S.relay, came === 'weak' ? V.weak : came ? `${mbps(g.kbps)} Mbps` : on ? V.card : V.wait, came || (on ? 'ok' : 'off')]);
   }
-  if (s.mode === 'obs') {
-    legs.push(on && a ? 'ok' : 'off');
-    stops.push([S.twitch, !on ? V.idle : a ? V.on : V.may, on && Boolean(a)]);
-  } else {
-    legs.push(on ? (s.out === 'error' ? 'down' : 'ok') : s.air === 'trial' ? sent || 'off' : 'off');
-    stops.push([S.twitch, s.out === 'error' ? V.bad : on ? V.on : s.air === 'trial' ? (sent ? V.test : V.wait) : V.idle, on || sent === 'ok']);
-  }
-  return { stops: stops.map(([name, val, lit]) => ({ name, val, on: lit })), legs };
+  // OBS 自己送到 Twitch 的話，控制頁不見了就看不到，只知道可能還在播
+  const end = s.air === 'off' ? 'off' : s.mode === 'obs' ? (a ? 'ok' : 'weak') : sent || (on ? 'ok' : 'off');
+  legs.push(end);
+  stops.push([S.twitch, end === 'down' ? V.bad : on ? (end === 'weak' ? V.may : V.on) : s.air === 'trial' ? (sent ? V.test : V.wait) : V.idle, end]);
+  return { stops: stops.map(([name, val, now]) => ({ name, val, s: now })), legs };
 }
 
 /** 直播頁最上面那塊看板。stale＝這一頁多久沒收到消息了（秒），0 代表正常。 */
@@ -130,7 +129,8 @@ export function look(s, T, stale = 0) {
   sub = fill(sub, { dur: dur(s.at - (s.since || s.at), T), mbps: mbps(s.phone ? s.phone.kbps : 0), gone: dur(s.gone || 0, T), scene, ...left });
   if (k === 'ok' && s.solo) sub += s.solo === 'obs' ? T.soloNote : back(s) ? T.soloBack : T.soloWait;
   if (k === 'noprog' && s.left != null) sub += fill(T.leftNote, left);
-  const { stops, legs } = route(k, s, T);
+  if (k === 'barred' && s.reason) sub += `\n${fill(T.reason, s)}`;
+  const { stops, legs } = route(k, s, T), dim = x => (stale && x !== 'off' ? 'weak' : x);
   let acts = buttons(k, s, T).map(([act, main, off]) => ({ act, main: Boolean(main), off: Boolean(off) })), tone = TONE[k] || 'idle';
   if (stale) {
     [title, sub] = T.both.stale;
@@ -138,7 +138,7 @@ export function look(s, T, stale = 0) {
     acts = acts.map(a => ({ ...a, off: true }));
     tone = 'idle';
   }
-  return { key: stale ? 'stale' : k, tone, title, sub, stops, legs: stale ? legs.map(x => (x === 'off' ? x : 'weak')) : legs, acts };
+  return { key: stale ? 'stale' : k, tone, title, sub, stops: stops.map(x => ({ ...x, s: dim(x.s) })), legs: legs.map(dim), acts };
 }
 
 /** 時間軸的一行。e 來自後端的 timeline()：{at, to, kind, n, secs, info}。 */

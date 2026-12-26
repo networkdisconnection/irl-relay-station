@@ -108,10 +108,12 @@ class OnePhone(World):
 
         await self.seconds(60)
         self.assertIsNone(await refused())                               # 還沒有 log
-        wrong = 'failed to authenticate: authentication failed'
+        wrong, bond = 'failed to authenticate: authentication failed', '172.31.77.6'
         for text, want in (
                 (line('passphrase not provided by client'), 'nopass'), (line('invalid passphrase'), 'nopass'), (line(wrong), 'badcode'),
                 (line('passphrase not provided by client') + line(wrong, 1), 'nopass'),      # 兩種都有：連線碼對的那個比較可能是本人
+                (line('passphrase not provided by client', who=bond), 'bonded'), (line('invalid passphrase', who=bond), 'nopass'), (line(wrong, who=bond), 'badcode'),       # 同時用兩個網路，App 沒有送出密碼
+                (line('passphrase not provided by client', who=bond) + line(wrong), 'bonded'), (line('passphrase not provided by client', who=bond) + line('passphrase not provided by client'), 'nopass'),
                 ('x' * 40_000 + '\n' + line(wrong), 'badcode'), (line(wrong) + 'y' * 40_000, None),      # 只看最後一段
                 (line('passphrase not provided by client', 60), None), (line('EOF'), None), (line(wrong, who='127.0.0.1'), None), (line('i/o timeout'), None), ('', None)):
             log.write_text(text)
@@ -233,6 +235,41 @@ class OnePhone(World):
         self.assertEqual((await self.admin('pause', on=False))[0], 200)
         self.assertIn(f.code, self.config())
         self.assertNotIn('forward', self.config())
+
+    async def test_stop_one_person(self):
+        amy, bob = await self.user('amy'), await self.user('bob')
+        phone, _ = Phone(self, amy), Phone(self, bob)
+        await self.seconds(8)
+        self.assertEqual((await self.admin('bar', who=amy.uid, reason=' 請先\n跟我聯絡 '))[0], 200)
+        await self.seconds(3)
+        self.assertEqual((amy.code in self.config(), bob.code in self.config()), (False, True))         # 只有這一位連不上
+        self.assertEqual((self.channel(amy)['air'], self.channel(bob)['air']), ('off', 'on'))
+        s = (await amy.get('/api/me/state'))[1]
+        self.assertEqual((s['block'], s['reason'], s['events'][0]['info']), ('barred', '請先 跟我聯絡', {'by': 'paused'}))
+        phone.vanish()
+        for do in 'start', 'trial':
+            self.assertEqual((await amy.post('/api/me/live', do=do))[1]['error'], 'barred', do)
+        self.assertEqual((await amy.post('/api/me/settings', auto=False))[0], 200)                       # 還是可以改設定
+        self.assertEqual((await amy.post('/api/me/device', label='新手機'))[0], 200)
+        self.assertNotIn(amy.code, self.config())
+        self.assertEqual((await self.admin('approve', who=amy.uid))[0], 200)
+        await self.until(lambda: amy.code in self.config())
+        await self.seconds(1)
+        s = (await amy.get('/api/me/state'))[1]
+        self.assertEqual((s['block'], s['reason'], s['tried']), (None, '', True))                        # 什麼都還在，不用重新試播
+        for path, who in ('approve', amy.uid), ('approve', bob.uid), ('bar', 99):
+            self.assertEqual((await self.admin(path, who=who))[0], 404, path)
+
+    async def test_stop_one_person_whose_obs_goes_to_twitch(self):
+        f = await self.user()
+        o = await self.computer(f)
+        Phone(self, f)
+        await self.seconds(8)
+        self.assertEqual((await f.post('/api/me/live', do='start'))[0], 200)
+        await self.admin('bar', who=f.uid)
+        await self.seconds(3)
+        s = (await f.get('/api/me/state'))[1]
+        self.assertEqual((s['air'], s['block'], s['reason'], o.streaming, f.code in self.config()), ('on', 'barred', '', True, False))       # OBS 自己送的停不掉，但是要說
 
     async def test_computer_died(self):
         f = await self.user()

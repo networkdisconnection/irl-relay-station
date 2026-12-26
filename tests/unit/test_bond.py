@@ -384,7 +384,9 @@ class Real(unittest.IsolatedAsyncioTestCase):
 
     async def nets(self):
         async with self.http.get(f'http://{HERE}:11800/') as r:
-            return json.loads(await r.text())
+            told = json.loads(await r.text())
+        self.assertEqual(told['me'], HERE)                                                   # MediaMTX 看到的就是這個位址
+        return told['nets']
 
     async def test_two_networks_one_stream(self):
         self.stream({'ms': 20, 'jitter': 20}, {'ms': 110, 'jitter': 40})
@@ -422,10 +424,17 @@ class Real(unittest.IsolatedAsyncioTestCase):
 
     async def test_wrong_passphrase(self):
         """密碼不對的，MediaMTX 會自己拒絕，跟只用一個網路時一樣。"""
-        self.stream({'ms': 5}, {'ms': 5}, passphrase='wrong-wrong-wrong')
+        await self.turned_away('wrong-wrong-wrong', 'invalid passphrase')
+
+    async def test_no_passphrase(self):
+        """有些 App 同時用兩個網路時，不會送出密碼。原因要看得出來，也看得出是從聚合來的（engine.py 的 refused）。"""
+        await self.turned_away('', 'passphrase not provided')
+
+    async def turned_away(self, passphrase, why):
+        self.stream({'ms': 5}, {'ms': 5}, passphrase=passphrase)
 
         async def refused():
-            return 'invalid passphrase' in (self.dir / 'relay.log').read_text() or 'authenticate' in (self.dir / 'relay.log').read_text()
+            return any(f'[conn {HERE}:' in x and f'closed: {why}' in x for x in (self.dir / 'relay.log').read_text().splitlines())
         await self.until('沒有拒絕', refused)
         self.assertIsNone(await self.live())
         self.assertEqual(await self.nets(), {})

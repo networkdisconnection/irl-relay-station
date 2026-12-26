@@ -2,6 +2,7 @@
 import { ask, btn, el, keep, toast } from './dom.js';
 import { Chart } from './chart.js';
 import { checks, happened, look } from './model.js';
+import { stops } from './route.js';
 import { call, load } from './session.js';
 import { clock, fill, gb, mbps, T } from './text.js';
 import { cheer } from './words.js';
@@ -34,20 +35,6 @@ export async function act(what, { feed, go }) {
     feed.put(feed.act ? feed.act(does) : await call('/api/me/live', { do: does }));      // 示範用的（demo.js）自己會演
   }
   toast(T.did[what]);
-}
-
-/** 一站一站的路線圖。 */
-export function stops(list, legs) {
-  return list.map(({ name, val, on }, i) => {
-    const li = el('li', '', el('b', '', name), el('span', 'n', val));
-    li.dataset.on = Number(on);
-    if (legs[i]) {
-      const leg = el('span', 'leg');
-      leg.dataset.s = legs[i];
-      li.append(leg);
-    }
-    return li;
-  });
 }
 
 /** 試播時一項一項打勾的清單。 */

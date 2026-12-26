@@ -67,11 +67,11 @@ class Accounts:
     # ── 名額 ──
 
     def slots(self):
-        """最多讓幾個人直播，在管理頁可以改。還沒接受邀請的也算。"""
+        """最多讓幾個人直播，在管理頁可以改。還沒接受邀請的也算，暫停直播的不算。"""
         return int(self.store.get('slots', self.conf.max_users))
 
     def full(self):
-        return self.core.val("SELECT count(*) FROM users WHERE state IN ('invited','active')") >= self.slots()
+        return self.core.val("SELECT count(*) FROM users u JOIN channels c ON c.user_id=u.id WHERE u.state IN ('invited','active') AND c.barred IS NULL") >= self.slots()
 
     def _seat(self):
         if self.full():
@@ -121,24 +121,42 @@ class Accounts:
                       uid, now(), lang, str(twitch), about, contact)
 
     def approve(self, uid, region):
-        """同意對方直播：這時候才有頻道和自己的檔案。申請時填的頻道名稱、用的語言，順便設定好。"""
+        """讓只註冊的人可以直播：這時候才有頻道和自己的檔案。不一定要先申請；申請過的話，填的頻道名稱、用的語言順便設定好。"""
         if region not in ('out', 'cn'):
             raise Refused('region')
         with self.core.tx():
             self._seat()
-            if self.core.run("UPDATE asks SET answer='yes', reason='', answered_at=? WHERE user_id=? AND answer!='yes'", now(), uid).rowcount != 1:
+            if self.core.run("UPDATE users SET state='active', region=? WHERE id=? AND state='guest'", region, uid).rowcount != 1:
                 raise Refused('gone', 404)
-            self.core.run("UPDATE users SET state='active', region=? WHERE id=?", region, uid)
+            self.core.run("UPDATE asks SET answer='yes', reason='', answered_at=? WHERE user_id=?", now(), uid)
             self._channel(uid)
-        lang, twitch = self.core.one('SELECT lang,twitch FROM asks WHERE user_id=?', uid)
-        for k, v in {'lang': lang, 'twitch': twitch, 'china': region == 'cn'}.items():
+        ask = self.core.one('SELECT lang,twitch FROM asks WHERE user_id=?', uid)
+        # 沒有申請過，就不知道對方看哪一種中文。人在中國大陸的先當作簡體，其他的等對方打開網頁時才知道
+        known = {'lang': ask['lang'], 'twitch': ask['twitch']} if ask else {'lang': 'cn'} if region == 'cn' else {}
+        for k, v in {**known, 'china': region == 'cn'}.items():
             self.store.keep(uid, k, v)
 
+    @staticmethod
+    def _why(reason):
+        """站長寫給對方看的原因，可以不寫。"""
+        return clean(' '.join(str(reason).split()), 200) if str(reason).strip() else ''
+
     def refuse(self, uid, reason):
-        """不同意。原因對方看得到，可以不寫。"""
-        reason = clean(' '.join(str(reason).split()), 200) if str(reason).strip() else ''
-        if self.core.run("UPDATE asks SET answer='no', reason=?, answered_at=? WHERE user_id=? AND answer=''", reason, now(), uid).rowcount != 1:
+        """不同意申請。"""
+        if self.core.run("UPDATE asks SET answer='no', reason=?, answered_at=? WHERE user_id=? AND answer=''", self._why(reason), now(), uid).rowcount != 1:
             raise Refused('gone', 404)
+
+    def bar(self, uid, reason):
+        """先暫停一個人的直播。帳號、設定和連線碼都留著，還是可以登入。"""
+        if self.core.run('UPDATE channels SET barred=? WHERE user_id=? AND barred IS NULL', self._why(reason), uid).rowcount != 1:
+            raise Refused('gone', 404)
+
+    def unbar(self, uid):
+        with self.core.tx():
+            if self.core.val('SELECT barred FROM channels WHERE user_id=?', uid) is None:
+                raise Refused('gone', 404)
+            self._seat()
+            self.core.run('UPDATE channels SET barred=NULL WHERE user_id=?', uid)
 
     async def report(self):
         """有新的申請，寄信告訴站長。上一封還沒滿 10 分鐘的話先等等，這段時間裡的合成一封。寄不出去的話，之後再試。"""
@@ -152,9 +170,10 @@ class Accounts:
             self.store.put('told_at', new[-1]['at'])
 
     def answered(self, uid, what):
-        """申請的結果，寄信告訴對方。"""
-        row = self.core.one('SELECT u.email,u.login,a.lang,a.reason FROM users u JOIN asks a ON a.user_id=u.id WHERE u.id=?', uid)
-        self.mail.soon(row['email'], row['lang'], what, login=row['login'], reason=row['reason'], link=f'https://{self.conf.live_host}/')
+        """能不能直播有了結果，寄信告訴對方：yes 可以、no 不同意申請、stop 暫停。沒有 Email 的人，登入之後看得到。"""
+        u = self.core.one('SELECT u.email,u.login,u.state,a.lang,a.reason,c.barred FROM users u LEFT JOIN asks a ON a.user_id=u.id LEFT JOIN channels c ON c.user_id=u.id WHERE u.id=?', uid)
+        lang = (self.store.setting(uid, 'lang') if u['state'] != 'guest' else None) or u['lang'] or 'tw'
+        self.mail.soon(u['email'], lang, what, login=u['login'], reason={'no': u['reason'], 'stop': u['barred']}.get(what), link=f'https://{self.conf.live_host}/')
 
     # ── Email ──
 

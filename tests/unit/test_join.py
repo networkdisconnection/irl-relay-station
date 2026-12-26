@@ -350,10 +350,25 @@ class Telling(Open):
         self.assertEqual((await self.admin('refuse', who=bob.uid, reason='請寫清楚頻道名稱'))[0], 200)
         await self.delivered()
         yes, no = (self.post.to(f'{n}@example.com')[-1] for n in ('amy', 'bob'))
-        self.assertEqual((yes['Subject'], no['Subject']), ('IRL 中转站：你的申请通过了', 'IRL 中繼站：你的申請沒有通過'))                      # 照申請時用的語言
+        self.assertEqual((yes['Subject'], no['Subject']), ('IRL 中转站：你可以开始直播了', 'IRL 中繼站：你的申請沒有通過'))                      # 照申請時用的語言
         self.assertIn('請寫清楚頻道名稱', no.get_body(('plain',)).get_content())
         s = await self.state()
         self.assertEqual((s['users'][0]['email'], s['guests'][0]['email']), ('amy@example.com', 'bob@example.com'))
+
+    async def test_stopped_and_back(self):
+        f = await self.approved()
+        await f.post('/api/me/settings', lang='cn')
+        self.assertEqual((await self.admin('bar', who=f.uid, reason='這週主機要維修'))[0], 200)
+        self.assertEqual((await self.state())['users'][0]['barred'], '這週主機要維修')
+        self.assertEqual((await self.admin('approve', who=f.uid))[0], 200)
+        self.assertIsNone((await self.state())['users'][0]['barred'])
+        await self.admin('bar', who=f.uid)
+        await self.delivered()
+        letters = [(m['Subject'], m.get_body(('plain',)).get_content()) for m in self.post.to('amy@example.com')[-3:]]
+        self.assertEqual([t for t, _ in letters], ['IRL 中转站：你的直播已经暂停', 'IRL 中转站：你可以开始直播了', 'IRL 中转站：你的直播已经暂停'])               # 照網站現在用的語言
+        self.assertEqual(['這週主機要維修' in x for _, x in letters], [True, False, False])
+        self.assertNotIn('{', ''.join(x for _, x in letters))
+        self.assertTrue((await f.me())['nick'])                          # 還是可以用自己的帳號
 
     async def test_no_address(self):
         """沒有 Email 的人，或還不能寄信的時候，審核照常。"""
@@ -462,6 +477,20 @@ class Asking(Open):
         self.assertEqual([(a['actor'], a['action']) for a in self.store.core.all("SELECT * FROM audit_log WHERE action IN ('join','ask','approve') ORDER BY id")],
                          [(f'u{f.uid}', 'join'), (f'u{f.uid}', 'ask'), ('admin', 'approve')])
 
+    async def test_allowed_without_asking(self):
+        """站長可以直接讓只註冊的人直播，不用等對方申請。"""
+        amy, bob = await self.join('amy'), await self.join('bob')
+        self.assertEqual((await self.admin('approve', who=amy.uid))[0], 200)
+        self.assertEqual((await self.admin('approve', who=bob.uid, region='cn'))[0], 200)
+        self.assertEqual([(await f.me())['settings'] for f in (amy, bob)],
+                         [{'lang': None, 'china': False, 'twitch': '', 'orders': False}, {'lang': 'cn', 'china': True, 'twitch': '', 'orders': False}])       # 還不知道語言的，網站會自己補上
+        s = await self.state()
+        self.assertEqual((s['guests'], [(u['nick'], u['region'], u['ask'], u['barred']) for u in s['users']]), ([], [('amy', 'out', None, None), ('bob', 'cn', None, None)]))
+        await self.delivered()
+        self.assertEqual([self.post.to(f'{n}@example.com')[-1]['Subject'] for n in ('amy', 'bob')], ['IRL 中繼站：你可以開始直播了', 'IRL 中转站：你可以开始直播了'])
+        self.assertIn(amy.uid, [c['user_id'] for c in self.engine.channels()])
+        self.assertEqual((await amy.post('/api/me/device', label='手機'))[0], 200)
+
     async def test_mainland_china(self):
         f = await self.approved(region='cn')
         me = await f.me()
@@ -486,7 +515,6 @@ class Asking(Open):
         self.store.core.run('UPDATE users SET email=NULL')
         self.assertEqual((await f.post('/api/me/ask', **{**ASK, 'contact': ' '}))[1]['error'], 'contact')         # 沒有 Email 的人，要寫別的聯絡方式
         self.store.core.run("UPDATE users SET email='amy@example.com'")
-        self.assertEqual((await self.admin('approve', who=f.uid))[0], 404)                 # 沒有申請，就不能同意
         for _ in range(accounts.ASKS):
             self.assertEqual((await f.post('/api/me/ask', **ASK))[0], 200)
         self.assertEqual((await f.post('/api/me/ask', **ASK))[1]['error'], 'later')
@@ -510,14 +538,18 @@ class Asking(Open):
         r = await asyncio.gather(*[self.admin('approve', who=f.uid) for _ in range(3)])      # 連按好幾下
         self.assertEqual(sorted(s for s, _ in r), [200, 404, 404])
         self.assertEqual((await self.admin('invite', nick='eve'))[1]['error'], 'full')
+        self.assertEqual((await self.admin('bar', who=f.uid))[0], 200)                     # 暫停的人不占名額
+        self.assertEqual((await self.admin('invite', nick='eve'))[0], 200)
+        self.assertEqual((await self.admin('approve', who=f.uid))[1]['error'], 'full')     # 要恢復的話，得先有空位
+        self.assertEqual((await self.state())['users'][-2]['barred'], '')
 
     async def test_admin_can_delete(self):
         f, g = await self.join('amy'), await self.approved('bob')
         self.assertEqual((await self.admin('delete', who=f.uid))[0], 200)
         self.assertEqual((await f.get('/api/me'))[0], 401)
         self.assertEqual((await self.admin('delete', who=g.uid))[0], 404)                  # 能直播的要先停用
-        for what in 'disable', 'reset', 'quota':
-            h = await self.join(f'x{what}')
+        h = await self.join('cat')
+        for what in 'disable', 'reset', 'quota', 'bar':
             self.assertEqual((await self.admin(what, who=h.uid, gb=5))[0], 404, what)
 
     async def test_country_and_no_secrets(self):
@@ -527,7 +559,7 @@ class Asking(Open):
         s = await self.state()
         self.assertEqual(s['guests'][0]['country'], 'TW')
         self.assertNotIn('203.0.113', json.dumps(s))
-        self.assertEqual((s['join']['link'], s['join']['most']), ('https://live.irl.test/join', SLOTS))
+        self.assertEqual((s['join']['link'], s['join']['most']), ('https://live.irl.test/', SLOTS))
 
 
 class Upgrade(World):
@@ -550,12 +582,12 @@ class Upgrade(World):
         self.addCleanup(new.close)
         self.assertEqual([tuple(r)[:7] for r in new.core.all('SELECT * FROM users ORDER BY id')], had['users'])
         for t in 'channels', 'keys':
-            self.assertEqual([tuple(r) for r in new.core.all(f'SELECT * FROM {t} ORDER BY 1')], had[t], t)
-        self.assertEqual((new.core.val('PRAGMA user_version'), new.core.val('PRAGMA foreign_keys'), new.core.all('PRAGMA foreign_key_check')), (4, 1, []))
+            self.assertEqual([tuple(r)[:len(had[t][0])] for r in new.core.all(f'SELECT * FROM {t} ORDER BY 1')], had[t], t)
+        self.assertEqual((new.core.val('PRAGMA user_version'), new.core.val('PRAGMA foreign_keys'), new.core.all('PRAGMA foreign_key_check')), (len(store.CORE), 1, []))
         self.assertEqual(new.core.run("INSERT INTO users(nick,created_at) VALUES('x',1)").lastrowid, 5)       # 4 號的編號不能再用
         new.core.run('DELETE FROM users WHERE id=2')                      # 刪人的時候，其他的還是要跟著刪
         self.assertEqual([r[0] for r in new.core.all('SELECT user_id FROM keys')], [3])
-        with sqlite3.connect(root / 'core.db.before-v4') as con:          # 要退回 v1.6.0 時用這一份
+        with sqlite3.connect(root / f'core.db.before-v{len(store.CORE)}') as con:          # 要退回 v1.6.0 時用這一份
             self.assertEqual((con.execute('PRAGMA user_version').fetchone()[0], con.execute('SELECT * FROM users ORDER BY 1').fetchall()), (2, had['users']))
         con.close()
 
@@ -574,6 +606,17 @@ class Upgrade(World):
         new.core.run("UPDATE users SET email='a@b.tw' WHERE id=1")
         with self.assertRaises(sqlite3.IntegrityError):
             new.core.run("UPDATE users SET email='a@b.tw' WHERE id=2")
+
+    def test_v180_database(self):
+        root = self.root / 'v180'
+        root.mkdir()
+        with sqlite3.connect(root / 'core.db') as con:
+            con.executescript(''.join(f'{s};' for s in store.CORE[:4]) + "PRAGMA user_version=4;INSERT INTO nodes(id,host) VALUES('hk1','hk1.irl.test');INSERT INTO users(id,nick,state,created_at) VALUES(1,'n','active',1);"
+                              "INSERT INTO channels(user_id,code,node_id,pub_pass,read_pass) VALUES(1,'code1','hk1','p','r');")
+        con.close()
+        new = Store(root)
+        self.addCleanup(new.close)
+        self.assertEqual([tuple(r) for r in new.core.all('SELECT code,barred FROM channels')], [('code1', None)])                 # 本來能直播的，還是能直播
 
     def test_broken_references_stop_the_upgrade(self):
         root = self.root / 'broken'

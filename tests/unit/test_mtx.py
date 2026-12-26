@@ -135,11 +135,12 @@ class Networks(unittest.IsolatedAsyncioTestCase):
         self.asked.append(request.headers.get('Authorization'))
         if self.nets is None:
             raise web.HTTPServiceUnavailable
-        return web.json_response(self.nets)
+        return web.json_response({'me': '172.31.77.6', 'nets': self.nets})
 
     async def test_matched_by_address(self):
-        self.assertEqual([c.nets for c in await self.api.conns()], [None, None, None])       # bond 還沒回答：照常，只是不知道
+        self.assertEqual(([c.nets for c in await self.api.conns()], self.api.bond), ([None, None, None], ''))       # bond 還沒回答：照常，只是不知道
         await self.api.bonded()
+        self.assertEqual(self.api.bond, '172.31.77.6')                   # 從這裡來的，就是聚合的手機
         self.assertEqual([c.nets for c in await self.api.conns()], [None, [3100, 1900], None])
         self.nets = {}
         await self.api.bonded()

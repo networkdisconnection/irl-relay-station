@@ -3,9 +3,10 @@
 import { APPS, importing, quality } from './apps.js';
 import { api, btn, copy, el, keep, toast } from './dom.js';
 import { reach } from './enter.js';
-import { act, checklist, stops, through } from './live.js';
+import { act, checklist, through } from './live.js';
 import { checks, passable } from './model.js';
 import { copyable, input, open, outside, radios, scan } from './parts.js';
+import { stops } from './route.js';
 import { call, load, me } from './session.js';
 import { target } from './settings.js';
 import { fill, phone as handset, suit, T, worded } from './text.js';
@@ -166,11 +167,10 @@ export function guide(root, ctx) {
 
   let template = null, was = null, now = null;       // 上一次和這一次畫了哪些站、哪些步驟
   function draw() {
-    const ios = pick.ph === 'ios', pcs = pick.pc !== 'no', via = pick.pc === 'cn', obs = pick.pc === 'out', cam = pick.cam, at = {}, app = ios ? 'ios' : cam === 'none' ? pick.app : 'iw';      // Android 上只有 IRLwhatever 能接 DJI、GoPro
-    const two = pick.net === 'two' && app !== 'larix';         // Larix 不會聚合
+    const ios = pick.ph === 'ios', pcs = pick.pc !== 'no', via = pick.pc === 'cn', obs = pick.pc === 'out', cam = pick.cam, two = pick.net === 'two', any = cam === 'none' && !two, at = {};
+    const app = ios ? 'ios' : any ? pick.app : 'iw';           // Android 上只有 IRLwhatever 能接 DJI、GoPro，也只有它能同時用兩個網路（docs/decisions.md 的「聚合」）
     const q = quality(pick.fps, pcs ? pick.fmt : 'avc');       // Twitch 只收 H.264。有電腦的話，OBS 會重新編碼
-    asks.app.hidden = ios || cam !== 'none';
-    net.hidden = app === 'larix';
+    asks.app.hidden = ios || !any;
     fmt.hidden = !pcs;
     extra.textContent = fill(T.extra, { list: Object.entries(T.extras).filter(([k]) => !asks[k].hidden).map(([, x]) => x).join('、') });
     was = now;
@@ -179,7 +179,7 @@ export function guide(root, ctx) {
     faq.replaceChildren(el('h2', '', T.faq), ...T.qa.filter(([, , only]) => !only || !trial).map(([q, a]) => el('details', '', el('summary', '', q), el('p', 'note', a))), me.contact ? reach(T.report[1], me.contact) : '');
     const names = [...(cam === 'none' ? [] : [[cam === 'dji' ? 'DJI' : 'GoPro', 'RTMP']]), [T.pick.ph[1][pick.ph], two ? 'SRTLA' : 'SRT'], [T.stop3.relay, pcs ? 'SRT' : 'RTMPS'],
       ...(pcs ? [['OBS', via ? 'SRT' : 'RTMPS']] : []), ...(via ? [[T.stop3.relay, 'RTMPS']] : []), ['Twitch']];
-    const route = el('ol', names.length > 4 ? 'route long' : 'route', ...stops(names.map(([name]) => ({ name, val: '', on: true })), names.map(([, by]) => (by ? 'ok' : ''))));
+    const route = el('ol', names.length > 4 ? 'route long' : 'route', ...stops(names.map(([name]) => ({ name, val: '', s: 'way' })), names.map(([, by]) => by && 'way')));
     route.dataset.n = names.length;
     [...route.children].forEach((li, i) => {
       const [name, by] = names[i], leg = li.querySelector('.leg'), here = name + names.slice(0, i).filter(([x]) => x === name).length, line = `${name} ${by} ${(names[i + 1] || [])[0]}`;      // 中繼站可能有兩站
@@ -190,10 +190,10 @@ export function guide(root, ctx) {
       now.legs.add(line);
       leg.classList.toggle('new', Boolean(was && !was.legs.has(line)));
     });
-    const notes = [via && fill(T.pcCn, q), obs && me.region === 'cn' && T.pcOutCn, q.fps === '60' && T.fps60, q.format === 'hevc' && T.hevc].filter(Boolean);
+    const notes = [two && !ios && cam === 'none' && T.netApp, via && fill(T.pcCn, q), obs && me.region === 'cn' && T.pcOutCn, q.fps === '60' && T.fps60, q.format === 'hevc' && T.hevc].filter(Boolean);
     way.replaceChildren(el('h2', '', T.way), route, ...notes.map(x => el('p', 'note', x)));
 
-    step(T.g[app], outside(T.getApp, APPS[app][1]), ios ? null : el('p', 'note', T.untested));
+    step(T.g[app], outside(T.getApp, APPS[app][1]), ios || app === 'irlpro' ? null : el('p', 'note', T.untested));      // IRL Pro 有使用者用真的手機播過
     if (!obs) at.key = step(T.g.key, trial ? later() : target(draw));
     at.phone = phoneStep(app, two, q);
     if (!ios) {

@@ -92,7 +92,7 @@ class Admin:
         app = web.Application(middlewares=[errors, self.gate], client_max_size=16 * 1024)
         app.on_response_prepare.append(self._add_headers)
         app.router.add_get('/api/state', self.state)
-        for name in ('invite', 'again', 'reset', 'disable', 'delete', 'quota', 'pause', 'join', 'approve', 'refuse'):
+        for name in ('invite', 'again', 'reset', 'disable', 'delete', 'quota', 'pause', 'join', 'approve', 'refuse', 'bar'):
             app.router.add_post(f'/api/{name}', self._post(getattr(self, name)))
         app.router.add_get('/{path:.*}', self.files.serve)
         return app
@@ -131,14 +131,14 @@ class Admin:
             busy[u['node_id']] = busy.get(u['node_id'], 0) + sum(x.kbps for x in (live, live.prog) if x.since is not None)
             users.append({
                 'who': u['id'], 'nick': u['nick'], 'email': u['email'], 'state': u['state'], 'region': u['region'], 'node': u['node_id'], 'mode': u['mode'],
-                'on': on, 'phone': live.since is not None, 'used': self.engine.month(u['id']), 'quota_gb': u['quota_gb'],
+                'on': on, 'phone': live.since is not None, 'barred': u['barred'], 'used': self.engine.month(u['id']), 'quota_gb': u['quota_gb'],
                 'last': self.store.user(u['id']).val('SELECT max(started_at) FROM lives'), 'ask': asks.get(u['id'])})
         came = {actor: net.split(' ')[0] if ' ' in net else '' for actor, net in self.core.all("SELECT actor,net FROM audit_log WHERE action='join'")}
         return answer({
             'users': users, 'paused': self.store.get('paused') == '1',
             'guests': [{'who': g['id'], 'login': g['login'], 'email': g['email'], 'at': g['created_at'], 'seen': g['seen_at'], 'country': came.get(f"u{g['id']}", ''), 'ask': asks.get(g['id'])}
                        for g in self.core.all("SELECT id,login,email,created_at,seen_at FROM users WHERE state='guest' ORDER BY id")],
-            'join': {'on': self.store.get('join') == '1', 'lack': self._lack(), 'link': f'https://{self.conf.live_host}/join',
+            'join': {'on': self.store.get('join') == '1', 'lack': self._lack(), 'link': f'https://{self.conf.live_host}/',
                      'slots': self.accounts.slots(), 'most': SLOTS, 'contact': self.store.get('contact', ''), 'reply': self.conf.mail_reply},
             'mail': self.mail.bad and {'at': self.mail.bad[0], 'why': self.mail.bad[1]},
             'nodes': [{'id': n['id'], 'line_mbps': self.conf.line_mbps, 'cap_mbps': n['cap_mbps'], 'mbps': round(busy.get(n['id'], 0) / 1000, 1), 'ok': not self.engine.down}
@@ -169,8 +169,12 @@ class Admin:
             self.store.put('contact', clean(contact, 100, 'contact') if str(contact).strip() else '')
 
     async def approve(self, d):
-        u = self._who(d, 'guest')
-        self.accounts.approve(u['id'], d.get('region', 'out'))
+        """讓對方可以直播：只註冊的人（不一定要先申請），或是之前暫停的人。"""
+        u = self._who(d, 'guest', 'invited', 'active')
+        if u['state'] == 'guest':
+            self.accounts.approve(u['id'], d.get('region', 'out'))
+        else:
+            self.accounts.unbar(u['id'])
         self.store.audit('admin', 'approve', f"u{u['id']}")
         self.accounts.answered(u['id'], 'yes')
         self.engine.applier.poke()                # 新的頻道放進設定檔
@@ -180,6 +184,14 @@ class Admin:
         self.accounts.refuse(u['id'], d.get('reason', ''))
         self.store.audit('admin', 'refuse', f"u{u['id']}")
         self.accounts.answered(u['id'], 'no')
+
+    async def bar(self, d):
+        """先暫停一個人的直播：正在播的結束，手機和 OBS 都連不上。帳號、設定和連線碼都留著，approve 就能恢復。"""
+        u = self._who(d, 'invited', 'active')
+        self.accounts.bar(u['id'], d.get('reason', ''))
+        self.store.audit('admin', 'bar', f"u{u['id']}")
+        self.accounts.answered(u['id'], 'stop')
+        await self._halt([ch for ch in self.engine.channels() if ch['user_id'] == u['id']])
 
     # ── 使用者 ──
 
@@ -236,10 +248,13 @@ class Admin:
         on = d.get('on') is True
         self.store.put('paused', int(on))
         self.store.audit('admin', 'pause' if on else 'resume')
-        if on:
-            for ch in self.engine.channels():
-                if ch['air'] != 'off' and ch['mode'] != 'obs':
-                    self.engine.spawn(self.engine.do(ch['user_id'], 'stop', 'paused'))
+        await self._halt(self.engine.channels() if on else [])
+
+    async def _halt(self, channels):
+        """這幾個頻道不能播了：結束直播，再換上沒有它們的設定檔，手機和 OBS 就會斷線。"""
+        for ch in channels:
+            if ch['air'] != 'off' and ch['mode'] != 'obs':
+                self.engine.spawn(self.engine.do(ch['user_id'], 'stop', 'paused'))
         try:
             await self.engine.applier.apply()
         except NotApplied:

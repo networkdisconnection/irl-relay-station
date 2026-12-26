@@ -42,7 +42,7 @@ class Api:
     def __init__(self, conf, vault):
         self._base, self._bond, self._rtmps = conf.mtx_api, conf.bond_api, conf.rtmps_open
         self._auth = aiohttp.BasicAuth('api', vault.derive('api'))
-        self._http, self._nets = None, {}
+        self._http, self._nets, self.bond = None, {}, ''      # bond：聚合的那個容器在哪個位址。從它連過來的，就是同時用兩個網路的手機
 
     async def _call(self, method, path):
         return await self._ask(method, self._base + path, auth=self._auth)
@@ -62,7 +62,8 @@ class Api:
 
     async def bonded(self):
         """聚合的手機，每個網路各送多少。另外問，conns() 不用等它：bond 沒有回應的話，只是畫面上看不到用了幾個網路。"""
-        self._nets = await self._ask('GET', self._bond) or {}
+        told = await self._ask('GET', self._bond) or {}
+        self._nets, self.bond = told.get('nets') or {}, told.get('me') or ''
 
     async def conns(self):
         out = []
@@ -153,7 +154,7 @@ srtAddress: :8890
     users = 'authMethod: internal\nauthInternalUsers:\n' + user('api', digest(api_pass), 'api')
     paths = f'paths:\n  cfg/{int(ver)}:\n'      # 版本記號：讀得到它，代表這一版生效了。沒有人有權限用
     channels = [] if store.get('paused') == '1' else core.all(
-        "SELECT c.* FROM channels c JOIN users u ON u.id=c.user_id WHERE u.state='active' ORDER BY c.user_id")
+        "SELECT c.* FROM channels c JOIN users u ON u.id=c.user_id WHERE u.state='active' AND c.barred IS NULL ORDER BY c.user_id")
     for ch in channels:
         uid, code = ch['user_id'], _safe(ch['code'])
         live, prog, fixed = f'live/{code}', f'prog/{code}', f'out/{code}'

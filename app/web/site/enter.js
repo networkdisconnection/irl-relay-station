@@ -1,5 +1,6 @@
-// 進門：登入、註冊、忘記密碼、接受邀請，和手機登入碼進來的人補輸入密碼。
+// 進門：首頁的說明和登入、註冊、忘記密碼、接受邀請，和手機登入碼進來的人補輸入密碼。
 import { api, btn, busy, complain, dialog, el, Problem, say, toast } from './dom.js';
+import { stops } from './route.js';
 import { call, me, secret } from './session.js';
 import { fill, lang, T } from './text.js';
 
@@ -108,8 +109,22 @@ const to = (cls, text, href) => Object.assign(el('a', `btn ${cls}`.trim(), text)
 /** 主要按鈕下面的小字：換一條路走。to 是網址，或按了要做的事。 */
 const aside = (text, to) => Object.assign(el(typeof to === 'string' ? 'a' : 'button', 'quiet', text), typeof to === 'string' ? { href: to } : { type: 'button', onclick: to });
 
+/** 首頁的說明：這裡在做什麼、手機斷線時會怎麼樣、怎麼開始用。已經有帳號的人，按一下就到登入的地方。 */
+function intro(told, toLogin) {
+  const { front: F, val: V, stop3: S } = T, go = el('div', 'go');
+  const scene = (title, ...of) => el('figure', '', el('figcaption', '', title), el('ol', 'route', ...stops([S.phone, S.relay, S.twitch].map((name, i) => ({ name, val: of[i][0], s: of[i][1] })), [of[0][1], of[2][1]])));
+  const how = el('div', '', el('h3', '', F.how), el('ol', 'how', ...F.steps.map(([title, text]) => el('li', '', el('strong', '', title), el('span', 'note', text)))));
+  how.hidden = true;                                 // 從註冊開始的步驟，沒有開放註冊時照著做也沒有用
+  told.then(({ open, contact, lost }) => {
+    how.hidden = !open;
+    go.append(open ? to('main', T.signUp, '/join') : lost ? '' : el('div', 'shut', el('strong', '', T.closed[0]), contact ? reach(T.closed[2], contact) : ''), el('p', 'have', T.haveOne, aside(T.login, toLogin)));
+  });
+  return el('section', 'intro', el('h2', '', F.title), el('p', '', F.text), el('p', '', F.more), go,
+    el('div', 'scenes', scene(F.good, ['5.2 Mbps', 'ok'], [V.line, 'ok'], [F.seen, 'ok']), scene(F.lost, [V.none, 'down'], [V.again, 'ok'], [V.card, 'ok'])), how);
+}
+
 export function login(root, done) {
-  const told = door().catch(() => ({})), user = name(), pass = secret('current-password'), check = human('login', told);
+  const told = door().catch(() => ({ lost: true })), user = name(), pass = secret('current-password'), check = human('login', told), side = el('div', 'door');
   pass.required = true;
   const main = form(T.login, [field(T.userOr, user), field(T.pass, pass), reveal(pass), check.box], T.login, async () => {
     try {
@@ -120,11 +135,12 @@ export function login(root, done) {
     }
     await done();
   });
-  root.append(main);
-  told.then(({ mail, open, contact }) => {
+  root.className = 'front';
+  side.append(main);
+  root.append(intro(told, () => user.focus()), side);
+  told.then(({ mail, contact }) => {
     if (mail) main.append(aside(T.forgot, '/forgot'));
-    if (open) root.append(el('div', 'enter', el('h2', 'less', T.newHere[0]), el('p', 'note', T.newHere[1]), to('', T.signUp, '/join')));
-    if (contact || !mail) root.append(el('div', 'enter', contact ? reach(mail ? T.report[1] : T.loginAsk, contact) : el('p', 'note', T.loginNote)));
+    if (contact || !mail) side.append(el('div', 'enter', contact ? reach(mail ? T.report[1] : T.loginAsk, contact) : el('p', 'note', T.loginNote)));
   });
   return check.close;
 }

@@ -279,10 +279,10 @@ const cut = (t, css) => t.run(`css => [...document.querySelectorAll(css)].filter
 await ready;
 
 await test('新使用者：邀請、設定手機、試播、開播、暫離、下播、重新登入', async () => {
-  const t = await Tab.open(), invite = await stage('invite', { nick: '小瑞' });
+  const t = await Tab.open(), invite = await stage('invite', { nick: '小明' });
   await t.goto(invite.link);
-  await t.see('小瑞，歡迎');
-  await t.fill('帳號', 'xiaorui');
+  await t.see('小明，歡迎');
+  await t.fill('帳號', 'xiaoming');
   await t.fill('密碼', '太短了');
   await t.click('建立帳號');
   assert.equal(await t.run('() => location.pathname'), '/i');         // 沒勾、密碼太短：瀏覽器自己就會擋
@@ -291,7 +291,7 @@ await test('新使用者：邀請、設定手機、試播、開播、暫離、�
   await t.click('建立帳號');
   await t.see('選好你要用的設備');
   assert.equal(await t.run('() => location.pathname + location.hash'), '/#help');
-  const { who } = await stage('find', { nick: '小瑞' });
+  const { who } = await stage('find', { nick: '小明' });
 
   await t.fill('串流金鑰', KEY);
   await t.click('儲存');
@@ -356,12 +356,12 @@ await test('新使用者：邀請、設定手機、試播、開播、暫離、�
   await t.click('繁體');
   await t.click('登出');
   await t.see('帳號或 Email');
-  await t.fill('帳號', 'xiaorui');
+  await t.fill('帳號', 'xiaoming');
   await t.fill('密碼', 'wrong wrong wrong');
-  await t.click('登入');
+  await t.click('登入', 'button.main');
   await t.see('帳號或密碼不正確');
   await t.fill('密碼', PASS);
-  await t.click('登入');
+  await t.click('登入', 'button.main');
   await t.see('手機已連上');
   t.clean();
 
@@ -459,7 +459,7 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   await a.see('要先設定 Cloudflare Turnstile');
   await stage('human', { on: true });
   await stage('mail', { on: false });
-  await a.see('要先設定寄驗證碼用的信箱');                              // 少一樣都不行。管理頁每 5 秒更新一次
+  await a.see('要先設定寄信用的信箱');                                  // 少一樣都不行。管理頁每 5 秒更新一次
   for (const [path, words] of [['/join', '目前沒有開放註冊'], ['/forgot', '忘記密碼時，請聯絡管理員協助重設：\nsupport@irl.test']]) {
     await t.goto(LIVE + path);
     await t.see(words);
@@ -467,10 +467,15 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   }
   await t.click('前往登入');
   await t.see('忘記密碼時，請聯絡管理員協助重設：\nsupport@irl.test');      // 問題回報的信箱
-  assert.ok(!(await t.text()).includes('註冊帳號'));
+  await t.see('手機斷線，直播不中斷');                                   // 首頁：沒有登入也看得到這裡在做什麼、怎麼開始用
+  await t.see('目前沒有開放註冊');
+  await t.gone('怎麼開始使用');                                          // 步驟的第一步就是註冊
+  assert.ok(!(await t.run("() => document.querySelector('.go .btn')")));
+  await t.click('登入', '.have button');
+  assert.equal(await t.run("() => document.activeElement.autocomplete"), 'username');
 
   await stage('mail', { on: true });
-  await a.gone('要先設定寄驗證碼用的信箱');
+  await a.gone('要先設定寄信用的信箱');
   await a.click('開放註冊');
   await a.see('目前開放註冊');
   const reach = async words => {
@@ -481,18 +486,18 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   };
   await reach(`https://discord.gg/${'x'.repeat(80)}`);
   const thin = await door({ width: 320 }), found = [];                 // 驗證的大小在打開的時候就決定了，所以窄的另外開
-  for (const [path, name] of [['/', '登入，開放註冊'], ['/join', '註冊']]) {
+  for (const [path, name] of [['/', '首頁，開放註冊'], ['/join', '註冊']]) {
     await thin.goto(LIVE + path);
     await thin.until('小的驗證', "() => window.check && check.asked && check.asked.size === 'compact'");
     found.push(...await audit(thin, name, [320, 250]));
   }
   await reach('hello@irl.test');
   await t.goto(`${LIVE}/`);
+  await t.see('能不能直播由管理員決定');
   await t.see('歡迎聯絡管理員：\nhello@irl.test');
   assert.equal(await t.run("() => document.querySelector('.reach a').href"), 'mailto:hello@irl.test');
-  found.push(...await audit(t, '登入，開放註冊', [390, 768, 1280]));
-  await t.size(390, 844);
-  await t.shot('join-login');
+  found.push(...await audit(t, '首頁，開放註冊', [390, 768, 1000, 1280]));
+  for (const w of [768, 1000, 1280, 390]) { await t.size(w, w > 400 ? 900 : 844); await sleep(200); await t.shot(`front-${w}`); }
   await t.click('註冊帳號');
   await t.see('可以先用示範資料試用每個頁面');
   found.push(...await audit(t, '註冊', [390, 768, 1280]));
@@ -626,8 +631,8 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   await a.click('關閉');
   await a.see('已生效');                                                // 新的頻道已經放進 MediaMTX 的設定
   await back();
-  await t.see('申請通過了');
-  assert.equal((await stage('letter', { to: 'olive@irl.test' })).title, 'IRL 中繼站：你的申請通過了');
+  await t.see('管理員已經允許你的帳號直播');
+  assert.equal((await stage('letter', { to: 'olive@irl.test' })).title, 'IRL 中繼站：你可以開始直播了');
   await t.shot('trial-done');
   await t.click('前往「懶人包」');
   await t.see('下載場景檔');                                             // 試用時選了要用電腦，這裡也記得
@@ -637,7 +642,7 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   await t.goto(`${LIVE}/?again`);
   await sign(t, '還沒填寫金鑰');
   await t.see('這條街看起來好好吃');                                    // 申請時填的 Twitch 頻道，直接拿來用
-  assert.ok(!(await t.text()).includes('申請通過了'));                 // 只說一次
+  assert.ok(!(await t.text()).includes('管理員已經允許你的帳號直播'));                 // 只說一次
   assert.ok(!(await a.run('() => document.documentElement.outerHTML')).includes('correct horse'));
 
   // 反悔的人：自己刪掉帳號
@@ -648,7 +653,7 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   await p.see('帳號或 Email');
   await stage('guest', { name: 'quinn' });
   await a.until('名單上有 quinn', "() => document.querySelector('#guests').textContent.startsWith('quinn')");
-  await a.click('只有註冊、沒有在等審核的帳號（1）');
+  await a.click('只有註冊、還不能直播的人（1）');
   await a.see('還沒申請');
   await a.fill('你的聯絡方式', '打到一半');
   await stage('guest', { name: 'ruth' });
@@ -660,7 +665,7 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
     await a.click('刪除', 'dialog button.risk');
     await a.until(`${who} 刪掉了`, "who => !document.querySelector('#guests').textContent.includes(who)", [who]);
   }
-  await a.gone('只有註冊、沒有在等審核的帳號');
+  await a.gone('只有註冊、還不能直播的人');
   await reach('');                                                     // 留空：又變回問題回報的信箱
   await p.goto(`${LIVE}/`);
   await p.see('歡迎聯絡管理員：\nsupport@irl.test');
@@ -671,6 +676,60 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   a.clean();
   p.clean();
   await stage('human', { on: false });
+});
+
+await test('管理頁：允許誰直播，暫停和恢復', async () => {
+  const g = await stage('guest', { name: 'uma' }), f = await stage('user', { name: 'vera', nick: '小薇' }), a = await Tab.open({ width: 1280, height: 900 }), t = await Tab.open({ cookie: g.cookie }), v = await Tab.open({ cookie: f.cookie }), found = [];
+  const flip = who => a.press(`${who} 的開關`, "w => document.querySelector(`.sw[aria-label='允許「${w}」直播']`)", [who]), state = who => a.run("w => document.querySelector(`.sw[aria-label='允許「${w}」直播']`)?.checked", who);
+  await a.goto(`${ADMIN}/`);
+  await a.see('能不能直播由你決定');
+  await t.goto(`${LIVE}/`);
+  await t.see('你正在試用');
+  await a.click('只有註冊、還不能直播的人');
+  await flip('uma');
+  await a.see('要讓「uma」直播嗎？');
+  found.push(...await audit(a, '直接允許', [390, 1280]));
+  await a.size(1280, 900);
+  await a.shot('admin-allow');
+  await a.click('取消', 'dialog button');
+  await a.until('取消之後撥回去', "() => !document.querySelector(\"[aria-label='允許「uma」直播']\").checked");
+  await flip('uma');
+  await a.click('允許直播', 'dialog button.main');                      // 不用等對方申請
+  await a.see('已允許直播');
+  await a.until('變成使用者', "() => document.querySelector('#users').textContent.includes('uma')");
+  assert.equal(await state('uma'), true);
+  await t.run("() => document.dispatchEvent(new Event('visibilitychange'))");
+  await t.see('你可以開始直播了');
+  assert.equal((await stage('letter', { to: 'uma@irl.test' })).title, 'IRL 中繼站：你可以開始直播了');
+
+  await stage('phone', { who: f.who });
+  await v.goto(`${LIVE}/`);
+  await sign(v, '直播順暢');
+  await flip('小薇');
+  await a.see('正在進行的直播也會立刻結束');
+  await a.fill('原因', '這週主機要維修');
+  found.push(...await audit(a, '暫停一個人', [390, 1280]));
+  await a.size(1280, 900);
+  await a.shot('admin-bar');
+  await a.click('暫停直播', 'dialog button.main');
+  await a.see('已暫停');
+  await stage('phone', { who: f.who, gone: true });
+  await sign(v, '你的直播已經暫停');
+  await v.see('管理員的說明：這週主機要維修');
+  found.push(...await audit(v, '被暫停'));
+  await v.size(390, 844);
+  await v.shot('barred');
+  assert.equal(await state('小薇'), false);
+  await a.press('管理', "() => [...document.querySelectorAll('#users tr')].find(r => r.textContent.startsWith('小薇')).querySelector('button')", []);
+  await a.see('暫停的原因');
+  await a.click('關閉');
+  found.push(...await audit(a, '有人暫停', [250, 320, 390, 768, 1280]));
+  for (const w of [390, 1280]) { await a.size(w, 900); await sleep(200); await a.shot(`admin-who-${w}`); }
+  await flip('小薇');                                                  // 打開就恢復，不用再問
+  await a.see('已允許直播');
+  await sign(v, '準備好了');
+  assert.deepEqual(found, []);
+  for (const x of [a, t, v]) x.clean();
 });
 
 await test('設定 Email，忘記密碼時自己重設', async () => {
@@ -772,6 +831,14 @@ await test('聚合：看得到手機用了幾個網路', async () => {
   await stage('phone', { who: f.who });                                // 一般的連線：不提幾個網路
   await t.gone('個網路');
   await t.see('SRT');
+  await stage('phone', { who: f.who, gone: true });
+  await sleep(1200);
+  await stage('refuse', { why: 'passphrase not provided by client', bonded: true });       // App 同時用兩個網路時，沒有送出 passphrase：要說該怎麼辦
+  await sign(t, '聚合連不上');
+  await t.see('請到懶人包改用 IRLwhatever');
+  assert.deepEqual(await audit(t, '聚合連不上'), []);
+  await t.size(390, 844);
+  await t.shot('bonded-refused');
   t.clean();
 });
 
@@ -1331,15 +1398,35 @@ await test('懶人包：Android 的三個 App', async () => {
   assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '直播 App', '手機要用幾個網路？', '每秒幾格（FPS）？']);
   assert.ok((await store()).endsWith('?id=com.irlwhatever.app'));
   await t.click('產生手機設定');
-  assert.ok((await link(t, 'irlwhatever://settings?')).includes('destination=srt%3A%2F%2F'));
+  const one = await link(t, 'irlwhatever://settings?');
+  assert.ok(one.includes('destination=srt%3A%2F%2F'));
   await t.see('打開 IRLwhatever');
   await t.shot('help-android-iw');
 
-  await t.click('IRL Pro', '.pick label');                             // 換一個 App 不用重新產生，同一份設定換成那個 App 的連結
+  const by = () => t.run("() => document.querySelector('.route .leg em').textContent"), two = `srtla%3A%2F%2F${one.match(/%2F%2F(\w+)/)[1]}.in.irl.test%3A8892`;
+  await t.click('IRL Pro', '.pick label');
   await t.see('安裝 IRL Pro');
+  assert.equal(await by(), 'SRT');
+  await t.click('兩個一起用', '.pick label');                          // Android 只有 IRLwhatever 能同時用兩個網路：不再問用哪一個，直接換成它的步驟，也說為什麼
+  await t.see('安裝 IRLwhatever');
+  await t.see('Android 只有 IRLwhatever 能同時用兩個網路');
+  await t.see('讓手機同時連上兩個網路');                                 // 同一把碼，只有連到哪裡不一樣，所以不用重新產生
+  assert.deepEqual([await by(), await asked()], ['SRTLA', ['要用電腦的 OBS 嗎？', '手機', '相機', '手機要用幾個網路？', '每秒幾格（FPS）？']]);
+  assert.equal(await link(t, 'irlwhatever://settings?'), one.replace(/srt%3A%2F%2F.*?%3A8891/, two));
+  await t.click('不用匯入，自己填寫設定');
+  assert.ok((await given(t)).startsWith('srtla://'));
+  await t.shot('help-android-two');
+  assert.deepEqual(await audit(t, '兩個網路'), []);
+  await t.size(390, 844);
+
+  await t.click('一個', '.pick label');                                // 改回一個，就回到原本選的 App
+  await t.see('安裝 IRL Pro');
+  await t.gone('讓手機同時連上兩個網路');
+  await t.gone('Android 只有 IRLwhatever 能同時用兩個網路，');
+  assert.deepEqual([await by(), (await asked()).slice(-3)], ['SRT', ['直播 App', '手機要用幾個網路？', '每秒幾格（FPS）？']]);
   assert.ok((await store()).endsWith('?id=app.irlpro.android'));
   const pro = await link(t, 'larix://set/v1/?');
-  assert.ok(pro.includes('enc[vid][format]=avc') && pro.includes('enc[vid][adaptiveBitrate]=4'), pro.split('&').filter(x => x.startsWith('enc')).join('&'));
+  assert.ok(pro.includes('=srt%3A%2F%2F') && pro.includes('enc[vid][format]=avc') && pro.includes('enc[vid][adaptiveBitrate]=4'), pro.split('&').filter(x => x.startsWith('enc')).join('&'));
   await t.see('打開 IRL Pro');
   await t.see('Import settings');
   await t.see('把 Bitrate mode 改成 Constant bitrate');
@@ -1350,20 +1437,9 @@ await test('懶人包：Android 的三個 App', async () => {
   assert.deepEqual(await audit(t, 'Android'), []);
   await t.size(390, 844);
 
-  const by = () => t.run("() => document.querySelector('.route .leg em').textContent"), two = `srtla%3A%2F%2F${pro.match(/%2F%2F(\w+)/)[1]}.in.irl.test%3A8892`;
-  assert.equal(await by(), 'SRT');
-  await t.click('兩個一起用', '.pick label');                          // 同時用兩個網路：同一把碼，只有連到哪裡不一樣，所以也不用重新產生
-  await t.see('讓手機同時連上兩個網路');
-  assert.equal(await by(), 'SRTLA');
-  assert.equal(await link(t, 'larix://set/v1/?'), pro.replace(/srt%3A%2F%2F.*?%3A8891/, two));
-  await t.click('不用匯入，自己填寫設定');
-  assert.ok((await given(t)).startsWith('srtla://'));
-  await t.shot('help-android-two');
-  assert.deepEqual(await audit(t, '兩個網路'), []);
-
-  await t.click('Larix', '.pick label');                               // 它不會聚合，所以不問，也不給那種連結
+  await t.click('Larix', '.pick label');                               // 換一個 App 不用重新產生，同一份設定換成那個 App 的連結
   await t.see('滿 1 小時就會停止');
-  assert.deepEqual([await by(), (await asked()).slice(-2)], ['SRT', ['直播 App', '每秒幾格（FPS）？']]);
+  assert.equal(await by(), 'SRT');
   assert.ok((await link(t, 'larix://set/v1/?')).includes('enc[vid][adaptiveBitrate]=3'));
   assert.ok((await link(t, 'larix://set/v1/?')).includes('=srt%3A%2F%2F'));
   assert.ok((await store()).startsWith('https://softvelum.com/'));
@@ -1371,6 +1447,7 @@ await test('懶人包：Android 的三個 App', async () => {
   await t.click('DJI Pocket', '.pick label');                          // 要接相機就只剩一個能用，不再問用哪一個
   await t.see('安裝 IRLwhatever');
   assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '手機要用幾個網路？', '每秒幾格（FPS）？']);
+  await t.click('兩個一起用', '.pick label');
   assert.ok((await link(t, 'irlwhatever://settings?')).includes(two));
   await t.see('如果相機連的是手機的熱點');
   await t.shot('help-dji-two');
@@ -1461,7 +1538,8 @@ await test('版面：五種寬度、繁簡、深淺', async () => {
     const login = await Tab.open({ dark, inject: remember(lang) });
     await login.goto(`${LIVE}/`);
     await login.until('登入頁', "() => Boolean(document.querySelector('form.enter'))");
-    found.push(...await audit(login, `${tag} 登入`));
+    found.push(...await audit(login, `${tag} 首頁`, [250, 320, 390, 768, 1000, 1280]));
+    for (const w of [390, 1280]) { await login.size(w, w > 400 ? 900 : 844); await sleep(200); await login.shot(`${tag}-front-${w}`); }
     await login.goto((await stage('invite', { nick: `客人${tag}` })).link);
     await login.until('邀請頁', "() => Boolean(document.querySelector('.enter .points'))");
     found.push(...await audit(login, `${tag} 邀請`));
