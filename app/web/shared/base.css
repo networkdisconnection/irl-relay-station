@@ -1,0 +1,102 @@
+/* 使用者的網站和管理頁共用：顏色、字、卡片、按鈕、對話框、表格。沒有任何外部資源。 */
+:root{
+  color-scheme:light dark;
+  --back:#eef1f2; --page:#fff; --ink:#101314; --ink2:#4b5559; --rule:#d3d9db; --fill:#eef1f2;
+  --go:#00693e; --care:#ffcd00; --stop:#c4122f; --rest:#0a4da2; --idle:#565e63; --bad:#b3122a; --info:#0a4da2; --lit:#00693e;
+  --band-care:#ffe98a; --band-stop:#f3b6bf;
+  --num:"DIN Alternate",Bahnschrift,"Roboto Condensed",Roboto,system-ui,sans-serif;
+  --han:"PingFang TC","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC";
+}
+html[lang="zh-Hans"]{--han:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC"}
+@media (prefers-color-scheme:dark){:root{
+  --back:#0f1213; --page:#1a1e20; --ink:#f2f4f4; --ink2:#a8b2b6; --rule:#363e42; --fill:#2a3033;
+  --go:#00774a; --idle:#4d555a; --bad:#ff919d; --info:#7fb0f5; --lit:#3ecf8e; --band-care:#6b5700; --band-stop:#6d1f2b}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--back);color:var(--ink);font:400 1rem/1.6 system-ui,-apple-system,var(--han),sans-serif}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}
+ol,ul{list-style:none}
+button,select,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.n{font-family:var(--num),var(--han);font-variant-numeric:tabular-nums}
+.offpage{position:fixed;left:-9999px;top:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+
+/* 最上面白色的那一條，和底下的灰底 */
+.bar{background:var(--page);border-bottom:1px solid var(--rule)}
+.top{display:flex;align-items:center;gap:12px;max-width:1160px;margin:0 auto;padding:12px 16px}
+.top h1{flex:none;font-size:1.25rem;font-weight:700;margin-right:auto;white-space:nowrap}
+.top .quiet{flex:none}
+.quiet{border:0;background:none;color:inherit;padding:10px;min-width:44px;min-height:44px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+main{max-width:1160px;margin:0 auto;padding:12px 12px 48px}
+
+/* 一張卡片放一件事 */
+section{background:var(--page);border-radius:16px;padding:16px 18px 20px}
+section h2{font-size:1.125rem;font-weight:700;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}
+.note{color:var(--ink2);font-size:.9375rem;text-wrap:pretty}
+.note a{color:inherit}
+.wrong{color:var(--bad);font-weight:600}
+.wrong:empty{display:none}
+.url{word-break:break-all;background:var(--fill);padding:12px;border-radius:8px;margin-top:10px}
+.meter{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--ink)}
+.meter i.over{background:var(--stop)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;border:2px solid var(--ink2)}
+.dot.on{background:var(--go);border-color:var(--go)}
+.dot.bad{background:var(--stop);border-color:var(--stop)}
+table{border-collapse:collapse;width:100%;font-size:.9375rem}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);font-weight:400;vertical-align:top}
+th{color:var(--ink2);font-size:.875rem}
+tbody tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right;padding-right:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-height:56px;padding:10px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--page);color:var(--ink);font-size:1.125rem;font-weight:700;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer}
+.btn.main{background:var(--ink);color:var(--page);flex-grow:1.7}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{border-color:var(--rule);background:var(--fill);color:var(--ink2);cursor:not-allowed}
+.btn[aria-busy]{opacity:.55;cursor:progress}
+.btn.risk{border-color:var(--bad);color:var(--bad)}
+.btn.small{flex:none;min-height:44px;font-size:1rem;padding:6px 16px}
+
+.f{display:block;margin-top:16px;font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;font-weight:700}
+legend:empty{display:none}
+/* 選項：整塊都能按。裡面還是真的單選鈕，鍵盤和報讀軟體照樣能用 */
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pick label{position:relative;display:flex;min-height:44px}
+.pick input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick span{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 12px;border:1px solid var(--ink2);border-radius:22px;line-height:1.35;text-wrap:balance}
+.pick span::before{content:"";flex:none;width:18px;height:18px;border:2px solid var(--ink2);border-radius:50%}
+.pick input:checked+span{background:var(--fill);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}      /* 白底黑字留給「下一步」的按鈕，選了什麼用粗框和打勾 */
+.pick input:checked+span::before{border-color:var(--ink);background:var(--ink)}
+.pick input:checked+span::after{content:"";position:absolute;left:19px;top:50%;width:5px;height:9px;margin-top:-6.5px;border:solid var(--page);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pick input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
+.pick input:disabled{cursor:not-allowed}
+.pick input:disabled+span{border-color:var(--rule);background:var(--fill);color:var(--ink2)}
+.pick input:disabled+span::before{border-color:var(--rule)}
+.pick input:disabled:checked+span{border-color:var(--ink2);box-shadow:none}
+.pick input:disabled:checked+span::before{border-color:var(--ink2);background:var(--ink2)}
+input[type=checkbox]:not(.sw){flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}
+input[type=text],input[type=email],input[type=password],input[type=number],textarea,select{display:block;width:100%;min-height:46px;margin-top:4px;padding:10px 12px;border:1px solid var(--ink2);border-radius:8px;background:var(--page);font-weight:400}
+textarea{min-height:104px;font:inherit;font-weight:400;line-height:1.5;color:inherit;resize:vertical}
+select{appearance:none;-webkit-appearance:none;padding-right:34px;text-overflow:ellipsis;background:linear-gradient(45deg,transparent 50%,var(--ink2) 50%) calc(100% - 18px) 55%/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,var(--ink2) 50%) calc(100% - 12px) 55%/6px 6px no-repeat,var(--page)}
+select:disabled{opacity:.6}
+.f+.note{margin-top:4px}
+
+/* 收起來的內容：右邊的箭頭朝下，打開後朝上 */
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:12px 0;font-weight:700;line-height:1.5;list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 4px 0 0;border:solid var(--ink2);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open]>summary::after{margin-top:6px;transform:rotate(-135deg)}
+
+dialog{border:0;border-radius:16px;padding:24px;max-width:min(27rem,calc(100vw - 24px));width:100%;background:var(--page);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{font-size:1.375rem;font-weight:800;line-height:1.35}
+dialog p{margin-top:8px}
+.acts2{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--page);padding:10px 18px;border-radius:10px;font-weight:600;width:max-content;max-width:calc(100vw - 24px);pointer-events:none}
+.toast:empty{display:none}
+@media (max-width:359px){section{padding-inline:14px}}
+@media (min-width:960px){main{padding:16px 16px 64px}.top{padding-inline:20px}.toast{bottom:40px}section{padding:20px 24px 24px}}

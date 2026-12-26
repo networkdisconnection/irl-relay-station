@@ -1,0 +1,225 @@
+// 懶人包：選好怎麼播，只列出要做的步驟。會產生碼的步驟，做完當場就能試播。
+// 要不要用電腦，選的是 no、out、cn，對應的直播方式是 relay、obs、via。
+import { APPS, importing, quality } from './apps.js';
+import { api, btn, copy, el, keep, toast } from './dom.js';
+import { reach } from './enter.js';
+import { act, checklist, stops, through } from './live.js';
+import { checks, passable } from './model.js';
+import { copyable, input, open, outside, radios, scan } from './parts.js';
+import { call, load, me } from './session.js';
+import { target } from './settings.js';
+import { fill, phone as handset, suit, T, worded } from './text.js';
+
+const MODES = { no: 'relay', out: 'obs', cn: 'via' };
+const mine = () => Object.keys(MODES).find(k => MODES[k] === me.mode);
+
+/** 上次選的走法，只記在這個瀏覽器。 */
+function remembered() {
+  const pick = { pc: mine(), ph: handset(), cam: 'none', app: 'iw', net: 'one', fps: '30', fmt: 'avc' };
+  try {
+    const saved = JSON.parse(localStorage.getItem('pick') || '{}');
+    for (const k in pick) if (Object.hasOwn(T.pick[k][1], saved[k])) pick[k] = saved[k];
+  } catch { /* 沒存過，或不給存 */ }
+  return pick;
+}
+
+/** 場景檔範本裡的空格，換成這個人的值。範本的約定寫在 docs/obs-template.md。 */
+export function filled(template, given) {
+  const values = { SITE: location.origin, PULL: given.pull, AGENT: given.agent.split('#')[1], OVERLAY: given.overlay.split('#')[1] };
+  return template.replaceAll('"{{LEVEL}}"', String(given.level)).replace(/\{\{(\w+)\}\}/g, (all, k) => (k in values ? JSON.stringify(values[k]).slice(1, -1) : all));
+}
+
+function save(name, text) {
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}
+
+/** 貼進 Moblin 的文字小工具，它就會自己換成當時的內容。 */
+const OWN = '{city} {conditions} {temperature}\n{speed}  {distance}\n{subtitles}';
+
+export function guide(root, ctx) {
+  const { feed, go } = ctx, pick = remembered();
+  if (ctx.spot === 'pc') pick.pc = me.mode === 'relay' ? 'out' : mine();   // 按了「設定 OBS」過來的：上次選的是別的，也要看得到電腦的步驟
+  if (ctx.spot === 'watch') pick.pc = 'no';
+  const trial = me.guest, later = () => el('p', 'note', T.locked);         // 還不能直播的人：每一步都看得到，但是拿不到任何碼，也不要他們先貼金鑰
+  if (trial && pick.pc === 'cn') pick.pc = 'no';
+  let phone = null, pc = null, eye = null, full = true, testing = null;    // 這次產生的碼，只在這一頁的記憶體裡
+
+  const pickers = el('section', 'pickers'), way = el('section', 'path'), steps = el('ol', 'steps'), faq = el('section', 'faq'), jump = el('button', 'quiet', T.faq);
+  jump.type = 'button';
+  jump.onclick = () => faq.scrollIntoView({ block: 'start' });
+  root.className = 'guide';
+  root.append(el('div', 'lead', el('h2', '', T.help), el('p', '', T.helpNote[0], jump, T.helpNote[1])), pickers, way, steps, faq);
+
+  const offered = (k, { cn, ...rest }) => (k === 'pc' && !trial ? { ...rest, cn } : rest);      // 電腦打不開 Twitch 的走法，不給還沒審核過的人看
+  const asks = Object.fromEntries(Object.entries(T.pick).map(([k, [label, values]]) => [k, radios(label, offered(k, values), pick[k], v => {
+    pick[k] = v;
+    try { localStorage.setItem('pick', JSON.stringify(pick)); } catch { /* 不給存就算了 */ }
+    if (k === 'ph') suit(v);
+    draw();
+  })]));
+  // 大多數人用不到的收起來。上次選過的話就打開，才看得到選了什麼
+  const { net, fps, fmt, ...usual } = asks, extra = el('summary'), more = el('details', '', extra, net, fps, fmt);
+  more.open = pick.net !== 'one' || pick.fps !== '30' || pick.fmt !== 'avc';
+  pickers.append(...Object.values(usual), more);
+
+  /** 一個步驟。換了選項才多出來的、內容不一樣的，會亮一下。 */
+  function step([title, body], ...more) {
+    const li = el('li', 'g', el('h3', '', title), Array.isArray(body) ? el('ul', 'do', ...body.map(x => el('li', '', x))) : el('p', '', body), ...more), key = title + body;
+    now.steps.add(key);
+    if (was && !was.steps.has(key)) li.classList.add('new');
+    steps.append(li);
+    return li;
+  }
+
+  /** 產生碼之前先取個名字，之後在設定裡才分得出是哪一台。 */
+  function named(preset, text, make) {
+    const label = input('text', preset, 40);
+    return [el('label', 'f', T.label, label), btn('small main', text, async () => { await make(label.value.trim() || preset); draw(); })];
+  }
+
+  function phoneStep(app, two, q) {
+    const ios = app === 'ios', li = step([T.g.imp[0], T.g.imp[ios ? 1 : 2]]);
+    if (trial) {
+      li.append(later());
+      return li;
+    }
+    if (!phone) {
+      li.append(...named(T.phoneName, T.make, async label => { phone = await call('/api/me/device', { label }); }));
+      return li;
+    }
+    const { srt, bond } = phone, link = importing(app, phone, q, two), here = ios ? /iphone/i : /android/i;
+    li.append(open(fill(T.openApp, { name: APPS[app][0] }), link));
+    if (!ios) li.append(btn('small', T.copyLink, async () => { if (await copy(link)) toast(T.copied); }), el('p', 'note', T.paste[app]));
+    li.append(el('p', 'note', T.once), scan(T.scan, link, !here.test(navigator.userAgent)));
+    if (!ios) li.append(el('details', '', el('summary', '', T.typeIn), copyable([[T.field.url, two ? bond : srt.url], [T.field.streamid, srt.streamid], [T.field.passphrase, srt.passphrase], [T.field.latency, srt.latency]]), el('p', 'note', fill(T.typeNote, q))));
+    return li;
+  }
+
+  function pcStep(template, via) {
+    const li = step(template || trial ? T.g.obs : T.g.obs0);
+    if (trial) {
+      li.append(later());
+      return li;
+    }
+    if (!pc) {
+      const box = input('checkbox');
+      box.checked = full;
+      box.onchange = () => { full = box.checked; };
+      li.append(el('label', 'tick', box, T.fullPc), ...named(T.pcName, T.makePc, async label => {
+        pc = await call('/api/me/obs', { label, full, via });
+        await load();                                // 走法已經跟著改了
+        feed.ask();
+      }));
+      return li;
+    }
+    const by = [copyable(['pull', 'agent', 'overlay'].map(k => [T.field[k], pc[k], T.fieldNote[k]])), el('p', 'note', T.sceneNames)];
+    if (template) li.append(btn('small main', T.download, async () => save('irl-obs.json', filled(template, pc))), el('details', '', el('summary', '', T.byHand), ...by));
+    else li.append(...by);
+    li.append(el('p', 'note', T.obsLog));
+    return li;
+  }
+
+  /** 電腦打不開 Twitch：OBS 的畫面送回中繼站，要改「串流」和「輸出」。 */
+  function backStep(q) {
+    step(T.g.push, ...(pc && pc.push ? [copyable([[T.field.push, pc.push]]), el('p', 'note', T.pushOnce)] : [el('p', 'note', T.pushWait)]));
+    step(worded(T.g.out, q), el('p', 'note', T.outNote));
+  }
+
+  /** 只用手機直播，也可以在電腦上看手機的畫面。不會改直播方式，直播中也能加。 */
+  function watchStep() {
+    const li = step(T.g.watch);
+    if (trial) li.append(later());
+    else if (eye) li.append(copyable([[T.field.pull, eye.pull]]), el('p', 'note', T.watchOnce));
+    else li.append(btn('small', T.makeWatch, async () => { eye = await call('/api/me/obs', { label: T.watchName, watch: true }); draw(); }));
+    return li;
+  }
+
+  function testStep() {
+    const list = el('ul', 'checks'), doing = el('div'), mode = MODES[pick.pc], obs = mode === 'obs';      // OBS 自己送到 Twitch 的話，這裡試不到最後一段
+    const li = step([T.g.test[0], T.g.test[{ relay: 1, obs: 2, via: 3 }[mode]]], list, doing);
+    if (trial) li.append(later());
+    testing = () => {
+      if (trial) return;
+      const s = feed.state;
+      if (!s) return;
+      const right = s.mode === mode, on = s.air === 'on', found = checks(s, T), good = found.every(c => c.mark === 'ok'), can = passable(found);
+      list.hidden = !right || (!obs && s.air !== 'trial');
+      if (!list.hidden) keep(list, found, () => checklist(s));
+      keep(doing, [right, s.air, good, can, me.target, mode], () => {
+        if (on) return btn('small', T.done, () => go('live'));
+        if (!right) return [el('p', 'note', T.wrongMode), btn('small main', T.useThis, () => through(mode, feed))];
+        if (obs) return good ? btn('small main', T.done, () => go('live')) : null;
+        if (s.air !== 'trial') return btn('small main', T.startTest, async () => (me.target ? act('trial', ctx) : go('help', 'key')));
+        const finish = btn('small main', T.act.tried, async () => { await act('tried', ctx); go('live'); });
+        finish.disabled = !can;
+        return [finish, btn('small', T.act.untrial, () => act('untrial', ctx))];
+      });
+    };
+    return li;
+  }
+
+  let template = null, was = null, now = null;       // 上一次和這一次畫了哪些站、哪些步驟
+  function draw() {
+    const ios = pick.ph === 'ios', pcs = pick.pc !== 'no', via = pick.pc === 'cn', obs = pick.pc === 'out', cam = pick.cam, at = {}, app = ios ? 'ios' : cam === 'none' ? pick.app : 'iw';      // Android 上只有 IRLwhatever 能接 DJI、GoPro
+    const two = pick.net === 'two' && app !== 'larix';         // Larix 不會聚合
+    const q = quality(pick.fps, pcs ? pick.fmt : 'avc');       // Twitch 只收 H.264。有電腦的話，OBS 會重新編碼
+    asks.app.hidden = ios || cam !== 'none';
+    net.hidden = app === 'larix';
+    fmt.hidden = !pcs;
+    extra.textContent = fill(T.extra, { list: Object.entries(T.extras).filter(([k]) => !asks[k].hidden).map(([, x]) => x).join('、') });
+    was = now;
+    now = { stops: new Set(), legs: new Set(), steps: new Set() };
+    steps.replaceChildren();
+    faq.replaceChildren(el('h2', '', T.faq), ...T.qa.filter(([, , only]) => !only || !trial).map(([q, a]) => el('details', '', el('summary', '', q), el('p', 'note', a))), me.contact ? reach(T.report[1], me.contact) : '');
+    const names = [...(cam === 'none' ? [] : [[cam === 'dji' ? 'DJI' : 'GoPro', 'RTMP']]), [T.pick.ph[1][pick.ph], two ? 'SRTLA' : 'SRT'], [T.stop3.relay, pcs ? 'SRT' : 'RTMPS'],
+      ...(pcs ? [['OBS', via ? 'SRT' : 'RTMPS']] : []), ...(via ? [[T.stop3.relay, 'RTMPS']] : []), ['Twitch']];
+    const route = el('ol', names.length > 4 ? 'route long' : 'route', ...stops(names.map(([name]) => ({ name, val: '', on: true })), names.map(([, by]) => (by ? 'ok' : ''))));
+    route.dataset.n = names.length;
+    [...route.children].forEach((li, i) => {
+      const [name, by] = names[i], leg = li.querySelector('.leg'), here = name + names.slice(0, i).filter(([x]) => x === name).length, line = `${name} ${by} ${(names[i + 1] || [])[0]}`;      // 中繼站可能有兩站
+      now.stops.add(here);
+      li.classList.toggle('new', Boolean(was && !was.stops.has(here)));
+      if (!leg) return;
+      leg.append(el('em', '', by));
+      now.legs.add(line);
+      leg.classList.toggle('new', Boolean(was && !was.legs.has(line)));
+    });
+    const notes = [via && fill(T.pcCn, q), obs && me.region === 'cn' && T.pcOutCn, q.fps === '60' && T.fps60, q.format === 'hevc' && T.hevc].filter(Boolean);
+    way.replaceChildren(el('h2', '', T.way), route, ...notes.map(x => el('p', 'note', x)));
+
+    step(T.g[app], outside(T.getApp, APPS[app][1]), ios ? null : el('p', 'note', T.untested));
+    if (!obs) at.key = step(T.g.key, trial ? later() : target(draw));
+    at.phone = phoneStep(app, two, q);
+    if (!ios) {
+      step([T.tune[0], fill(T.tune[1][app], q)]);
+      step(T.g.bat);
+    }
+    if (two) step(T.g[ios ? 'neti' : 'neta'], cam === 'none' ? null : el('p', 'note', T.netCam));
+    if (cam !== 'none') step(T.g[cam + (ios ? 'i' : 'a')]);
+    if (pcs) at.pc = pcStep(template, via);
+    if (via) backStep(q);
+    if (obs && q.fps === '60') step(T.g.obs60);
+    if (ios) step(worded(T.g.pre, q));
+    testStep();
+    if (obs) at.key = step(T.g.key2, trial ? later() : target(draw));
+    step(via ? T.g.howv : obs ? T.g.howo : ios ? T.g.how : T.g.howa);
+    if (!pcs) step(T.g.brb);
+    step(me.follow ? T.g.more : T.g.more0, btn('small', T.toFeat, () => go('feat')), ios && !pcs && el('details', '', el('summary', '', T.own[0]), el('p', 'note', T.own[1]), copyable([[T.own[2], OWN]])));
+    if (!pcs) at.watch = watchStep();
+    testing();
+    if (ctx.spot && at[ctx.spot]) at[ctx.spot].scrollIntoView({ block: 'start' });
+    ctx.spot = '';
+  }
+
+  draw();
+  // 拿不到場景檔的範本時，改成列出三個網址讓人自己加
+  if (!trial) api(new URL('./obs-template.json', import.meta.url)).then(t => { template = JSON.stringify(t); if (pick.pc !== 'no' && !pc) { now = null; draw(); } }).catch(() => {});
+  const off = feed.listen(() => testing());
+  return off;
+}

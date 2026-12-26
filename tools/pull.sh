@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# 在家裡跑，每天一次：把 VPS 上加密的備份拉回來。內容跟那邊一樣才留下。
+# 最近 14 份都留著，更早的每週留一份，留 8 週。最新的一份超過兩天就以 1 結束，讓排程去通知。
+# 用法：tools/pull.sh <ssh 名稱> <放備份的資料夾>
+set -euo pipefail
+export TZ=Asia/Taipei LC_ALL=C      # 檔名裡的時間是台灣時間
+umask 077
+from=${1:?要給 ssh 名稱，例如 vps} to=${2:?要給放備份的資料夾} there=/opt/irl-relay/backups
+name='irl-relay-[0-9]{8}-[0-9]{6}\.tar\.gz\.age'
+mkdir -p "$to"
+cd "$to"
+
+while read -r sum f; do
+	[[ $f =~ ^$name$ ]] && [ ! -e "$f" ] || continue
+	ssh -n "$from" "cat $there/$f" > .part || true
+	if [ "$(sha256sum < .part)" = "$sum  -" ]; then mv .part "$f"; echo "拿到 $f"; else echo "$f 傳壞了，下次再拿" >&2; fi
+done < <(ssh -n "$from" "cd $there && sha256sum irl-relay-*.age")
+rm -f .part
+
+mapfile -t all < <(find . -maxdepth 1 -type f -printf '%f\n' | grep -xE "$name" | sort -r)
+last='' weeks=0
+for f in "${all[@]:14}"; do
+	week=$(date -d "${f:10:8}" +%G-%V)
+	if [ "$week" != "$last" ] && [ $((weeks += 1)) -le 8 ]; then last=$week; else rm -- "$f"; fi
+done
+
+new=${all[0]:-}
+[ -n "$new" ] && [ $(($(date +%s) - $(date -d "${new:10:8} ${new:19:2}:${new:21:2}" +%s))) -lt 172800 ] || { echo "最新的備份是「$new」，超過兩天了" >&2; exit 1; }

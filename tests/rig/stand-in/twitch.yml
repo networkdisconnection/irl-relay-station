@@ -1,0 +1,17 @@
+# Twitch 的替身：收 RTMPS，並錄下來量影音同步。只留最近半小時，一直播的時候磁碟才不會滿
+logLevel: info
+logDestinations: [stdout]
+api: true
+apiAddress: 127.0.0.1:9995
+rtsp: false
+hls: false
+webrtc: false
+moq: false
+srt: false
+rtmp: true
+rtmpEncryption: strict
+rtmpsAddress: 198.51.100.77:443
+rtmpServerCert: @@W@@/twitch.crt
+rtmpServerKey: @@W@@/twitch.key
+paths:
+  all_others: {record: true, recordPath: "@@W@@/twitch/%path/%Y%m%d-%H%M%S-%f", recordFormat: mpegts, recordSegmentDuration: 10m, recordDeleteAfter: 30m}

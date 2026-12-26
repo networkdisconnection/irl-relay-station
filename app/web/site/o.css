@@ -1,0 +1,58 @@
+/* 浮層和 OBS 控制頁。字的大小跟著畫面走，橫的、直的都看得清楚；大小和「功能」頁的預覽一樣。 */
+:root{--u:max(1vw,1.55vmin);
+  --num:"DIN Alternate",Bahnschrift,"Roboto Condensed",Roboto,system-ui,sans-serif;
+  --han:"PingFang TC","Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC"}
+html[lang="zh-Hans"]{--han:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC"}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:transparent}
+body{color:#fff;font:600 calc(2.7*var(--u))/1.35 var(--num),var(--han),sans-serif;font-variant-numeric:tabular-nums}
+h1,p{margin:0}
+[hidden]{display:none!important}
+
+.at{position:absolute;display:flex;flex-direction:column;gap:calc(1.4*var(--u))}
+.tl{left:2.4vw;top:2.4vw;align-items:flex-start}
+.tr{right:2.4vw;top:2.4vw;align-items:flex-end}
+.bl{left:2.4vw;bottom:2.4vw;align-items:flex-start}
+.br{right:2.4vw;bottom:2.4vw;align-items:flex-end}
+.bc{left:8vw;right:8vw;bottom:3vw;align-items:center}
+/* --b：平常的大小；--k：使用者選的字體大小；--fit：放不下時一起縮小（fit.js） */
+.chip{max-width:100%;overflow:hidden;white-space:nowrap;font-size:calc(var(--b,2.7)*var(--u)*var(--k,1)*var(--fit,1));background:rgba(0,0,0,.72);padding:.33em .67em;border-radius:.37em;transition:opacity .8s}
+[data-size=s]{--k:.75}
+[data-size=l]{--k:1.35}
+[data-size=xl]{--k:1.8}
+.off{opacity:0}
+.text,.alert,.cap,.map{white-space:normal;overflow-wrap:anywhere}
+[data-fold] .chip{white-space:normal;overflow-wrap:anywhere;max-width:47vw}
+[data-fold] .cap{max-width:100%}
+.chip.text,.chip.alert{max-width:46vw}
+.w{white-space:nowrap}
+.alert{--b:3.2;background:#38d9a2;color:#080a0e;font-weight:700}
+/* 只畫一項：貼齊左上角，地圖填滿整個來源 */
+.only{inset:0;align-items:flex-start}
+.only .chip.chip{max-width:100%}
+
+.cap{--b:3.4}
+.cap span{display:flex;align-items:flex-end;max-height:2.7em;overflow:hidden}      /* 最後兩行，前面的整行收掉 */
+.cap:has(span:empty){visibility:hidden}
+
+.map{position:relative;flex:none;padding:0;width:max(22vw,34vmin);height:max(15vw,23vmin);background:#05070c}
+.only .map{width:100%;height:100%;border-radius:0}
+.map:empty{visibility:hidden}
+.map .maplibregl-map{position:absolute;inset:0}
+.map .me{position:absolute;left:50%;top:50%;width:1.1em;height:1.1em;margin:-.55em;border-radius:50%;background:#ffe600;border:.14em solid #05070c;box-shadow:0 0 .5em #ffe600}
+.map .me.to{border-radius:0;border:0;box-shadow:none;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);transition:transform 1s}
+.map small{position:absolute;right:0;bottom:0;padding:.1em .5em;background:rgba(5,7,12,.7);color:#cfd6da;font:400 max(10px,.36em)/1.5 var(--num),sans-serif}
+
+/* 整頁的開場、暫離、收播 */
+.full{display:grid;place-items:center;background:#080a0e;color:#f2f5f8;text-align:center}
+.full main{position:relative;max-width:88vw}
+.full h1{font-size:calc(5.8*var(--u));font-weight:700;letter-spacing:.06em;line-height:1.3;overflow-wrap:anywhere}
+.full p{margin-top:.6em;color:rgba(255,255,255,.72)}
+.full i{position:absolute;left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax;border:3px solid #38d9a2;border-radius:50%;opacity:0;animation:ring 5s cubic-bezier(.2,.6,.4,1) infinite}
+.full i:nth-of-type(2){animation-delay:-1.25s}.full i:nth-of-type(3){animation-delay:-2.5s}.full i:nth-of-type(4){animation-delay:-3.75s}
+@keyframes ring{from{transform:scale(.02);opacity:.2}to{transform:scale(1);opacity:0}}
+
+/* 控制頁：平常沒有人看，設定的時候才會打開 */
+.agent{padding:28px;background:#171a1c;color:#f2f4f4;font-size:20px;line-height:1.6}
+.agent h1{font-size:28px}
+.agent p{margin-top:12px;font-weight:400;max-width:34em}

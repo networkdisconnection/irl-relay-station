@@ -1,0 +1,221 @@
+// 管理頁。只有管理者用，所以只有繁體中文。前面有 Cloudflare Access，它的登入過期時，所有請求都會失敗。
+import { $, api, ask, btn, busy, copy, dialog, el, keep, meter, renew, say, toast } from './dom.js';
+
+const WORDS = {
+  access: 'Cloudflare Access 的登入已經過期，請重新整理頁面', noaccess: 'Cloudflare Access 還沒設定完成，請先在主機上使用 ./ctl', offline: '連不到中繼站，或是 Access 的登入已經過期，請重新整理頁面',
+  full: '能直播的名額已經滿了，請先到「註冊」增加名額，或停用不再使用的帳號', gone: '找不到這個帳號，可能剛剛已經刪除，或已經處理過了', value: '流量上限要填 1 到 5000 的整數', text: '內容是空的，或是太長了',
+  nohuman: '要先設定 Cloudflare Turnstile 才能開放註冊，請先在主機上使用 ./ctl turnstile', nomail: '要先設定寄驗證碼用的信箱才能開放註冊，請先在主機上使用 ./ctl mail', slots: '名額要在 1 到 10 之間', contact: '聯絡方式最多 100 個字', region: '請選擇對方主要在哪裡使用',
+  notlive: '設定已經儲存，但 MediaMTX 還沒套用，系統會持續重試。請先查看主機的狀態', origin: '網址不正確，請從原本的網址打開' };
+const PLACE = { out: '打得開 Twitch 的地方', cn: '打不開 Twitch 的地方，例如中國大陸' };
+const MODE = { relay: '只用手機', obs: '手機搭配 OBS', via: '手機搭配 OBS（電腦打不開 Twitch）' };
+let state = null, failed = 0, last = 0;
+
+say.words = e => WORDS[e.code] || '中繼站發生問題，請過幾秒再試一次';
+
+const countries = new Intl.DisplayNames(['zh-Hant-TW'], { type: 'region', fallback: 'none' });
+/** Cloudflare 給的國家代號寫成中文。分不出來的時候它會給 XX 或 T1，就不寫。 */
+const country = code => (/^[A-Z]{2}$/.test(code) && countries.of(code)) || '';
+
+const gb = bytes => (bytes / 1e9).toLocaleString('en-US', { maximumFractionDigits: bytes < 1e11 ? 1 : 0 });
+
+function when(at) {
+  if (!at) return '';
+  const d = new Date(at * 1000), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return `${['今天', '昨天'][days] || `${d.getMonth() + 1}/${d.getDate()}`} ${d.toTimeString().slice(0, 5)}`;
+}
+
+async function refresh() {
+  last = Date.now();
+  try {
+    state = await api('/api/state');
+    failed = 0;
+    if (renew(state.build)) return;
+  } catch (e) {
+    failed++;
+    if (failed > 1 || !state) $('wrong').textContent = say.words(e);
+    return;
+  }
+  $('wrong').textContent = state.paused ? '目前暫停所有人的直播。' : '';
+  draw();
+}
+
+/** 做一件事，然後重新讀一次。 */
+async function post(what, data, done) {
+  try {
+    return await api(`/api/${what}`, data);
+  } finally {
+    await refresh();
+    if (done && !failed) toast(done);
+  }
+}
+
+/** 一格數字。part：用了幾成，會畫成一條。bad：要注意。note：下面的說明。 */
+function tile(name, value, { part, bad, note } = {}) {
+  const box = el('div', '', el('span', 'note', name), el('b', bad ? 'n wrong' : 'n', value));
+  if (part != null) box.append(meter(part, bad || part >= 1));
+  if (note) box.append(el('p', 'note', note));
+  return box;
+}
+
+function row(cells) {
+  return el('tr', '', ...cells.map(([label, inside, cls]) => {
+    const td = el('td', cls || '', inside);
+    if (label) td.dataset.l = label;
+    return td;
+  }));
+}
+
+const light = (cls, text) => [el('span', `dot ${cls}`.trim()), text];
+
+function draw() {
+  const { users, guests, nodes, config, backup, version, join } = state, sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
+  $('version').textContent = `v${version}`;
+  $('pause').textContent = state.paused ? '恢復所有直播' : '暫停所有直播';
+  $('pause').className = `btn small ${state.paused ? 'main' : 'risk'}`;
+  review(guests.filter(g => g.ask && !g.ask.answer).sort((a, b) => a.ask.at - b.ask.at));
+  signup(join, users.filter(u => ['invited', 'active'].includes(u.state)).length, guests.filter(g => !g.ask || g.ask.answer));
+  // line 是線路的速度，cap 是防火牆給使用者的上限。兩個都是單向，進和出分開算
+  const mbps = sum(nodes, n => n.mbps), line = sum(nodes, n => n.line_mbps), cap = sum(nodes, n => n.cap_mbps), used = sum(users, u => u.used), quota = sum(users, u => u.quota_gb) * 1e9;
+  const late = !backup || Date.now() / 1000 - backup > 26 * 3600, full = mbps >= cap * .9;
+  keep($('sum'), [mbps, line, cap, used, quota, config, backup, late], () => [
+    tile('使用者目前的頻寬', `${mbps.toFixed(1)} / ${line} Mbps`, { part: mbps / line, bad: full,
+      note: full ? `已經接近使用者的上限 ${cap} Mbps，畫面可能會變差。` : `所有使用者合計最多 ${cap} Mbps，其餘保留給你自己的直播。` }),
+    tile('使用者本月的流量', `${gb(used)} / ${gb(quota)} GB`, { part: quota ? used / quota : 0 }),
+    tile('連線設定', config.ok ? '已生效' : '尚未生效，正在重試', { bad: !config.ok }), tile('上次備份', backup ? when(backup) : '還沒有備份', { bad: late })]);
+  keep($('nodes'), [nodes, users.map(u => [u.nick, u.on, u.node])], () => nodes.map(n => row([
+    ['', n.id], ['狀態', light(n.ok ? 'on' : 'bad', n.ok ? '正常運作' : '沒有回應')], ['線路速度', `${n.line_mbps} Mbps`, 'n'], ['正在直播', users.filter(u => u.on && u.node === n.id).map(u => u.nick).join('、') || '目前沒有人']])));
+  $('nodes-note').textContent = nodes.length === 1 ? '目前只有一台主機，如果它停止運作，所有使用者的直播都會中斷。' : '';
+  keep($('users'), users, () => (users.length ? users.map(user) : [row([['', '還沒有使用者，請按「邀請使用者」產生邀請連結。']])]));
+}
+
+const facts = pairs => el('dl', 'facts', ...pairs.filter(([, x]) => x).flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)]));
+
+/** 怎麼寫信給對方，和申請的時候填了什麼。 */
+const mailto = email => email && Object.assign(el('a', '', email), { href: `mailto:${email}` });
+function said({ twitch, about, contact }) {
+  const a = Object.assign(el('a', '', `twitch.tv/${twitch}`), { href: `https://www.twitch.tv/${twitch}`, target: '_blank', rel: 'noreferrer' });
+  return [['Twitch 頻道', a], ['想怎麼使用', about], ['聯絡方式', contact]];
+}
+
+/** 等審核的申請。分頁的標題也會寫有幾件，開著別的分頁也看得到。 */
+function review(list) {
+  document.title = list.length ? `（${list.length}）中繼站管理` : '中繼站管理';
+  $('waiting').hidden = !list.length;
+  keep($('waiting'), list, () => [el('h2', '', `等你審核的申請（${list.length}）`), el('ul', 'asks', ...list.map(g => el('li', '',
+    el('h3', '', g.login, el('span', 'note', [`${when(g.ask.at)} 送出`, country(g.country)].filter(Boolean).join('，'))), facts([...said(g.ask), ['Email', mailto(g.email)]]),
+    el('div', 'tools', btn('small main', '同意', () => approve(g)), btn('small', '不同意', () => refuse(g)), btn('small risk', '刪除帳號', () => remove(g, g.login))))))]);
+}
+
+async function approve(g) {
+  const where = places(g.country === 'CN' ? 'cn' : 'out');
+  await dialog(`要同意「${g.login}」的申請嗎？`, [el('p', '', `對方的網站會自動變成完整版，接著就能設定手機、開始直播。${g.email ? '系統也會寄信通知對方。' : ''}`), el('label', 'f', '對方主要在哪裡使用', where)], [
+    ['同意', async () => { await post('approve', { who: g.who, region: where.value }, '已同意'); return true; }, 'main'], ['取消', false]]);
+}
+
+async function refuse(g) {
+  const why = Object.assign(el('input'), { type: 'text', maxLength: 200, autocomplete: 'off', placeholder: '可以不填' });
+  await dialog(`要回覆「${g.login}」不同意嗎？`, [el('label', 'f', '原因', why), el('p', 'note', `對方會${g.email ? '收到信，也會' : ''}看到你寫的原因，而且可以修改內容後再申請一次。`)], [
+    ['不同意', async () => { await post('refuse', { who: g.who, reason: why.value }, '已回覆'); return true; }, 'main'], ['取消', false]]);
+}
+
+async function remove({ who }, name) {
+  if (await ask([`要刪除「${name}」嗎？`, '對方的帳號、申請的內容、設定、紀錄和連線碼都會刪除，而且無法復原。'], '刪除', '取消', '')) await post('delete', { who }, '已刪除');
+}
+
+/** 對方主要在哪裡使用。 */
+function places(value) {
+  const s = el('select');
+  for (const [v, text] of Object.entries(PLACE)) s.append(Object.assign(el('option', '', text), { value: v }));
+  s.value = value;
+  return s;
+}
+
+/** 開不開放註冊、有幾個名額、別人怎麼聯絡管理員，還有只註冊、沒有在等審核的人。 */
+function signup(join, taken, others) {
+  const { mail } = state;
+  keep($('door'), [join, taken, mail], () => {
+    const slots = el('select'), contact = Object.assign(el('input'), { type: 'text', maxLength: 100, value: join.contact, autocomplete: 'off', placeholder: '例如 Email 或 Discord 帳號' });
+    for (let n = 1; n <= Math.max(join.most, join.slots); n++) slots.append(Object.assign(el('option', '', `${n} 位`), { value: n }));
+    slots.value = join.slots;
+    slots.onchange = () => busy(slots, () => post('join', { slots: Number(slots.value) }, '已儲存'));
+    const open = join.on && !join.lack, turn = btn(`small ${join.on ? '' : 'main'}`, join.on ? '停止開放註冊' : '開放註冊', () => post('join', { on: !join.on }, join.on ? '已停止開放註冊' : '已開放註冊'));
+    turn.disabled = !join.on && !!join.lack;
+    return [
+      el('div', '', el('p', '', ...light(open ? 'on' : '', open ? '目前開放註冊' : '目前沒有開放註冊')),
+        el('p', 'note', WORDS[join.lack] || '註冊的人只能用示範資料試用。要真的開始直播，還是要經過你同意。'),
+        mail && el('p', 'wrong', `${when(mail.at)} 有一封信寄不出去（${mail.why}），之後也還沒有寄成功過。這時候沒有人能註冊或重設密碼，請確認寄信用的權杖還有效。`), turn),
+      el('div', '', el('p', 'f', '註冊的網址'), el('p', 'url n', join.link), btn('small', '複製網址', async () => { toast(await copy(join.link) ? '已複製' : '無法自動複製，請手動選取網址'); })),
+      el('div', '', el('label', 'f', '最多讓幾位使用者直播', slots), el('p', 'note', `目前使用了 ${taken} 個名額，包含還沒接受邀請的人。所有人一起分享線路，同時直播的人越多，每個人能用的速度越少。`)),
+      el('div', '', el('label', 'f', '你的聯絡方式', contact), el('p', 'note', `會顯示在登入頁和註冊頁，任何人都看得到。${join.reply ? `留空的話，會顯示 ${join.reply}。` : '不想公開的話，請留空。'}`), btn('small', '儲存', () => post('join', { contact: contact.value }, '已儲存')))];
+  });
+  // 名單另外更新：又有人註冊的時候，展開的不會收起來，上面填到一半的也還在
+  $('others').hidden = !others.length;
+  $('others').firstElementChild.textContent = `只有註冊、沒有在等審核的帳號（${others.length}）`;
+  keep($('guests'), others, () => others.map(g => row([['', g.login], ['狀態', g.ask ? '申請沒有通過' : '還沒申請'], ['註冊時間', when(g.at), 'n'], ['上次使用', when(g.seen), 'n'], ['國家或地區', country(g.country) || '不清楚'], ['', el('div', 'tools', btn('small', '管理', () => manage(g)))]])));
+}
+
+function user(u) {
+  const now = u.state === 'invited' ? light('', '等待接受邀請') : u.state === 'disabled' ? light('', '已停用') : u.on ? light('on', '直播中') : u.phone ? light('', '手機已連上，尚未開始直播') : light('', '未直播');
+  return row([['', [u.nick, el('span', 'note', ` #${u.who}`)]], ['狀態', now], ['直播方式', u.state === 'invited' ? '尚未設定' : MODE[u.mode]], ['本月流量', `${gb(u.used)} / ${gb(u.quota_gb * 1e9)} GB`, 'n'], ['上次直播', when(u.last) || '還沒直播過', 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(u)))]]);
+}
+
+/** 能對一個帳號做的事：[名稱, 會怎麼樣, 要做什麼, 很難反悔的用紅色]。 */
+function actions(u) {
+  const { who } = u, name = u.nick || u.login, active = u.state === 'active', guest = !u.state;
+  const link = async () => {
+    if (u.state !== 'invited' && !await ask([`要重設「${name}」的密碼嗎？`, '系統會產生一個只能使用一次的連結，之前的連結會失效。對方設定新密碼之後，其他裝置都會登出。'], '產生連結', '取消')) return;
+    const { kind, link: url } = await post('again', { who });
+    await give(kind === 'reset' ? '重設密碼的連結' : '新的邀請連結', url);
+  };
+  if (u.state === 'disabled' || guest) return [guest && ['重設密碼', '產生一個連結，讓對方設定新密碼。', link], ['刪除帳號', '清除對方的所有資料，無法復原。', () => remove(u, name), true]].filter(Boolean);
+  return [
+    active ? ['重設密碼', '產生一個連結，讓對方設定新密碼。', link] : ['重新邀請', '產生新的邀請連結，之前的連結會失效。', link],
+    ['流量上限', `目前每個月最多 ${gb(u.quota_gb * 1e9)} GB。`, () => limit(u)],
+    active && ['重設連線碼', '懷疑連線碼外流時使用。對方的手機和電腦都要重新設定。', async () => {
+      if (await ask([`要重設「${name}」的連線碼嗎？`, '如果對方正在直播，會立刻斷線。重設之後，對方的手機和電腦都要重新匯入設定。'], '重設連線碼', '取消', '')) await post('reset', { who }, '已重設，舊的連線碼都已經失效');
+    }, true],
+    ['停用帳號', '對方會立刻斷線並登出，停用之後才能刪除。', async () => {
+      if (await ask([`要停用「${name}」嗎？`, '對方會立刻斷線並登出，所有裝置也都會失效。之後想再使用，必須重新邀請或重新註冊。'], '停用', '取消', '')) await post('disable', { who }, '已停用');
+    }, true]].filter(Boolean);
+}
+
+/** 一個帳號的資料，和能對它做的事。選了一項，先關掉這個視窗再做。 */
+async function manage(u) {
+  let work = null;
+  const list = actions(u).map(([name, note, does, risk]) => {
+    const b = el('button', risk ? 'item risk' : 'item', el('strong', '', name), el('span', 'note', note));
+    b.type = 'button';
+    b.onclick = () => { work = does; b.closest('dialog').close(); };
+    return b;
+  });
+  await dialog(u.nick || u.login, [facts([...(u.ask ? said(u.ask) : []), ['Email', mailto(u.email)], ['主要在哪裡使用', PLACE[u.region]], ['沒有通過的原因', u.ask && u.ask.answer === 'no' && u.ask.reason]]), el('div', 'menu', ...list)], [['關閉', true]]);
+  if (work) await work();
+}
+
+const give = (title, link) => dialog(title, [el('p', '', '請把這個連結傳給對方。連結 72 小時內有效，而且只能使用一次。'), el('p', 'url n', link)], [
+  ['複製連結', async () => { toast(await copy(link) ? '已複製' : '無法自動複製，請手動選取連結'); }, 'main'], ['關閉', true]]);
+
+function limit(u) {
+  const input = Object.assign(el('input'), { type: 'number', min: 1, max: 5000, step: 1, value: u.quota_gb, inputMode: 'numeric' });
+  return dialog(`「${u.nick}」每個月的流量上限`, [el('label', 'f', '上限（GB）', input), el('p', 'note', '直播 1 小時大約使用 4.5 GB，接收和送出都計算在內。如果電腦打不開 Twitch，畫面會多經過中繼站一次，大約使用 9 GB。選擇每秒 60 格的話，再多兩成。達到上限時，正在進行的直播不會中斷，但無法再開始下一場。')], [
+    ['儲存', async () => { await post('quota', { who: u.who, gb: Number(input.value) }, '已儲存'); return true; }, 'main'], ['取消', false]]);
+}
+
+$('invite').onclick = () => busy($('invite'), async () => {
+  const nick = Object.assign(el('input'), { type: 'text', maxLength: 40, autocomplete: 'off', placeholder: '不需要填寫本名' }), where = places('out');
+  let link = '';
+  await dialog('邀請使用者', [el('label', 'f', '暱稱', nick), el('label', 'f', '對方主要在哪裡使用', where)], [
+    ['產生邀請連結', async () => { ({ link } = await post('invite', { nick: nick.value, region: where.value })); return true; }, 'main'], ['取消', false]]);
+  if (link) await give('邀請連結', link);
+});
+
+$('pause').onclick = () => busy($('pause'), async () => {
+  if (!state) return;
+  const on = !state.paused;
+  if (on && !await ask(['要暫停所有人的直播嗎？', '使用者的手機會無法連線，由中繼站送到 Twitch 的直播會立刻結束。搭配 OBS、由使用者自己的電腦直接送到 Twitch 的直播不會停止，只是收不到手機的畫面。'], '暫停所有直播', '取消', '')) return;
+  await post('pause', { on }, on ? '已暫停所有直播' : '已恢復所有直播');
+});
+
+setInterval(() => { if (!document.hidden || Date.now() - last > 55_000) refresh(); }, 5000);      // 切到別的分頁時一分鐘看一次，標題上才會有新的申請
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+refresh();

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>IRL 中繼站</title>
+<meta name="description" content="用手機在 Twitch 直播。手機斷線時，觀眾會先看到「馬上回來」的畫面，恢復後會自動接上。">
+<link rel="icon" href="/s/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/s/base.css">
+<link rel="stylesheet" href="/s/site.css">
+<link rel="modulepreload" href="/s/dom.js">
+<link rel="modulepreload" href="/s/text.js">
+<link rel="modulepreload" href="/s/session.js">
+<link rel="modulepreload" href="/s/feed.js">
+<script type="module" src="/s/app.js"></script>
+</head>
+<body>
+<div class="bar">
+<header class="top"><h1 id="name">IRL</h1><span class="who" id="who" hidden></span><button class="quiet" id="lang" type="button" hidden></button><button class="quiet" id="out" type="button" hidden></button></header>
+<nav class="tabs" id="tabs" hidden></nav>
+</div>
+<main id="page"><noscript>請先開啟瀏覽器的 JavaScript，才能使用這個網站。</noscript></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

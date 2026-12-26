@@ -1,0 +1,14 @@
+# 正式環境的 MediaMTX 的替身：收站長自己的直播
+logLevel: info
+logDestinations: [stdout]
+api: true
+apiAddress: 127.0.0.1:9997
+rtsp: false
+rtmp: false
+hls: false
+webrtc: false
+moq: false
+srt: true
+srtAddress: :8890
+paths:
+  irl:

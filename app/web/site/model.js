@@ -1,0 +1,153 @@
+// 把後端的狀態變成畫面上的字、顏色、按鈕。只算，不碰畫面，所以每一種狀態都測得到（tests/web/check.mjs）。
+// 直播方式（s.mode）：relay 只用手機；obs 搭配電腦的 OBS；via 也是搭配 OBS，但電腦打不開 Twitch，畫面要送回中繼站再到 Twitch。
+import { dur, fill, mbps } from './text.js';
+
+const TONE = { ok: 'go', low: 'care', frozen: 'care', noobs: 'care', join: 'care', codec: 'care', mute: 'care', nopass: 'care', badcode: 'care', astray: 'care', badprog: 'stop', noprog: 'stop',
+  nopull: 'stop', lost: 'stop', silent: 'stop', twitch: 'stop', away: 'rest', ending: 'rest', trying: 'rest', trial: 'rest', passed: 'go', soon: 'go' };
+
+/** 這種走法該說的話。via 只寫了跟 obs 不一樣的那幾句。 */
+const said = (T, mode, k) => (mode === 'via' && T.via[k]) || T[mode === 'relay' ? 'relay' : 'obs'][k] || T.both[k];
+
+/** 可以從這裡叫 OBS 開始和停止。 */
+const full = s => Boolean(s.agent && s.agent.full);
+
+/** 手機、線路、OBS、Twitch 通了沒有。mark：ok、bad、空白＝還在等。loose：不好也可以完成試播。 */
+export function checks(s, T) {
+  const C = T.check, p = s.phone, g = s.prog, via = s.mode === 'via', out = [], refused = s.refused ? said(T, s.mode, s.refused)[1] : '';
+  const add = (id, mark, sub, loose = false) => out.push({ id, mark, title: C[id][mark === 'ok' ? 2 : mark === 'bad' ? 3 : 0], sub: sub || (mark ? '' : C[id][1]), loose });
+  /** 看了一分鐘的結果。more：不夠好的話，可以怎麼做。 */
+  const tested = (x, line, more) => {
+    if (line.secs < 60) return ['', fill(C.testing, { n: 60 - line.secs })];
+    const speed = { mbps: mbps(line.kbps) }, data = x.rtt != null ? fill(C.data, { rtt: x.rtt, loss: x.loss ?? 0 }) : '';
+    return line.good ? ['ok', line.kbps < (x.tracks.includes('H265') ? 2400 : 3500) ? fill(C.fair, speed) : data] : ['bad', `${line.slow ? fill(C.slow, speed) : data ? data + '。' : ''}${more}`];
+  };
+
+  if (!p) add('phone', refused ? 'bad' : '', refused);
+  else if (!p.tracks.length) add('phone', '', C.looking);
+  else if (!p.ok) add('phone', 'bad', T.both[p.wrong][1]);
+  else add('phone', 'ok', `${p.size ? p.size[1] + 'p' + T.and : ''}${mbps(p.kbps)} Mbps${!p.nets ? '' : p.nets.length > 1 ? T.and + fill(C.nets, { n: p.nets.length }) : `。${C.only}`}`);
+  if (!p || !s.line) add('line', '', '', true);
+  else add('line', ...tested(p, s.line, s.backup && p.kind === 'srt' ? C.backup : C.lower), true);
+
+  if (s.mode !== 'relay') {
+    if (!s.agent) add('obs', '', '', via);
+    else add('obs', p && !s.obs ? '' : 'ok', p && !s.obs ? C.pull : full(s) ? C.full : C.part, via);
+  }
+  if (via) {
+    if (!g) add('prog', p && refused ? 'bad' : '', p && refused ? refused : s.agent && s.agent.streaming ? C.sent : '');
+    else if (!g.tracks.length) add('prog', '', C.looking);
+    else if (!g.ok) add('prog', 'bad', T.via.badprog[1]);
+    else add('prog', ...(g.line ? tested(g, g.line, C.pc) : ['', C.looking]), true);
+  }
+  if (s.mode !== 'obs') add('twitch', { forwarding: 'ok', error: 'bad' }[s.out] || '', s.out === 'error' ? C.key : '');
+  return out;
+}
+
+/** 試播可以按完成了嗎。 */
+export const passable = list => list.every(c => c.loose || c.mark === 'ok');
+
+/** 同一個狀態底下，還要再分的情況。 */
+function kind(s, T) {
+  const p = s.phone, g = s.prog, via = s.mode === 'via', waiting = !p || (via && !g);
+  if (s.air === 'trial') return waiting ? s.refused || 'trying' : checks(s, T).every(c => c.mark === 'ok') ? 'passed' : 'trial';
+  if (s.air === 'on') return s.state === 'lost' && s.gone == null ? 'silent' : s.state;
+  if (s.block) return s.block;
+  if (!s.pc) return 'nopc';
+  if (waiting && s.refused) return s.refused;      // 手機或電腦連過來了，但是被拒絕
+  if (via) {
+    if (!s.tried) return 'untried';
+    if (s.state === 'astray') return 'astray';
+    if (g && g.tracks.length) {                    // OBS 已經在送了
+      if (!g.ok) return 'badprog';
+      if (s.auto && !s.hold) return 'soon';
+      if (p && p.ok) return 'pushing';
+    }
+  }
+  if (s.state === 'obs0' || s.state === 'nophone') return s.state;
+  if (p && p.wrong) return p.wrong;
+  if (s.mode !== 'relay') return !full(s) ? 'level' : s.obs ? 'ready' : 'wiring';
+  if (!s.tried) return 'untried';
+  const alone = s.auto && !s.hold;                 // 按開始就會自動開播
+  return p ? (alone ? 'soon' : 'pushing') : alone ? 'ready' : 'manual';
+}
+
+/** 這一場先改用手機播，現在可以改回電腦的 OBS 了嗎。 */
+const back = s => s.solo === 'via' && (full(s) || Boolean(s.prog && s.prog.ok));
+
+/** 按鈕：[動作, 是不是主要的, 不能按]。 */
+function buttons(k, s, T) {
+  const relay = s.mode === 'relay', via = s.mode === 'via', good = Boolean(s.phone && s.phone.ok) && (!via || full(s) || Boolean(s.prog && s.prog.ok));
+  if (s.air === 'trial') return [['tried', 1, !passable(checks(s, T))], ['untrial', 0]];
+  if (s.air === 'on') {
+    const stop = ['stop', 0, s.mode === 'obs' && !full(s)];
+    if (k === 'noprog') return [['solo', 1], ...(full(s) ? [['again', 0]] : []), stop];
+    if (['noobs', 'nopull', 'badprog'].includes(k)) return [['solo', 1], stop];
+    if (k === 'ending') return [['stopnow', 1]];
+    if (k === 'twitch') return [['stop', 1]];
+    const main = k === 'away' ? 'back' : !relay && s.agent && ['open', 'end'].includes(s.agent.scene) ? 'scene' : 'away';
+    return [[main, 1], ...(back(s) ? [['pc', 0]] : []), stop];
+  }
+  const refused = [[s.phone ? 'setobs' : 'setph', 1], s.mode === 'obs' ? ['start', 0, 1] : ['trial', 0]];         // 也可能是別人的手機，所以還是可以試播
+  const fixpc = [['setobs', 1], ['start', 0, 1]];
+  return {
+    ready: relay ? [['trial', 1]] : [['start', 1]], wiring: [['start', 1]], manual: [['start', 1, 1], ['trial', 0]], untried: good ? [['trial', 1], ['start', 0]] : [['trial', 1]],
+    pushing: [['start', 1, !good]], notarget: [['setkey', 1]], nophone: [['setph', 1], ['start', 0, 1]], nopass: refused, badcode: refused, nopc: [['setobs', 1], ['relay', 0]], obs0: fixpc, astray: fixpc, badprog: fixpc,
+  }[k] || [['start', 1, 1]];
+}
+
+/** 一站一站的路線。via 會經過中繼站兩次。 */
+function route(k, s, T) {
+  const V = T.val, S = T.stop3, p = s.phone, g = s.prog, a = s.agent, on = s.air === 'on', via = s.mode === 'via', silent = ['lost', 'silent'].includes(k), nothing = ['noprog', 'badprog', 'ending'].includes(k);
+  const shaky = x => Boolean(x && ((x.rtt || 0) > 200 || (x.loss || 0) > 10)), weak = k === 'low' || shaky(p), sent = { forwarding: 'ok', error: 'down' }[s.out];
+  const card = on && s.mode === 'relay' && (silent || ['ending', 'away', 'codec', 'mute'].includes(k));
+  const stops = [
+    [S.phone, silent ? V.none : p ? `${mbps(p.kbps)} Mbps` : k === 'ending' && !via ? V.stopped : V.wait, Boolean(p) && !silent],
+    [S.relay, card ? V.card : silent ? V.again : !p ? V.norm : weak ? V.weak : V.line, true]];
+  const legs = [silent ? 'down' : !p ? 'off' : weak ? 'weak' : 'ok'];
+  if (s.mode !== 'relay') {
+    legs.push(a || (via && s.obs) ? (s.obs || !p ? 'ok' : 'weak') : on ? 'weak' : 'off');
+    stops.push([S.obs, a ? T.scene[a.scene] : on ? V.unk : V.off, Boolean(a || (via && g))]);
+  }
+  if (via) {
+    legs.push(g && !nothing ? (shaky(g) ? 'weak' : 'ok') : on ? 'down' : 'off');
+    stops.push([S.relay, g && !nothing ? (shaky(g) ? V.weak : `${mbps(g.kbps)} Mbps`) : on ? V.card : V.wait, on || Boolean(g)]);
+  }
+  if (s.mode === 'obs') {
+    legs.push(on && a ? 'ok' : 'off');
+    stops.push([S.twitch, !on ? V.idle : a ? V.on : V.may, on && Boolean(a)]);
+  } else {
+    legs.push(on ? (s.out === 'error' ? 'down' : 'ok') : s.air === 'trial' ? sent || 'off' : 'off');
+    stops.push([S.twitch, s.out === 'error' ? V.bad : on ? V.on : s.air === 'trial' ? (sent ? V.test : V.wait) : V.idle, on || sent === 'ok']);
+  }
+  return { stops: stops.map(([name, val, lit]) => ({ name, val, on: lit })), legs };
+}
+
+/** 直播頁最上面那塊看板。stale＝這一頁多久沒收到消息了（秒），0 代表正常。 */
+export function look(s, T, stale = 0) {
+  if (!s) return { key: 'loading', tone: 'idle', title: T.both.loading[0], sub: T.both.loading[1], stops: [], legs: [], acts: [] };
+  const k = kind(s, T), left = { left: dur(s.left || 0, T) }, scene = s.mode === 'relay' ? T.sees.brb : T.sees[s.agent ? s.agent.scene : ''];
+  let [title, sub] = said(T, s.mode, k) || T.both.loading;
+  sub = fill(sub, { dur: dur(s.at - (s.since || s.at), T), mbps: mbps(s.phone ? s.phone.kbps : 0), gone: dur(s.gone || 0, T), scene, ...left });
+  if (k === 'ok' && s.solo) sub += s.solo === 'obs' ? T.soloNote : back(s) ? T.soloBack : T.soloWait;
+  if (k === 'noprog' && s.left != null) sub += fill(T.leftNote, left);
+  const { stops, legs } = route(k, s, T);
+  let acts = buttons(k, s, T).map(([act, main, off]) => ({ act, main: Boolean(main), off: Boolean(off) })), tone = TONE[k] || 'idle';
+  if (stale) {
+    [title, sub] = T.both.stale;
+    sub = fill(sub, { gone: dur(stale, T) });
+    acts = acts.map(a => ({ ...a, off: true }));
+    tone = 'idle';
+  }
+  return { key: stale ? 'stale' : k, tone, title, sub, stops, legs: stale ? legs.map(x => (x === 'off' ? x : 'weak')) : legs, acts };
+}
+
+/** 時間軸的一行。e 來自後端的 timeline()：{at, to, kind, n, secs, info}。 */
+export function happened(e, T, t) {
+  const words = T.ev[e.kind];
+  let what = typeof words === 'string' ? words : words ? words[e.info.by] || Object.values(words)[0] : e.kind;
+  if (e.kind === 'order') what = fill(what, { word: e.info.word, why: T.err[e.info.why] || T.err.server });
+  if (e.n > 1) what = fill(T.times, { what, n: e.n });
+  if (e.secs > 0) what = fill(T.total, { what, dur: dur(e.secs, T) });
+  const ago = t - e.to;
+  return { what, ago: ago < 10 ? T.now : ago < 120 ? fill(T.ago, { t: dur(ago, T) }) : '' };
+}

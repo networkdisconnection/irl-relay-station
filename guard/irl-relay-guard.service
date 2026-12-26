@@ -1,0 +1,21 @@
+# 開機時載入隔離規則。跟正式環境的 host-firewall.service 同一個時間點，比 Docker 早很多。
+#
+# 這裡故意沒有 ExecStop：停掉這個服務時規則要留著，不然容器還在跑、隔離卻不見了。
+# 載入失敗時不擋 Docker（那會連累正式環境），改由容器自己檢查：scripts/guard.sh。
+[Unit]
+Description=IRL relay isolation (nftables table inet irl_relay)
+Documentation=file:/opt/irl-relay/guard/guard.nft
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target docker.service shutdown.target
+Conflicts=shutdown.target
+RequiresMountsFor=/opt/irl-relay
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StandardInput=null
+ExecStart=/usr/sbin/nft -D WAN=eth0 -f /opt/irl-relay/guard/guard.nft
+
+[Install]
+WantedBy=sysinit.target

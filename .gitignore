@@ -1,0 +1,11 @@
+.env
+.env.new
+data/
+secrets/
+backups/
+tests/rig/media/
+tests/rig/bin/
+__pycache__/
+*.pyc
+compose.override.yml
+ci-out/

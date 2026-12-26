@@ -1,0 +1,12 @@
+# 正式環境的 Caddy 的替身：佔住 443
+{
+	admin off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+hub.test {
+	tls internal
+	respond ok
+}

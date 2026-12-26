@@ -1,0 +1,128 @@
+# IRL 中繼站。所有狀態都在 data/ 和 secrets/，正式環境的檔案一個都不碰。
+# 平常加起來最多 2.5 核、1.4 GB，換圖片的那幾秒多 0.5 核、256 MB，開了直連的話再多 0.2 核、128 MB。CPU 或記憶體不夠時，先讓正式環境用。
+name: ${PROJECT:-irl-relay}
+
+x-safe: &safe
+  restart: unless-stopped
+  init: true
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 200
+  cpu_shares: 256              # 搶 CPU 時讓給正式環境（預設是 1024）
+  oom_score_adj: 500           # 記憶體不夠時，先關這裡的
+  logging: {driver: json-file, options: {max-size: 5m, max-file: "2"}}
+
+x-online: &online              # 要用網路的服務
+  networks: [edge]
+  dns: [1.1.1.1, 8.8.8.8]      # 不靠主機的 DNS：那可能是私網位址，會被隔離規則擋掉
+
+x-media: &media                # MediaMTX 和 ffmpeg 在同一個映像裡
+  image: bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0
+
+services:
+  mediamtx:                    # 收流、把聲音轉成固定格式、轉推
+    <<: [*safe, *online, *media]
+    entrypoint: [/scripts/run.sh, /mediamtx, /conf/mediamtx.yml]
+    ports:
+      - "0.0.0.0:${SRT_PORT:-8891}:8890/udp"        # 8890 是正式環境在用。只開 IPv4：隔離規則管的是 IPv4
+      - "${RTMPS_BIND:-127.0.0.1}:${RTMPS_PORT:-1936}:1936/tcp"
+    volumes:
+      - ./data/mtx:/conf:ro                 # 掛整個目錄，不要只掛檔案
+      - ./data/certs:/certs:ro              # RTMPS 用的憑證
+      - ./cards:/cards:ro                   # 離線卡
+      - ./scripts:/scripts:ro
+      - logs:/logs
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cpus: 1.2
+    mem_limit: 768m
+    healthcheck: {test: [CMD, /scripts/guard.sh, stop], interval: 60s, timeout: 15s, retries: 1, start_period: 20s, start_interval: 3s}
+
+  cards:                       # 把使用者的圖片做成「馬上回來」的影片。跟收流分開，才不會跟正在直播的人搶 CPU；不需要網路
+    <<: [*safe, *media]
+    entrypoint: [/scripts/cards.sh]
+    network_mode: none
+    volumes: ["./scripts:/scripts:ro", "work:/work"]
+    cpus: 0.5
+    cpu_shares: 2              # 最低：只用別人不用的
+    mem_limit: 256m
+
+  app:                         # 帳號、設定、浮層、狀態
+    <<: [*safe, *online]
+    image: &app ${APP_IMAGE:-irl-relay-app:dev}
+    environment: [LIVE_HOST, ADMIN_HOST, NODE_HOST, IN_SUFFIX, SRT_PORT, BOND_PORT, RTMPS_BIND, RTMPS_PORT, WEB_PORT, COMPOSE_PROFILES, ACCESS_TEAM, ACCESS_AUD, ADMIN_EMAIL, AGE_RECIPIENT, LINE_MBPS, TWITCH_CLIENT_ID, TURNSTILE_SITE_KEY, MAIL_HOST, MAIL_FROM, MAIL_REPLY]
+    volumes:
+      - ./data/db:/db
+      - ./data/mtx:/conf
+      - ./data/certs:/certs:ro
+      - ./secrets:/run/secrets:ro
+      - ./backups:/backups
+      - ./cards:/cards:ro
+      - ./data/tiles:/tiles:ro              # 地圖資料（.pmtiles），沒放就沒有地圖
+      - logs:/logs
+      - work:/work
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cpus: 0.4
+    mem_limit: 256m
+    # 不用 python -m relay health：每次都要重新載入整個程式，會跟正在跑的搶這 0.4 核。
+    # 這個檢查只給人看（./ctl status）：程式當掉的話，Docker 不用等它就會重開。每檢查一次都會讓正在做事的頓一下，所以五分鐘才一次
+    # start_period 要跟 ./ctl up 等的時間一樣長：過了之後，就變成五分鐘才檢查一次，起得慢的話會等不到
+    healthcheck: {test: [CMD, wget, -q, -T, "5", -O, /dev/null, "http://127.0.0.1:8000/healthz"], interval: 5m, timeout: 10s, retries: 3, start_period: 90s, start_interval: 3s}
+
+  out:                         # 送往 Twitch 的最後一段：下播時告訴 Twitch 結束了，觀眾才不會多看 90 秒的等待畫面。app 當掉或忙不過來時，直播不能斷，所以分開
+    <<: [*safe, *online]
+    image: *app
+    command: [python, -m, relay.out]
+    volumes: ["./data/mtx:/conf:ro"]        # 金鑰還在不在設定檔裡：不在就是真的下播
+    cpus: 0.2
+    mem_limit: 128m
+    healthcheck: {test: [CMD, nc, -z, 127.0.0.1, "1935"], interval: 5m, timeout: 5s, retries: 3, start_period: 90s, start_interval: 2s}
+
+  bond:                        # 聚合：手機同時用兩個網路送來的，在這裡合成一份、排好順序，再交給 mediamtx
+    <<: [*safe, *online]
+    image: *app
+    command: [python, -m, relay.bond]
+    ports: ["0.0.0.0:${BOND_PORT:-8892}:8892/udp"]
+    cpus: 0.5
+    mem_limit: 128m
+    healthcheck: {test: [CMD, wget, -q, -T, "5", -O, /dev/null, "http://127.0.0.1:8000/"], interval: 5m, timeout: 10s, retries: 3, start_period: 90s, start_interval: 2s}
+
+  tunnel:                      # 平常的網頁入口：走 Cloudflare，不用多開埠
+    <<: [*safe, *online]
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    command: tunnel --no-autoupdate run
+    environment: [TUNNEL_TOKEN]
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cpus: 0.2
+    mem_limit: 128m
+
+  caddy:                       # 不經過 Cloudflare 的網頁入口（8443）。平常不開，見 DEPLOY.md
+    <<: [*safe, *online]
+    profiles: [direct]
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    entrypoint: [/scripts/run.sh, caddy, run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
+    ports: ["0.0.0.0:${WEB_PORT:-8443}:8443/tcp"]
+    environment: [NODE_HOST]
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/certs:/certs:ro
+      - ./scripts:/scripts:ro
+    tmpfs: ["/tmp:size=16m,mode=1777", "/config:uid=10001,gid=10001,mode=700", "/data:uid=10001,gid=10001,mode=700"]
+    cpus: 0.2
+    mem_limit: 128m
+
+networks:
+  edge:
+    driver_opts:
+      com.docker.network.bridge.name: br-irlf         # 固定名稱，隔離規則靠它認
+      com.docker.network.driver.mtu: "1400"           # 不是每一家的網卡都有 1500（這台是 1472）。照預設的話，外面送來的大封包可能半路不見，連線就卡住
+    ipam: {config: [{subnet: "${SUBNET:-172.31.77.0/24}"}]}
+
+volumes:
+  # MediaMTX 的 log 裡有完整 IP，所以只放在記憶體，不寫進磁碟。app 會清掉超過 24 小時的。
+  logs:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=16m,uid=10001,gid=10001,mode=0700"}
+  work:                        # app 和 cards 交換圖片的地方，一張大約 4 MB，做完就刪
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=8m,uid=10001,gid=10001,mode=0700"}

@@ -1,0 +1,18 @@
+# 不經過 Cloudflare 的網頁入口（8443）。平常不開，見 DEPLOY.md。
+# 憑證在別的機器用 DNS 驗證簽好再推過來，所以不用開 80，也不在這台放 DNS token。
+{
+	admin off
+	auto_https off
+	servers {
+		protocols h1 h2
+	}
+	log default {
+		output stderr
+		level ERROR
+	}
+}
+https://{$NODE_HOST}:8443 {
+	tls /certs/node.crt /certs/node.key
+	encode zstd gzip
+	reverse_proxy app:8000
+}

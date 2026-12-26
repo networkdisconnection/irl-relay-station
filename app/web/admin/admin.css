@@ -1,0 +1,54 @@
+/* 管理頁 */
+.top{flex-wrap:wrap}
+main{display:grid;gap:12px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.sum>div{background:var(--page);border-radius:16px;padding:14px 18px 16px}
+.sum b{display:block;font-size:1.25rem;line-height:1.4}
+.sum .meter+.note{margin-top:6px;font-size:.875rem;line-height:1.5}
+section h2{margin-bottom:4px}
+section .note{margin-top:12px}
+section .note:empty{display:none}
+.wide td{vertical-align:middle}
+.wide td:first-child{font-weight:700;overflow-wrap:anywhere}
+.wide td:last-child{padding-right:0}
+.wide td .note{font-weight:400}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0}
+@media (min-width:760px){.wide .tools{justify-content:flex-end}.wide .tools .btn{min-height:36px;padding:4px 14px;border-width:1px;border-radius:10px;font-size:.9375rem;font-weight:600}}
+@media (min-width:1100px){.wide td.n{white-space:nowrap}}
+/* 等你審核、使用者的資料 */
+#waiting{box-shadow:inset 0 0 0 2px var(--info)}
+.asks>li{padding:14px 0;border-top:1px solid var(--rule)}
+.asks>li:first-child{border-top:0;padding-top:4px}
+.asks>li:last-child{padding-bottom:0}
+.asks h3{font-size:1.0625rem;overflow-wrap:anywhere}
+.asks h3 .note{margin-left:8px;font-weight:400}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:6px 0 12px;overflow-wrap:anywhere}
+.facts dt{color:var(--ink2)}
+.facts dd{white-space:pre-wrap}
+.facts a{display:inline-block;min-height:24px;color:inherit;font-weight:600}
+.menu{margin-top:14px}
+.item{display:block;width:100%;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--rule);background:none;text-align:left;cursor:pointer}
+.item strong{display:block;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.item .note{display:block;margin:0;font-size:.875rem;line-height:1.5}
+.item.risk strong{color:var(--bad)}
+/* 註冊 */
+.signup{display:grid;gap:18px 32px}
+.signup>div{min-width:0}
+.signup .f{margin-top:0}
+.signup .note{margin-top:6px}
+.signup .btn{margin-top:10px}
+.signup .url{margin-top:6px}
+#others{border-top:1px solid var(--rule);margin-top:20px}
+#others:not([open]){margin-bottom:-14px}
+@media (min-width:760px){.signup{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:759px){
+  .top h1{flex-basis:100%}
+  .wide,.wide tbody,.wide tr,.wide td{display:block}
+  .wide thead{display:none}
+  .wide tr{padding:14px 0;border-bottom:1px solid var(--rule)}
+  .wide tr:last-child{border:0;padding-bottom:0}
+  .wide td{border:0;padding:2px 0}
+  .wide td[data-l]::before{content:attr(data-l) "：";color:var(--ink2)}
+  .wide td:first-child{font-size:1.0625rem}
+  .wide td:last-child:has(.btn){padding-top:10px}
+}
