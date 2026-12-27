@@ -186,7 +186,7 @@ export function features(root, { feed, go }) {
 
   let to = me.mode === 'relay' ? phone() : 'obs', url = '';
   function putting() {
-    put.replaceChildren(radios('', Object.fromEntries(Object.entries(T.putWhere).map(([k, [name]]) => [k, name])), to, v => { to = v; putting(); }),
+    put.replaceChildren(radios('', Object.fromEntries(Object.entries(T.putWhere).map(([k, [name]]) => [k, name])), to, v => { to = v; putting(); }, 'tiles'),
       el('p', '', T.putWhere[to][1]),
       ...(url ? [copyable([[T.field.overlay, url]]), el('p', 'note', T.putOnce)] : [btn('small', T.putDo, async () => {
         url = (await call('/api/me/overlay', { label: T.putWhere[to][0] })).url;

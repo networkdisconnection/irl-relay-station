@@ -186,7 +186,8 @@ const AUDIT = `() => {
     if (r.right > doc.clientWidth + 1 && !e.closest('.chat,.prev,.leg,.route')) out.push(name(e) + ' 超出右邊 ' + Math.round(r.right - doc.clientWidth) + ' px');
     const need = e.matches('.btn:not(.small)') ? 56 : e.matches('.tools .btn') && innerWidth >= 760 ? 36 : e.matches('.btn,.quiet,.tabs button,input:not([type=radio]):not([type=checkbox]),select') ? 44 : e.matches('summary') ? 40 : e.matches('.pick label,.tick') ? 44 : 0;
     if (r.height < need - .5) out.push(name(e) + ' 只有 ' + Math.round(r.height) + ' px 高');
-    if (e.matches('.btn,.tabs button,.route b,.route .n,.sign h2') && e.scrollWidth > e.clientWidth + 1) out.push(name(e) + ' 的字放不下');
+    if (e.matches('.btn,.tabs button,.route b,.route .n,.sign h2,.pick b,.pick small') && e.scrollWidth > e.clientWidth + 1) out.push(name(e) + ' 的字放不下');
+    if (e.matches('.tiles,.seg') && (e.matches('.tiles') || e.children.length === 2)) { const w = [...e.children].map(x => x.getBoundingClientRect().width); if (Math.max(...w) - Math.min(...w) > 1) out.push(name(e) + ' 的格子不一樣寬'); }
     const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim());
     if (own && !e.closest(':disabled,.prev,.leg')) {
       const s = getComputedStyle(e), bg = back(e), fg = over(parse(s.color), bg), [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x), ratio = (a + .05) / (b + .05), big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && s.fontWeight >= 700);
@@ -195,6 +196,16 @@ const AUDIT = `() => {
   }
   return [...new Set(out)].slice(0, 12);
 }`;
+
+/** 懶人包最上面那一行：現在選了哪些。 */
+const chosen = t => t.run("() => document.querySelector('.sum b').textContent.replaceAll('\\u00a0', ' ')");
+/** 捲到最下面的選項時，那一行還看得到：真的有捲動、沒有被別的東西蓋住、在頁籤下面、也沒有壓到那一題。 */
+const kept = (t, last) => t.run(`last => {
+  const e = [...document.querySelectorAll('.pickers legend')].find(x => x.textContent === last).parentElement, sum = document.querySelector('.sum'), first = document.querySelector('.pickers fieldset');
+  e.scrollIntoView({ block: 'end' });
+  const r = sum.getBoundingClientRect(), tabs = document.querySelector('#tabs').getBoundingClientRect(), at = [r.top + 2, r.bottom - 2].map(y => document.elementFromPoint(r.left + r.width / 2, y));
+  return { moved: first.getBoundingClientRect().top < r.bottom, clear: at.every(n => n && sum.contains(n)), below: r.top >= tabs.bottom - 2, free: r.bottom <= e.getBoundingClientRect().top + 1 };
+}`, last), KEPT = { moved: true, clear: true, below: true, free: true };
 
 async function audit(t, name, widths = [250, 320, 390, 768, 1280]) {
   const bad = [];
@@ -1459,9 +1470,11 @@ await test('懶人包：Android 的三個 App', async () => {
   await t.click('Android', '.pick label');
   await t.see('安裝 IRLwhatever');
   assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '直播 App']);
-  await t.click('更多選項（聚合、延遲、60 FPS）');
-  assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '直播 App', '手機要用幾個網路？', '畫面延遲', '每秒幾格（FPS）？']);
+  await t.click('更多選項');
+  assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '直播 App', '網路模式', '延遲目標', '影格率（FPS）']);
   assert.ok((await store()).endsWith('?id=com.irlwhatever.app'));
+  assert.equal(await chosen(t), '只用手機 · Android · IRLwhatever · 30 FPS · H.264');
+  assert.deepEqual(await kept(t, '影格率（FPS）'), KEPT);
   await t.click('產生手機設定');
   const one = await link(t, 'irlwhatever://settings?');
   assert.ok(one.includes('destination=srt%3A%2F%2F'));
@@ -1472,11 +1485,11 @@ await test('懶人包：Android 的三個 App', async () => {
   await t.click('IRL Pro', '.pick label');
   await t.see('安裝 IRL Pro');
   assert.equal(await by(), 'SRT');
-  await t.click('兩個一起用', '.pick label');                          // Android 只有 IRLwhatever 能同時用兩個網路：不再問用哪一個，直接換成它的步驟，也說為什麼
+  await t.click('雙網聚合', '.pick label');                          // Android 只有 IRLwhatever 能同時用兩個網路：不再問用哪一個，直接換成它的步驟，也說為什麼
   await t.see('安裝 IRLwhatever');
   await t.see('Android 只有 IRLwhatever 能同時用兩個網路');
   await t.see('讓手機同時連上兩個網路');                                 // 同一把碼，只有連到哪裡不一樣，所以不用重新產生
-  assert.deepEqual([await by(), await asked()], ['SRTLA', ['要用電腦的 OBS 嗎？', '手機', '相機', '手機要用幾個網路？', '畫面延遲', '每秒幾格（FPS）？']]);
+  assert.deepEqual([await by(), await asked()], ['SRTLA', ['要用電腦的 OBS 嗎？', '手機', '相機', '網路模式', '延遲目標', '影格率（FPS）']]);
   assert.equal(await link(t, 'irlwhatever://settings?'), one.replace(/srt%3A%2F%2F.*?%3A8891/, two));
   await t.click('不用匯入，自己填寫設定');
   assert.ok((await given(t)).startsWith('srtla://'));
@@ -1484,11 +1497,11 @@ await test('懶人包：Android 的三個 App', async () => {
   assert.deepEqual(await audit(t, '兩個網路'), []);
   await t.size(390, 844);
 
-  await t.click('一個', '.pick label');                                // 改回一個，就回到原本選的 App
+  await t.click('單網路', '.pick label');                                // 改回一個，就回到原本選的 App
   await t.see('安裝 IRL Pro');
   await t.gone('讓手機同時連上兩個網路');
   await t.gone('Android 只有 IRLwhatever 能同時用兩個網路，');
-  assert.deepEqual([await by(), (await asked()).slice(-4)], ['SRT', ['直播 App', '手機要用幾個網路？', '畫面延遲', '每秒幾格（FPS）？']]);
+  assert.deepEqual([await by(), (await asked()).slice(-4)], ['SRT', ['直播 App', '網路模式', '延遲目標', '影格率（FPS）']]);
   assert.ok((await store()).endsWith('?id=app.irlpro.android'));
   const pro = await link(t, 'larix://set/v1/?');
   assert.ok(pro.includes('=srt%3A%2F%2F') && pro.includes('enc[vid][format]=avc') && pro.includes('enc[vid][adaptiveBitrate]=4'), pro.split('&').filter(x => x.startsWith('enc')).join('&'));
@@ -1511,17 +1524,18 @@ await test('懶人包：Android 的三個 App', async () => {
   await t.shot('help-android-larix');
   await t.click('DJI Pocket', '.pick label');                          // 要接相機就只剩一個能用，不再問用哪一個
   await t.see('安裝 IRLwhatever');
-  assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '手機要用幾個網路？', '畫面延遲', '每秒幾格（FPS）？']);
-  await t.click('兩個一起用', '.pick label');
+  assert.deepEqual(await asked(), ['要用電腦的 OBS 嗎？', '手機', '相機', '網路模式', '延遲目標', '影格率（FPS）']);
+  await t.click('雙網聚合', '.pick label');
   assert.ok((await link(t, 'irlwhatever://settings?')).includes(two));
   await t.see('如果相機連的是手機的熱點');
   await t.shot('help-dji-two');
-  await t.click('一個', '.pick label');
+  assert.equal(await chosen(t), '只用手機 · Android · IRLwhatever · DJI · 雙網聚合 · 30 FPS · H.264');
+  await t.click('單網路', '.pick label');
   await t.gone('讓手機同時連上兩個網路');
   assert.ok((await link(t, 'irlwhatever://settings?')).includes('destination=srt%3A%2F%2F'));
 
   await t.click('iPhone', '.pick label');
-  await t.click('兩個一起用', '.pick label');
+  await t.click('雙網聚合', '.pick label');
   await t.see('Moblin 會自動把畫面分給兩個網路傳送');
   assert.ok((await link(t, 'moblin://?')).includes('srtla%3A%2F%2F'));
   await t.click('Android', '.pick label');
@@ -1540,7 +1554,7 @@ await test('懶人包：60 FPS 和 H.265', async () => {
   await t.click('產生手機設定');
   assert.deepEqual(await video(), ['H.264/AVC', 30, 5_000_000]);
   await t.see('大約會使用 2.3 GB');
-  await t.click('更多選項（聚合、延遲、60 FPS）');
+  await t.click('更多選項');
   await t.click('60', '.pick label');                                  // 不用重新產生，同一份設定換成新的畫質
   await t.see('每秒 60 格的動作比較順');
   await t.see('大約會使用 2.8 GB');
@@ -1550,7 +1564,8 @@ await test('懶人包：60 FPS 和 H.265', async () => {
   await t.click('H.265（HEVC）', '.pick label');
   await t.see('Twitch 只收 H.264，所以會由電腦的 OBS 重新編碼');
   for (const words of ['「位元率」填 6000', 'FPS 選擇 60', '每小時大約會使用 4.7 GB', '大約會使用 1.9 GB']) await t.see(words);
-  assert.deepEqual(await video(), ['H.265/HEVC', 60, 4_200_000]);
+  assert.deepEqual([await video(), await chosen(t)], [['H.265/HEVC', 60, 4_200_000], 'OBS（經中繼站） · iPhone · 60 FPS · H.265']);
+  assert.deepEqual(await kept(t, '影像格式'), KEPT);
   const found = await audit(t, '60 FPS 和 H.265');
   await t.size(1280, 900);
   await t.shot('help-quality-1280');
@@ -1563,7 +1578,7 @@ await test('懶人包：60 FPS 和 H.265', async () => {
   assert.ok(await t.run("() => document.querySelector('.pickers details').open"));
   await t.click('不用，只用手機', '.pick label');
   await t.click('產生手機設定');
-  assert.deepEqual(await video(), ['H.264/AVC', 60, 6_000_000]);
+  assert.deepEqual([await video(), await chosen(t)], [['H.264/AVC', 60, 6_000_000], '只用手機 · iPhone · 60 FPS · H.264']);
   await t.click('常見問題', '.lead button');
   await t.until('捲到常見問題', "() => { const y = document.querySelector('.faq').getBoundingClientRect().top; return y > 40 && y < innerHeight / 2; }");      // 沒有被最上面的頁籤蓋住
   assert.deepEqual(found, []);
@@ -1573,20 +1588,20 @@ await test('懶人包：60 FPS 和 H.265', async () => {
 await test('懶人包：讓使用者自己選延遲', async () => {
   const f = await stage('user', { name: 'hugo', nick: '小雨', region: 'cn' }), t = await Tab.open({ cookie: f.cookie, width: 1280, height: 900 });
   const phone = async () => { const s = JSON.parse(decodeURIComponent((await link(t, 'moblin://?')).slice('moblin://?'.length))).streams[0]; return [s.srt.latency, new URL(s.url).protocol]; };
-  const seconds = () => t.run("() => [...[...document.querySelectorAll('fieldset')].find(e => e.textContent.startsWith('畫面延遲')).querySelectorAll('label')].filter(l => l.checkVisibility()).map(l => l.textContent + (l.querySelector('input').checked ? '＊' : ''))");
+  const seconds = () => t.run("() => [...[...document.querySelectorAll('fieldset')].find(e => e.textContent.startsWith('延遲目標')).querySelectorAll('label')].filter(l => l.checkVisibility()).map(l => l.textContent + (l.querySelector('input').checked ? '＊' : ''))");
   const pc = () => t.run("() => [...document.querySelectorAll('.copyable code')].map(c => (c.textContent.match(/^srt:.*latency=(\\d+)$/) || [])[1]).filter(Boolean)");
   await t.goto(`${LIVE}/#help`);
   await t.click('產生手機設定');
   assert.deepEqual(await phone(), [3000, 'srt:']);
-  await t.click('更多選項（聚合、延遲、60 FPS）');
+  await t.click('更多選項');
   assert.deepEqual(await seconds(), ['1 秒', '2 秒', '3 秒（建議）＊']);
   await t.click('1 秒', '.pick label');                                 // 不用重新產生，同一份設定換成新的延遲
   await t.see('延遲越低，觀眾越快看到你的反應');
   assert.deepEqual(await phone(), [1000, 'srt:']);
-  await t.click('兩個一起用（聚合）', '.pick label');                    // 兩個網路要排好順序，不能只有 1 秒
+  await t.click('雙網聚合', '.pick label');                              // 兩個網路要排好順序，不能只有 1 秒
   await t.see('所以延遲最低只能選 2 秒');
-  assert.deepEqual([await seconds(), await phone()], [['2 秒＊', '3 秒（建議）'], [2000, 'srtla:']]);
-  await t.click('一個', '.pick label');
+  assert.deepEqual([await seconds(), await phone(), await chosen(t)], [['2 秒＊', '3 秒（建議）'], [2000, 'srtla:'], '只用手機 · iPhone · 雙網聚合 · 延遲 2 秒 · 30 FPS · H.264']);
+  await t.click('單網路', '.pick label');
   await t.click('要，但電腦打不開 Twitch', '.pick label');
   await t.see('手機和電腦的設定都要重新產生並匯入');
   await t.click('產生電腦設定');
@@ -1650,8 +1665,8 @@ await test('切換語言：整個網站都換過去，不混在一起', async ()
   await stage('history', { who: f.who });
   await t.goto(`${LIVE}/#help`);
   await t.click('產生手機設定');                                         // 裝置的名稱是當時的語言
+  await link(t, 'moblin://?');                                          // 先等它做完：結果回來會重畫，下一顆會往下移，太快按就按空了
   await t.click('產生電腦設定');
-  await link(t, 'moblin://?');
   await t.until('電腦的設定', "() => document.querySelectorAll('.copyable code').length > 2");
   await t.tab('功能');
   await t.see('28°C');

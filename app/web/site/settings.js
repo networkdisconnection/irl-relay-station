@@ -70,7 +70,7 @@ export function settings(root, ctx) {
   root.className = 'set';
   root.append(
     el('div', 'half', el('section', '', part(T.sLive, busy ? T.onair : '', el('div', '', use,
-      radios(T.mode, T.modeOpt, me.mode, async mode => { try { await save({ mode }); } finally { await reload(); } }, busy),
+      radios(T.mode, T.modeOpt, me.mode, async mode => { try { await save({ mode }); } finally { await reload(); } }, 'cards', busy),
       me.mode === 'obs' ? null : toggle(me.mode === 'via' ? T.autoVia : T.auto, T.autoNote, me.auto, auto => save({ auto })),
       choose(T.offair, T.offairOpt, me.offair, v => save({ offair: Number(v) })),
       me.mode === 'obs' ? null : card(busy, save))))),

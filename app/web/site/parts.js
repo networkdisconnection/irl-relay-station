@@ -24,14 +24,17 @@ export function choose(label, options, value, change, off = false) {
   return el('label', 'f', label, s);
 }
 
-/** 一排單選。 */
-export function radios(label, options, value, change, off = false) {
+/**
+ * 一題單選。選項是 {值: 文字} 或 {值: [文字, 說明]}。look 是長相：
+ * seg 一條分成幾格，給兩三個很短的；cards 一行一張卡片，給要說明的；tiles 兩欄，給長短不一的。
+ */
+export function radios(label, options, value, change, look = 'seg', off = false) {
   const name = `r${Math.random()}`;
-  return el('fieldset', '', el('legend', '', label), el('div', 'pick', ...Object.entries(options).map(([v, text]) => {
-    const i = el('input');
+  return el('fieldset', '', el('legend', '', label), el('div', `pick ${look}`, ...Object.entries(options).map(([v, words]) => {
+    const [text, note] = [words].flat(), i = el('input');
     Object.assign(i, { type: 'radio', name, value: v, checked: v === value, disabled: off });
     i.onchange = () => busy(i, async () => change(v));
-    return el('label', '', i, el('span', '', text));
+    return el('label', '', i, el('span', '', el('b', '', text), note && el('small', '', note)));
   })));
 }
 

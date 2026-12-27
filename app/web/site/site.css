@@ -160,11 +160,17 @@ figure .route{margin:12px -6px 0}
 .set>.enter .btn{margin:18px 0 0}
 
 /* 懶人包 */
-.pickers{display:grid;gap:16px}
+.pickers{display:grid;gap:18px;padding-top:0}
 .pickers details{margin-top:0}
 .pickers details:not([open]){margin-bottom:-14px}
-.pickers details fieldset{margin:0 0 14px}
-.pickers details fieldset:last-child{margin:0}
+.pickers summary small{margin-left:6px;color:var(--ink2);font-size:.9375rem;font-weight:400}
+.deep{display:grid;gap:16px;padding:14px 14px 16px;border-radius:12px;background:var(--back)}      /* 進階的選項放在凹下去的一塊，跟上面的設備分開 */
+.deep .seg{background:var(--page)}
+/* 現在選了哪些，往下選的時候留在最上面 */
+.sum{position:sticky;top:0;z-index:2;display:flex;gap:12px;margin-bottom:-4px;padding:14px 0 12px;border-bottom:1px solid var(--rule);background:var(--page);color:var(--ink2);font-size:.875rem}
+.sum b{flex:1;color:var(--ink);font-weight:600}
+@media (min-height:500px){.sum{top:48px}}      /* 在頁籤下面 */
+.pickers :is(input,summary){scroll-margin-top:140px}      /* 用鍵盤往上移的時候，不要躲在那一行後面 */
 .path .route{margin:30px -6px 0}
 .path .leg{overflow:visible}
 /* 換了選項，跟著變的地方亮一下 */
@@ -306,7 +312,7 @@ figure .route{margin:12px -6px 0}
   .flist{padding-top:10px}.look{margin-top:-16px;padding-block:16px}.feats .side{margin-top:calc(56.25% + 16px)}
   /* 左邊選，右邊馬上看到要做的步驟 */
   .guide{display:grid;grid-template-columns:384px minmax(0,1fr);align-items:start;grid-template-areas:"lead lead" "pick path" "pick steps" "pick faq";grid-template-rows:auto auto auto 1fr}
-  .guide .lead{grid-area:lead}.pickers{grid-area:pick}.path{grid-area:path}.guide>.steps{grid-area:steps;padding-inline:24px}.faq{grid-area:faq}
+  .guide .lead{grid-area:lead}.pickers{grid-area:pick;padding-top:0}.path{grid-area:path}.guide>.steps{grid-area:steps;padding-inline:24px}.faq{grid-area:faq}
   .set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 }
-@media (min-width:960px) and (min-height:820px){.pickers{position:sticky;top:62px;max-height:calc(100vh - 78px);overflow-y:auto;scrollbar-width:thin}}      /* 「更多選項」打開之後可能比視窗高，要自己能捲 */
+@media (min-width:960px) and (min-height:820px){.pickers{position:sticky;top:62px;max-height:calc(100vh - 78px);overflow-y:auto;scrollbar-width:thin}.sum{top:0}}      /* 「更多選項」打開之後可能比視窗高，要自己能捲 */

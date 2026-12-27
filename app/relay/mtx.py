@@ -36,7 +36,7 @@ class Conn:
     packets: tuple | None = None   # 到現在為止的封包：(缺過幾個, 重送之後補上幾個, 收到幾個)。RTMPS 沒有
     resent: float | None = None    # 往 OBS 重傳的比例，百分比
     nets: list | None = None       # 聚合的手機：每個網路現在的 kbps。None＝沒有用聚合
-    wait: float | None = None      # 畫面延遲（SRT 的 latency），毫秒。用的是兩邊之中比較大的，中繼站這邊只有 120，所以就是手機或 OBS 的設定
+    wait: float | None = None      # 延遲目標（SRT 的 latency），毫秒。用的是兩邊之中比較大的，中繼站這邊只有 120，所以就是手機或 OBS 的設定
     moves: int = 0                 # 連到一半換過幾次連接埠，都由 roam 接住了
 
 

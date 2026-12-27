@@ -15,7 +15,7 @@ export function quality(fps, format) {
   return { fps, format, codec: { avc: 'H.264', hevc: 'H.265' }[format], kbps, obs, gb: hour(kbps + AUDIO), both: hour(kbps + obs + 2 * AUDIO) };
 }
 
-/** 畫面延遲選幾秒，每一段連線要等多久（毫秒）：手機到中繼站；電腦打不開 Twitch 時，OBS 收畫面和送回來。等得越短，缺的封包越來不及重送。 */
+/** 延遲目標選幾秒，每一段連線要等多久（毫秒）：手機到中繼站；電腦打不開 Twitch 時，OBS 收畫面和送回來。等得越短，缺的封包越來不及重送。 */
 export const WAITS = { 1: [1000, 1000], 2: [2000, 1500], 3: [3000, 2000] };
 /** 給 OBS 的網址，換成要等這麼久。OBS 用的 ffmpeg 單位是微秒。 */
 export const paced = (url, ms) => url.replace(/\blatency=\d+/, `latency=${ms * 1000}`);

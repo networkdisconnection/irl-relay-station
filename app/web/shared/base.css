@@ -1,7 +1,7 @@
 /* 使用者的網站和管理頁共用：顏色、字、卡片、按鈕、對話框、表格。沒有任何外部資源。 */
 :root{
   color-scheme:light dark;
-  --back:#eef1f2; --page:#fff; --ink:#101314; --ink2:#4b5559; --rule:#d3d9db; --fill:#eef1f2;
+  --back:#eef1f2; --page:#fff; --ink:#101314; --ink2:#4b5559; --rule:#d3d9db; --edge:#8b969b; --fill:#eef1f2;
   --go:#00693e; --care:#ffcd00; --stop:#c4122f; --rest:#0a4da2; --bad:#b3122a; --warn:#8f5f00; --info:#0a4da2; --lit:#00693e;
   --band-care:#ffe98a; --band-stop:#f3b6bf;
   --num:"DIN Alternate",Bahnschrift,"Roboto Condensed",Roboto,system-ui,sans-serif;
@@ -9,7 +9,7 @@
 }
 html[lang="zh-Hans"]{--han:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC"}
 @media (prefers-color-scheme:dark){:root{
-  --back:#0f1213; --page:#1a1e20; --ink:#f2f4f4; --ink2:#a8b2b6; --rule:#363e42; --fill:#2a3033;
+  --back:#0f1213; --page:#1a1e20; --ink:#f2f4f4; --ink2:#a8b2b6; --rule:#363e42; --edge:#6b767b; --fill:#2a3033;
   --go:#00774a; --bad:#ff919d; --warn:#ffcd00; --info:#7fb0f5; --lit:#3ecf8e; --band-care:#6b5700; --band-stop:#6d1f2b}}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -67,21 +67,37 @@ td.r,th.r{text-align:right;padding-right:0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;font-weight:700}
 legend:empty{display:none}
-/* 選項：整塊都能按。裡面還是真的單選鈕，鍵盤和報讀軟體照樣能用 */
-.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.pick label{position:relative;display:flex;min-height:44px}
-.pick input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.pick span{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 12px;border:1px solid var(--ink2);border-radius:22px;line-height:1.35;text-wrap:balance}
-.pick span::before{content:"";flex:none;width:18px;height:18px;border:2px solid var(--ink2);border-radius:50%}
-.pick input:checked+span{background:var(--fill);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}      /* 白底黑字留給「下一步」的按鈕，選了什麼用粗框和打勾 */
-.pick input:checked+span::before{border-color:var(--ink);background:var(--ink)}
-.pick input:checked+span::after{content:"";position:absolute;left:19px;top:50%;width:5px;height:9px;margin-top:-6.5px;border:solid var(--page);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* 一題單選：整塊都能按。裡面還是真的單選鈕，鍵盤和報讀軟體照樣能用。
+   選到的是底色、細框和粗字。白底黑字（深色時）不用，那是「下一步」的按鈕 */
+.pick{margin-top:8px}
+.pick label{position:relative;display:grid;min-width:0;min-height:44px}
+.pick input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick span{display:grid;align-content:center;border:1px solid var(--edge);border-radius:12px;line-height:1.35;text-wrap:balance}
+.pick b{font-weight:600}
+.pick small{color:var(--ink2);font-size:.875rem;line-height:1.45}
+.pick input:checked+span{border-color:var(--ink);background:var(--fill)}
+.pick input:checked+span b{font-weight:700}
 .pick input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
 .pick input:disabled{cursor:not-allowed}
-.pick input:disabled+span{border-color:var(--rule);background:var(--fill);color:var(--ink2)}
-.pick input:disabled+span::before{border-color:var(--rule)}
-.pick input:disabled:checked+span{border-color:var(--ink2);box-shadow:none}
-.pick input:disabled:checked+span::before{border-color:var(--ink2);background:var(--ink2)}
+.pick input:disabled+span{border-color:var(--rule);color:var(--ink2)}
+.pick input:disabled:checked+span{border-color:var(--ink2)}
+/* seg：兩三個很短的選項，共用一個外框。兩個的話一人一半，三個照字的長短分；選到的那一格，框剛好疊在外框上 */
+.seg{display:flex;border:1px solid var(--edge);border-radius:12px}
+.seg label{flex:1 1 0}
+.seg label:nth-last-child(n+3),.seg label:nth-last-child(n+3)~label{flex-basis:auto}
+.seg label:not(:has(:checked))+label:not(:has(:checked))::before{content:"";position:absolute;inset:12px auto;border-left:1px solid var(--rule)}
+.seg span,.tiles span{padding:4px 8px;font-size:.9375rem;text-align:center}
+.seg span{margin:-1px;border-color:transparent}
+.seg input:not(:checked)+span b,.tiles input:not(:checked)+span b{color:var(--ink2)}
+.tiles,.cards{display:grid;gap:8px}
+/* tiles：長短不一的，排成兩欄，夠寬就三欄 */
+.tiles{grid-template-columns:repeat(auto-fit,minmax(max(33% - 5px,min(150px,50% - 4px)),1fr))}
+/* cards：要說明的選項，一行一張。左邊一個圓點，右邊是名稱和一句話 */
+.cards span{grid-template-columns:18px minmax(0,1fr);column-gap:12px;padding:9px 14px}
+.cards span::before{content:"";grid-row:1/3;align-self:center;width:18px;height:18px;border:2px solid var(--ink2);border-radius:50%}
+.cards small{grid-column:2}
+.cards input:checked+span::before{border-color:var(--ink);background:radial-gradient(circle,var(--ink) 4.5px,transparent 5px)}
+@media (forced-colors:active){.pick input:checked+span{forced-color-adjust:none;background:Highlight;color:HighlightText}.pick input:checked+span *{color:inherit}}
 input[type=checkbox]:not(.sw){flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}
 input[type=text],input[type=email],input[type=password],input[type=number],textarea,select{display:block;width:100%;min-height:46px;margin-top:4px;padding:10px 12px;border:1px solid var(--ink2);border-radius:8px;background:var(--page);font-weight:400}
 textarea{min-height:104px;font:inherit;font-weight:400;line-height:1.5;color:inherit;resize:vertical}

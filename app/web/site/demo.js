@@ -95,7 +95,7 @@ function scenery() {
 }
 
 export function demo(root, ctx) {
-  const { feed } = ctx, off = live(root, ctx), pick = radios('', T.demoPick, feed.kind, k => feed.turn(k)), text = el('b'), tv = el('div', 'tv', scenery(), text);
+  const { feed } = ctx, off = live(root, ctx), pick = radios('', T.demoPick, feed.kind, k => feed.turn(k), 'tiles'), text = el('b'), tv = el('div', 'tv', scenery(), text);
   tv.setAttribute('role', 'img');
   pick.setAttribute('aria-label', T.demo);
   root.classList.add('demo');

@@ -71,7 +71,7 @@ class Feeding(unittest.TestCase):
         self.assertEqual(a.did, ['on', 'weak', 'fine'])
 
     def test_late_depends_on_the_setting_of_the_phone(self):
-        """畫面延遲設得越低，缺的封包越來不及重送，所以來回時間短一點就算訊號弱。"""
+        """延遲目標設得越低，缺的封包越來不及重送，所以來回時間短一點就算訊號弱。"""
         for wait, fine, late in (None, 2400, 2500), (3000, 2400, 2500), (2000, 1600, 1700), (1000, 800, 850), (120, 800, 850), (8000, 2400, 2500):      # 太低或太高的，照 1 秒和 3 秒算
             with self.subTest(wait=wait):
                 a = Line()

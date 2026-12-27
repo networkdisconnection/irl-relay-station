@@ -11,7 +11,7 @@ import { call, load, me } from './session.js';
 import { target } from './settings.js';
 import { fill, lang, phone as handset, suit, T, worded } from './text.js';
 
-const MODES = { no: 'relay', out: 'obs', cn: 'via' };
+const MODES = { no: 'relay', out: 'obs', cn: 'via' }, LOOK = { pc: 'cards', cam: 'tiles', app: 'cards' };      // 沒寫的都是一條分成幾格
 const mine = () => Object.keys(MODES).find(k => MODES[k] === me.mode);
 
 /** 上次選的走法，只記在這個瀏覽器。 */
@@ -69,11 +69,11 @@ export function guide(root, ctx) {
     try { localStorage.setItem('pick', JSON.stringify(pick)); } catch { /* 不給存就算了 */ }
     if (k === 'ph') suit(v);
     draw();
-  })]));
-  // 大多數人用不到的收起來。上次選過的話就打開，才看得到選了什麼
-  const { net, lat, fps, fmt, ...usual } = asks, extra = el('summary'), more = el('details', '', extra, net, lat, fps, fmt);
+  }, LOOK[k])]));
+  // 上面是設備；下面是調校，大多數人用不到，所以收起來。上次選過的話就打開，才看得到選了什麼。最上面一行寫現在選了哪些，往下選的時候也看得到
+  const { net, lat, fps, fmt, ...usual } = asks, sum = el('b'), extra = el('small'), more = el('details', '', el('summary', '', el('span', '', T.extra, ' ', extra)), el('div', 'deep', net, lat, fps, fmt));
   more.open = pick.net !== 'one' || pick.lat !== '3' || pick.fps !== '30' || pick.fmt !== 'avc';
-  pickers.append(...Object.values(usual), more);
+  pickers.append(el('p', 'sum', T.sum, sum), ...Object.values(usual), more);
 
   /** 一個步驟。換了選項才多出來的、內容不一樣的，會亮一下。 */
   function step([title, body], ...more) {
@@ -184,13 +184,15 @@ export function guide(root, ctx) {
     }
     asks.app.hidden = ios || !any;
     fmt.hidden = !pcs;
-    extra.textContent = fill(T.extra, { list: Object.entries(T.extras).filter(([k]) => !asks[k].hidden).map(([, x]) => x).join('、') });
+    extra.textContent = Object.entries(T.extras).filter(([k]) => !asks[k].hidden).map(([, x]) => x).join('、');
     was = now;
     now = { stops: new Set(), legs: new Set(), steps: new Set() };
     steps.replaceChildren();
     faq.replaceChildren(el('h2', '', T.faq), ...T.qa.filter(([, , only]) => !only || !trial).map(([q, a]) => el('details', '', el('summary', '', q), el('p', 'note', a))), me.contact ? reach(T.report[1], me.contact) : '');
     const names = [...(cam === 'none' ? [] : [[cam === 'dji' ? 'DJI' : 'GoPro', 'RTMP']]), [T.pick.ph[1][pick.ph], two ? 'SRTLA' : 'SRT'], [T.stop3.relay, pcs ? 'SRT' : 'RTMPS'],
       ...(pcs ? [['OBS', via ? 'SRT' : 'RTMPS']] : []), ...(via ? [[T.stop3.relay, 'RTMPS']] : []), ['Twitch']];
+    // 網路和延遲改過才寫。不換行的空格：一項不會被拆成兩行，點也不會跑到行首
+    sum.textContent = [T.short[pick.pc], T.pick.ph[1][pick.ph], !ios && APPS[app][0], cam !== 'none' && names[0][0], two && T.pick.net[1].two, pick.lat !== '3' && fill(T.short.lat, { n: pick.lat }), `${q.fps} FPS`, q.codec].filter(Boolean).map(x => x.replaceAll(' ', '\u00a0')).join('\u00a0· ');
     const route = el('ol', names.length > 4 ? 'route long' : 'route', ...stops(names.map(([name]) => ({ name, val: '', s: 'way' })), names.map(([, by]) => by && 'way')));
     route.dataset.n = names.length;
     [...route.children].forEach((li, i) => {
