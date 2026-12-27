@@ -7,6 +7,7 @@
 .tabs button{flex:1 1 0;max-width:150px;min-height:46px;padding:3px 2px 0;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;color:var(--ink2);cursor:pointer}
 .tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
 @media (min-height:500px){.bar{position:sticky;top:-68px;z-index:6}}      /* 往下捲時留著頁籤，名字那一列收掉 */
+main[aria-busy]{opacity:.45;transition:opacity .2s .3s}      /* 網路慢，下一頁還沒好：舊的先變淡，看得出來有在動 */
 main>div{display:flex;flex-direction:column;gap:12px}
 main>div>*{min-width:0}
 .lead{padding:4px 6px 0;max-width:42em}
@@ -23,7 +24,7 @@ main section,.steps>li{scroll-margin-top:60px}            /* 捲到某一段時�
 .sign[data-tone=care]{--bg:var(--care);--fg:#000}
 .sign[data-tone=stop]{--bg:var(--stop);--fg:#fff}
 .sign[data-tone=rest]{--bg:var(--rest);--fg:#fff}
-.sign h2{font-size:clamp(1.75rem,10.5vw,3.75rem);line-height:1.12;font-weight:800;letter-spacing:.02em;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}          /* 有英文的標題只在空格斷行，不要斷成「OBS 的畫／面」 */
+.sign h2{font-size:clamp(1.75rem,10.5vw,3.75rem);line-height:1.12;font-weight:800;letter-spacing:.02em;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .sign[data-tone=idle] h2{font-size:clamp(1.625rem,7vw,2.125rem);line-height:1.25;letter-spacing:0}
 .sign p{margin-top:10px;font-size:1.0625rem;line-height:1.6;max-width:32em;text-wrap:pretty;white-space:pre-line}
 /* 路線：每一站和每一段都有自己的狀態。顏色之外，形狀也不一樣：打勾是正常，驚嘆號是不穩，叉叉是斷了，虛線是還沒接上 */
@@ -73,7 +74,7 @@ main section,.steps>li{scroll-margin-top:60px}            /* 捲到某一段時�
 .log span{text-wrap:pretty}
 .log .note{grid-column:1/-1}
 .chat{margin:6px 0;max-height:15.5em;overflow-y:auto;overscroll-behavior:contain}
-.chat li{padding:4px 0;line-height:1.5;overflow-wrap:anywhere}
+.chat li{padding:4px 0;line-height:1.5;word-break:normal;overflow-wrap:anywhere}      /* 觀眾打的字常常沒有標點 */
 .chat b{margin-right:.7em;font-weight:700}
 .chat .up{background:var(--fill);border-radius:8px;padding:6px 10px;margin:4px 0}
 details{border-top:1px solid var(--rule);margin-top:14px}
@@ -99,7 +100,7 @@ dl.data .g{grid-column:1/-1;border-top:0;padding:14px 0 6px;font-weight:700}
 /* 首頁：說明這裡在做什麼、怎麼開始用，旁邊是登入 */
 .intro{padding:24px 22px}
 .intro h2{font-size:clamp(1.75rem,8.4vw,2.625rem);line-height:1.2;font-weight:800;text-wrap:balance}
-.intro>p{margin-top:10px;text-wrap:pretty}
+.intro>p{margin-top:10px;text-wrap:balance}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;min-height:56px;margin-top:20px}
 .go .btn{flex:1 1 240px;max-width:320px}
 .go .shut{flex:1 1 100%}
@@ -133,10 +134,10 @@ figure .route{margin:12px -6px 0}
 .enter .points li::before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;background:var(--ink)}
 .kept dt{font-weight:700;padding-top:8px}
 .kept dd{color:var(--ink2);font-size:.9375rem}
-.human{min-height:65px;margin-top:16px;line-height:0}
+.human{min-height:65px;margin-top:16px;line-height:0;color-scheme:light}      /* 裡面是 Cloudflare 的網頁，它沒有說自己有深色的，瀏覽器會先墊一塊白底。深色由 enter.js 的 theme 指定 */
 .enter h2+.note{margin-top:6px}
 .enter details{margin-top:14px}
-.tick{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:10px;font-weight:600;cursor:pointer}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:10px;font-weight:600;text-wrap:balance;cursor:pointer}
 
 /* 試用：最上面的申請進度、「直播」頁的示範、申請表 */
 .hint{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-bottom:12px;padding-block:14px;box-shadow:inset 0 0 0 2px var(--info)}
@@ -166,9 +167,10 @@ figure .route{margin:12px -6px 0}
 .pickers summary small{margin-left:6px;color:var(--ink2);font-size:.9375rem;font-weight:400}
 .deep{display:grid;gap:16px;padding:14px 14px 16px;border-radius:12px;background:var(--back)}      /* 進階的選項放在凹下去的一塊，跟上面的設備分開 */
 .deep .seg{background:var(--page)}
-/* 現在選了哪些，往下選的時候留在最上面 */
-.sum{position:sticky;top:0;z-index:2;display:flex;gap:12px;margin-bottom:-4px;padding:14px 0 12px;border-bottom:1px solid var(--rule);background:var(--page);color:var(--ink2);font-size:.875rem}
-.sum b{flex:1;color:var(--ink);font-weight:600}
+/* 現在選了哪些，往下選的時候留在最上面。中間的點放在每一項前面的空隙裡：折到下一行的那一項，它的點剛好在框外，就切掉 */
+.sum{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:0 1.05em;overflow:clip;margin-bottom:-4px;padding:14px 0 12px;border-bottom:1px solid var(--rule);background:var(--page);color:var(--ink2);font-size:.875rem}
+.sum b{position:relative;color:var(--ink);font-weight:600;white-space:nowrap}
+.sum b+b::before{content:"·";position:absolute;left:-.67em}
 @media (min-height:500px){.sum{top:48px}}      /* 在頁籤下面 */
 .pickers :is(input,summary){scroll-margin-top:140px}      /* 用鍵盤往上移的時候，不要躲在那一行後面 */
 .path .route{margin:30px -6px 0}
@@ -215,7 +217,7 @@ details .cmds{margin-top:0;padding-bottom:14px}
 .steps .btn,.set .btn{margin:12px 10px 0 0}
 .steps .btn+.note,.steps .url+.note{margin-top:10px}
 .steps .note+.note{margin-top:6px}
-.steps .f,.steps .tick{max-width:26rem;margin-top:10px}
+.steps .f,.steps .tick{margin-top:10px}.steps .f{max-width:26rem}
 .steps summary{font-weight:600}
 .steps li>details:last-child:not([open]){margin-bottom:-12px}
 @media (max-width:360px){.steps>li{padding-left:0}.steps>li::before{position:static;display:block;margin-bottom:8px}}
@@ -246,7 +248,7 @@ details .cmds{margin-top:0;padding-bottom:14px}
   .feats .side section{scroll-margin-top:calc(min(50vw,580px)*.5625 + 80px)}
   .pair:has(input[type=text]:focus) .look{position:sticky}
 }
-.prev{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#39434a;color:#fff;container-type:inline-size}
+.prev{word-break:normal;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#39434a;color:#fff;container-type:inline-size}
 .prev>span{position:absolute;inset:0;display:grid;place-items:center;padding:0 12px;text-align:center;color:#c3ccd1;font-size:.875rem}
 .prev div{position:absolute;display:flex;flex-direction:column;gap:1.4cqw}
 .prev .tl{left:2.4cqw;top:2.4cqw;align-items:flex-start}.prev .tr{right:2.4cqw;top:2.4cqw;align-items:flex-end}
@@ -269,13 +271,16 @@ details .cmds{margin-top:0;padding-bottom:14px}
 .opt{display:grid;gap:12px 14px;padding:0 0 10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));align-items:end}
 .opt label{margin:0;font-size:.9375rem}
 .opt .long,.opt .note{grid-column:1/-1}
+.opt .note{margin-top:-6px;padding:0}
 .need{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 0 2px}
+.need+.note{margin-top:8px}
+.code{margin:8px 0 2px;font-size:1.625rem;font-weight:700;line-height:1.3;letter-spacing:.1em}
 .feat+.note{padding-top:10px}
 .side{display:flex;flex-direction:column;gap:12px}
 .feats .side div>h2{margin-top:22px}
 .feats .side div+.note{margin-top:10px}
 .feats .side .gap{margin:20px 0 8px}
-.side .btn{margin:12px 10px 0 0}
+.side .btn{margin:12px 10px 0 0}.side .fix .btn{margin:0}
 .side .pick+p,.side fieldset+p{margin-top:12px}
 .side p{margin-top:4px}
 
@@ -321,9 +326,27 @@ details .cmds{margin-top:0;padding-bottom:14px}
   .s-test{grid-area:test}.s-chart{grid-area:chart}.live>.side{grid-area:side}.s-more{padding-block:8px}
   .plot svg{height:240px}
   .flist{padding-top:10px}.look{margin-top:-16px;padding-block:16px}.feats .side{margin-top:calc(56.25% + 16px)}
+  .live{row-gap:0}.live>:not(.side){margin-bottom:16px}      /* 沒有顯示的那幾塊，不要留下空隙 */
   /* 左邊選，右邊馬上看到要做的步驟 */
   .guide{display:grid;grid-template-columns:384px minmax(0,1fr);align-items:start;grid-template-areas:"lead lead" "pick path" "pick steps" "pick faq";grid-template-rows:auto auto auto 1fr}
   .guide .lead{grid-area:lead}.pickers{grid-area:pick;padding-top:0}.path{grid-area:path}.guide>.steps{grid-area:steps;padding-inline:24px}.faq{grid-area:faq}
   .set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 }
-@media (min-width:960px) and (min-height:820px){.pickers{position:sticky;top:62px;max-height:calc(100vh - 78px);overflow-y:auto;scrollbar-width:thin}.sum{top:0}}      /* 「更多選項」打開之後可能比視窗高，要自己能捲 */
+/* 不是用手指按的，不必那麼大：排緊一點，「更多選項」打開之後，整欄在一般的視窗裡也放得下 */
+@media (min-width:960px) and (not (pointer:coarse)){
+  .pickers{gap:14px;font-size:.9375rem}
+  .pickers .pick{margin-top:5px}
+  .pickers .pick label{min-height:38px}
+  .pickers legend{line-height:1.45}
+  .pickers .cards{gap:6px}.pickers .cards span{padding-block:6px}
+  .deep{gap:11px;padding-block:11px 13px}
+}
+/* 捲右邊的步驟時，左邊留在原地。選項很多、視窗又矮的時候會放不下，要自己能捲：捲軸細一點、縮在圓角裡面，而且先留好位置 */
+@media (min-width:960px) and (min-height:820px){
+  .pickers{position:sticky;top:62px;max-height:calc(100vh - 78px);overflow-y:auto;scrollbar-gutter:stable;padding-right:14px}
+  .pickers::-webkit-scrollbar{width:10px}
+  .pickers::-webkit-scrollbar-track{margin-block:16px}
+  .pickers::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:5px;background:var(--edge) padding-box}
+  .sum{top:0}
+}
+@supports not selector(::-webkit-scrollbar){.pickers{scrollbar-width:thin;scrollbar-color:var(--edge) transparent}}

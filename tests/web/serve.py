@@ -97,7 +97,7 @@ class Stage(World):
 
     def pages(self):
         web_ = self.conf.web
-        return Shaky(PAGES, web_ / 'site', web_ / 'shared'), Files({'/': 'index.html'}, web_ / 'admin', web_ / 'shared')
+        return Shaky(PAGES, web_ / 'site', web_ / 'shared', host=self.conf.live_host), Files({'/': 'index.html'}, web_ / 'admin', web_ / 'shared')
 
     def put(self, **values):
         for k, v in values.items():

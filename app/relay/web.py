@@ -39,7 +39,8 @@ log = logging.getLogger('web')
 COOKIE = '__Host-sid'
 TWITCH_KEY = re.compile(r'live_[A-Za-z0-9_]{10,100}')
 PAGES = {'/': 'index.html', '/join': 'index.html', '/forgot': 'index.html', '/i': 'index.html', '/r': 'index.html', '/m': 'index.html', '/o': 'o.html', '/agent': 'agent.html',
-         '/sw.js': 'sw.js'}                                        # 要放在最上層，才管得到 /o 和 /agent
+         '/sw.js': 'sw.js',                                        # 要放在最上層，才管得到 /o 和 /agent
+         '/share.png': 'share.png'}                                # 貼網址時的預覽圖。聊天軟體會記住網址，所以更新之後也不能變
 MOST = {'publish': 5, 'read': 3, 'agent': 3, 'overlay': 6, 'loc': 5}       # 一個人每種碼最多幾把
 TILE = re.compile(r'[a-z0-9-]{1,40}\.pmtiles')                 # 地圖資料的檔名，有放才有地圖
 PIECE = re.compile(r'bytes=(\d{1,12})-(\d{1,12})')               # 一小段，頭尾都要寫
@@ -98,8 +99,11 @@ class Files:
     # 更新之前就打開的頁面，會要已經換掉的程式。給它這一段，讓它自己重新載入。每個網址只試一次
     GONE = b"if (!sessionStorage.getItem(import.meta.url)) { sessionStorage.setItem(import.meta.url, 1); location.reload(); }\n"
 
-    def __init__(self, pages, *roots):
-        found = {f.relative_to(root).as_posix(): f.read_bytes() for root in roots for f in root.rglob('*') if f.is_file()}
+    # 只有寫程式的人才需要的註解不送出去，網站小了一成半。JS 只拿掉整行都是註解的。換行都留著，出錯時的行號才對得起來
+    NOTES = {'.js': re.compile(rb'^[ \t]*(?://[^\n]*|/\*\*(?:(?!\*/).)*\*/[ \t]*)$', re.M | re.S), '.css': re.compile(rb'/\*(?:(?!\*/).)*\*/', re.S)}
+
+    def __init__(self, pages, *roots, host=''):
+        found = {(name := f.relative_to(root).as_posix()): self._bare(name, f.read_bytes()) for root in roots for f in root.rglob('*') if f.is_file()}
         every = hashlib.sha256()
         for name in sorted(found):
             every.update(name.encode() + b'\0' + hashlib.sha256(found[name]).digest())
@@ -108,7 +112,14 @@ class Files:
         self._by_path = {base + name: self._entry(name, data, 'public, max-age=31536000, immutable') for name, data in found.items()}
         for path, name in pages.items():
             if name in found:
-                self._by_path[path] = self._entry(name, found[name].replace(b'"/s/', f'"{base}'.encode()), 'no-cache')
+                text = not name.endswith('.png')
+                self._by_path[path] = self._entry(name, found[name].replace(b'"/s/', f'"{base}'.encode()).replace(b'//live.example.com/', f'//{host}/'.encode()) if text else found[name], 'no-cache')
+
+    @classmethod
+    def _bare(cls, name, data):
+        """map/ 是別人寫的，裡面的授權聲明要留著。"""
+        notes = None if name.startswith('map/') else cls.NOTES.get('.' + name.rpartition('.')[2])
+        return notes.sub(lambda m: b'\n' * m[0].count(b'\n'), data) if notes else data
 
     @staticmethod
     def _entry(name, data, keep):

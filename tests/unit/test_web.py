@@ -409,14 +409,29 @@ class Secrets(World):
 
 
 class Pages(World):
+    def test_notes_stay_home(self):
+        """註解不送出去，但是程式、行號、別人的授權聲明都不變。"""
+        from relay.web import Files
+        root = self.root / 'notes'
+        (root / 'map').mkdir(parents=True)
+        js = "// 進入點\n/** 說明。 */ const a = 1;\n  /**\n   * 好幾行\n   */\nconst b = 'https://x/y';  // 行尾的留著\n/** 一行 */\nexport { a, b };\n"
+        for name, text in ('a.js', js), ('a.css', '/* 顏色 */\na{color:red}      /* 紅\n的 */\n'), ('map/lib.js', '// @license BSD\nlet c;\n'), ('i.html', '<!-- x -->'):
+            (root / name).write_text(text, encoding='utf-8')
+        got = Files({}, root)
+        sent = {path.split('/', 3)[3]: entry[0].decode() for path, entry in got._by_path.items()}
+        self.assertEqual(sent['a.js'], "\n/** 說明。 */ const a = 1;\n\n\n\nconst b = 'https://x/y';  // 行尾的留著\n\nexport { a, b };\n")
+        self.assertEqual((sent['a.css'], sent['map/lib.js'], sent['i.html']), ('\na{color:red}      \n\n', '// @license BSD\nlet c;\n', '<!-- x -->'))
+
     async def test_static_files(self):
         root = self.root / 'site'
         root.mkdir()
         (root / 'index.html').write_text('<!doctype html><script type="module" src="/s/app.js"></script>' + 'hello ' * 100)
         for name in 'app.js', 'sw.js':
             (root / name).write_text('1')
+        (root / 'index.html').write_text((root / 'index.html').read_text() + '<meta property="og:image" content="https://live.example.com/share.png">')
+        (root / 'share.png').write_bytes(b'PNG "/s/ //live.example.com/')
         from relay.web import PAGES, Files
-        first = Files(PAGES, root)
+        first = Files(PAGES, root, host='live.irl.test')
         self.files._by_path.update(first._by_path)
         b, base = Browser(self), f'/s/{first.build}/'
         for path in '/', '/i', '/r', '/m':
@@ -428,6 +443,9 @@ class Pages(World):
         for tag in b.headers['ETag'], 'W/' + b.headers['ETag']:               # Cloudflare 會改成後面那種
             self.assertEqual((await b.get('/', If_None_Match=tag))[0], 304)
         self.assertIn(f'src="{base}app.js"', (await b.get('/'))[1])
+        self.assertIn('content="https://live.irl.test/share.png"', (await b.get('/'))[1])       # 聊天軟體只認完整的網址
+        self.assertEqual(first._by_path['/share.png'][0], (root / 'share.png').read_bytes())     # 圖不能動到
+        self.assertEqual(((await b.get('/share.png'))[0], b.headers['Content-Type']), (200, 'image/png'))
         for path, keep in ('/', 'no-cache'), ('/sw.js', 'no-cache'), (base + 'app.js', 'immutable'):
             self.assertEqual((await b.get(path))[0], 200)
             self.assertIn(keep, b.headers['Cache-Control'])

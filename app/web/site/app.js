@@ -2,25 +2,69 @@
 import { $, api, btn, busy, complain, dialog, el, keep, Problem, renew, say, svg, toast } from './dom.js';
 import { Feed } from './feed.js';
 import { call, load, me, whenOut } from './session.js';
-import { chosen, fill, guess, lang, speak, T } from './text.js';
+import { chosen, fill, guess, lang, learn, speak, T } from './text.js';
 
+let scenes = null;                                    // OBS 的場景檔，拿過一次就留著
+/** 每一頁：程式在哪裡、叫什麼，和打開之前要先拿的資料。 */
 const VIEWS = {
-  live: async () => (await import('./live.js')).live, feat: async () => (await import('./features.js')).features,
-  help: async () => (await import('./guide.js')).guide, set: async () => (await import('./settings.js')).settings };
+  live: [() => import('./live.js'), 'live'],
+  feat: [() => import('./features.js'), 'features', () => Promise.all([call('/api/me/features'), me.guest || load()]).then(([d]) => d)],
+  help: [() => import('./guide.js'), 'guide', () => (me.guest ? null : (scenes ||= api(new URL('./obs-template.json', import.meta.url)).catch(e => { scenes = null; throw e; })))],
+  set: [() => import('./settings.js'), 'settings', () => call('/api/me/keys')] };
+const enter = () => import('./enter.js'), LOCKED = [enter, 'unlock'], DOORS = { '/join': 'signUp', '/forgot': 'forgot' };      // 沒登入時才有的頁面
 /** 還不能直播的人：「直播」換成示範，「設定」換成申請。 */
-const TRIAL = { live: async () => (await import('./demo.js')).demo, feat: VIEWS.feat, help: VIEWS.help, ask: async () => (await import('./apply.js')).apply };
+const TRIAL = { live: [() => import('./demo.js'), 'demo'], feat: VIEWS.feat, help: VIEWS.help, ask: [() => import('./apply.js'), 'apply'] };
 const NEWS = 30_000;                                 // 多久看一次申請有沒有消息
-const page = $('page'), enter = () => import('./enter.js'), DOORS = { '/join': 'signUp', '/forgot': 'forgot' };      // 沒登入時才有的頁面
-const ctx = { feed: null, go, reload, spot: '' };
-const hint = el('section', 'hint');
+const LONG = 800;                                    // 毫秒。換頁之前最多等資料這麼久，再慢就先換過去，那一頁自己會補上
+const page = $('page'), ctx = { feed: null, go, reload, spot: '' }, hint = el('section', 'hint');
 let close = null, turn = 0, at = '', news = 0;
+let book = null, told = null, redraw = null;         // 選好、還沒換上去的語言；還沒登入時中繼站說的；換語言時要重畫哪一種頁面
+
+/** 等一下，但是不會一直等。沒等到，或是出錯了，就是 null。 */
+async function soon(work, ms = LONG) {
+  let got = null;
+  await Promise.race([work.then(x => { got = x; }, () => {}), new Promise(ok => { setTimeout(ok, ms); })]);
+  return got;
+}
+
+/** 換上新的一頁。要等的都等完了才呼叫，從頭到尾不停下來，所以看不到空白，也不會看到一半新的、一半舊的。views：登入以後才有的頁籤。 */
+function put(draw, views) {
+  const root = el('div');
+  if (close) close();
+  close = null;
+  if (book) {
+    speak(book);
+    book = null;
+    toast('');                                       // 還沒消失的提示是上一種語言
+  }
+  heading(views);
+  page.replaceChildren(root);
+  page.removeAttribute('aria-busy');
+  try { close = draw(root) || null; } catch (e) { trouble(root, e); }
+}
+
+/** 頁籤底下的那條線，按了馬上就移過去。 */
+function mark(tab) {
+  for (const b of $('tabs').children) { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+}
 
 /** 左上角是這個網站，右邊是登入的人。暱稱是使用者自己取的，前面放一個人像，才不會被當成網站在說現在的狀況。 */
-function heading() {
+function heading(views) {
   $('name').replaceChildren(T.brand[0], el('span', 'wide', ` ${T.brand[1]}`));
   document.title = T.brand.join(' ');
-  $('who').hidden = !me;
-  if (!me) return;
+  $('lang').textContent = T.other;
+  $('lang').hidden = false;
+  $('who').hidden = $('out').hidden = $('tabs').hidden = !views;
+  if (!views) return;
+  $('out').textContent = T.out;
+  keep($('tabs'), [lang(), Object.keys(views)], () => Object.keys(views).map(k => {      // 沒有變就不重做，用鍵盤的人才不會每次都要從頭來
+    const b = el('button', '', T.tabs[k]);
+    b.type = 'button';
+    b.dataset.tab = k;
+    b.onclick = () => go(k);
+    b.onpointerenter = () => views[k][0]().catch(() => {});                              // 滑鼠移過來就先載入
+    return b;
+  }));
   const face = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
   svg('circle', { cx: 12, cy: 12, r: 11, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, face);
   svg('path', { d: 'M12 13.2a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM5.2 19.4a7.6 7.6 0 0 1 13.6 0A9.9 9.9 0 0 1 12 22a9.9 9.9 0 0 1-6.8-2.6z', fill: 'currentColor' }, face);
@@ -47,34 +91,33 @@ function go(tab, spot = '') {
 /** 設定改過之後，重新讀自己的資料，再把這一頁重畫。 */
 async function reload() {
   await load();
-  render();
+  return render(true);
 }
 
-async function render() {
+/** 畫網址上寫的那一頁。先準備好再換過去，舊的那一頁會留到那時候。stay：還是同一頁，停在原本捲到的地方。 */
+async function render(stay = false) {
   if (renew(ctx.feed.build)) return;                 // 中繼站更新過了：換頁的時候，順便換成新的
-  const views = me.guest ? TRIAL : VIEWS, mine = ++turn, hash = location.hash.slice(1), tab = Object.hasOwn(views, hash) ? hash : 'live', root = el('div');
-  at = tab;
-  if (close) close();
-  close = null;
-  heading();
-  $('out').hidden = $('tabs').hidden = false;
-  $('out').textContent = T.out;
-  $('tabs').replaceChildren(...Object.keys(views).map(k => {
-    const b = el('button', '', T.tabs[k]);
-    b.type = 'button';
-    b.onclick = () => go(k);
-    if (k === tab) b.setAttribute('aria-current', 'page');
-    return b;
-  }));
-  page.replaceChildren(root);
-  progress();
+  const views = me.guest ? TRIAL : VIEWS, mine = ++turn, hash = location.hash.slice(1), tab = Object.hasOwn(views, hash) ? hash : 'live', { feed } = ctx;
+  const [bring, name, ask] = me.scope === 'full' || tab === 'live' ? views[tab] : LOCKED, work = ask && ask();
+  let draw, off;
+  mark(tab);
+  page.setAttribute('aria-busy', 'true');
   try {
-    const view = me.scope === 'full' || tab === 'live' ? await views[tab]() : (await enter()).unlock;
-    if (mine !== turn) return;                       // 載入的時候又換頁了
-    close = view(root, ctx) || null;
-  } catch (e) {
-    if (mine === turn) trouble(root, e);
-  }
+    const [view, got] = await Promise.all([bring(), work && soon(work), feed.state || soon(new Promise(ok => { off = feed.listen(m => m && ok()); }))]);
+    draw = root => view[name](root, ctx, work, got);
+  } catch (e) { draw = root => trouble(root, e); }
+  if (off) off();
+  if (mine !== turn) return;                         // 等的時候又換頁了
+  // 換了一頁就回到開頭。頁籤已經在最上面的話，就停在那裡，不要從滑鼠底下跳開。清空之後才讀的話，瀏覽器已經把位置歸零了
+  const top = stay ? scrollY : Math.min(scrollY, $('tabs').offsetTop), jump = ctx.spot;
+  redraw = render;
+  at = tab;
+  put(root => {
+    mark(tab);
+    progress();
+    return draw(root);
+  }, views);
+  if (!jump) requestAnimationFrame(() => scrollTo(0, top));
 }
 
 function trouble(root, e) {
@@ -89,10 +132,10 @@ async function trial() {
   ctx.feed = new Demo(me.build);
   ctx.feed.start();
   remember('trial', me.login);
-  render();
   clearInterval(news);
   news = setInterval(look, NEWS);
   document.addEventListener('visibilitychange', look);      // 切回來看的時候，馬上就知道
+  return render();
 }
 
 async function look() {
@@ -125,55 +168,57 @@ function inside() {
   // 停在「直播」的人不一定會換頁，所以馬上換成新的。其他頁可能有填到一半的東西，或只顯示一次的設定，等換頁再換
   ctx.feed.listen(m => { if (m && m.build && at === 'live') renew(m.build); });
   ctx.feed.start();
-  render();
+  const drawn = render();
   // 上次來的時候還在等申請：第一次看到完整的網站，說明接下來要做什麼
   if (remember('trial') === me.login) dialog(T.welcome[0], el('p', '', T.welcome[1]), [[T.toGuide, true, 'main']]).then(() => go('help'));
+  return drawn;
 }
 
 /** 沒登入，或剛被登出。 */
 async function outside() {
-  turn++;
+  const mine = ++turn;
   clearInterval(news);
-  if (close) close();
-  if (ctx.feed) ctx.feed.stop();
-  close = ctx.feed = null;
-  language(outside);                                 // 換語言時，重畫的是登入頁，不是剛才那一頁
-  $('out').hidden = $('tabs').hidden = $('who').hidden = true;
-  const root = el('div');
-  page.replaceChildren(root);
-  const views = await enter();
-  if (root.isConnected) close = views[DOORS[location.pathname] || 'login'](root, start);
-}
-
-function language(redraw) {
-  const b = $('lang');
-  b.hidden = false;
-  b.textContent = T.other;
-  heading();
-  b.onclick = () => busy(b, async () => {
-    const next = lang() === 'cn' ? 'tw' : 'cn';
-    chosen(next);
-    await speak(next);
-    toast('');                                       // 還沒消失的提示是上一種語言
-    // 浮層也跟著換。先存好再重畫：城市的名稱是中繼站照這個設定給的。網路慢的話不等，之後會自己更新
-    if (me && me.scope === 'full' && !me.guest) await Promise.race([call('/api/me/settings', { lang: next }).catch(complain), new Promise(ok => { setTimeout(ok, 1500); })]);
-    language(redraw);
-    redraw();
-  });
-}
-
-async function start() {
-  try {
-    await load();
-  } catch (e) {
-    if (e instanceof Problem && e.status === 401) return outside();
-    throw e;
+  if (ctx.feed) {                                    // 剛被登出：剛才那一頁馬上收掉，不等登入頁
+    ctx.feed.stop();
+    ctx.feed = null;
+    put(() => {});
   }
+  let draw;
+  try {
+    const views = await enter();
+    told ||= await views.door();
+    draw = root => views[DOORS[location.pathname] || 'login'](root, start, told);
+  } catch (e) { draw = root => trouble(root, e); }
+  if (mine !== turn) return;
+  redraw = outside;
+  put(draw);
+}
+
+/** 右上角換語言。文字先載好，等整頁換過去的時候一起換（put），中間不會有一半是另一種。 */
+async function turnLanguage() {
+  const next = lang() === 'cn' ? 'tw' : 'cn';
+  book = await learn(next);
+  chosen(next);
+  // 浮層也跟著換。先存好再重畫：城市的名稱是中繼站照這個設定給的。網路慢的話不等，之後會自己更新
+  if (ctx.feed && me.scope === 'full' && !me.guest) await soon(call('/api/me/settings', { lang: next }).catch(complain), 1500);
+  await redraw(true);
+}
+
+/** 看是誰，再決定去哪一頁。asked：一打開就先問了的那一次。 */
+async function start(asked = load()) {
+  try {
+    await asked;
+  } catch (e) {
+    if (!(e instanceof Problem) || e.status !== 401) throw e;
+    told = e.more;
+    return outside();
+  }
+  told = null;                                       // 之後被登出的話，再問一次：開不開放註冊可能已經改了
   if (DOORS[location.pathname]) return location.replace('/');      // 已經登入了
-  await speak(chosen() || me.settings.lang || guess());
-  if (me.scope === 'full' && me.settings.lang === null) call('/api/me/settings', { lang: lang() }).catch(() => {});      // 管理員直接允許的人：浮層也用這種中文
-  language(render);
-  inside();
+  const mine = chosen() || me.settings.lang || guess();
+  if (mine !== lang()) book = await learn(mine);
+  if (me.scope === 'full' && me.settings.lang === null) call('/api/me/settings', { lang: mine }).catch(() => {});      // 管理員直接允許的人：浮層也用這種中文
+  return inside();
 }
 
 /** Moblin 裡的瀏覽器第一次打開：用一次性的碼登入，再換成沒有碼的網址，讓 Moblin 記住。 */
@@ -190,17 +235,14 @@ async function phone(code) {
 }
 
 async function main() {
-  await speak(guess());
-  const code = location.hash.slice(1), kind = { '/i': 'invite', '/r': 'reset' }[location.pathname];
+  const code = location.hash.slice(1), kind = { '/i': 'invite', '/r': 'reset' }[location.pathname], who = kind || location.pathname === '/m' ? null : load();
+  if (who) who.catch(() => {});                      // 跟文字一起要，少等一趟。出錯的話，下面的 start 會處理
+  speak(await learn(guess()));
   if (location.pathname === '/m') return phone(code);
+  $('lang').onclick = () => busy($('lang'), turnLanguage);
   if (kind) {
-    const show = async () => {
-      const root = el('div');
-      page.replaceChildren(root);
-      (await enter()).link(root, kind, code);
-    };
-    language(show);
-    return show();
+    redraw = async () => put(await (await enter()).link(kind, code));
+    return redraw();
   }
   $('out').onclick = async () => {
     try {
@@ -210,7 +252,7 @@ async function main() {
   };
   whenOut(outside);
   addEventListener('hashchange', () => { if (me && ctx.feed) render(); });
-  await start();
+  await start(who);
 }
 
 main().catch(e => {

@@ -41,13 +41,15 @@ section .note:empty{display:none}
 #others:not([open]){margin-bottom:-14px}
 #others>.note{margin-top:0}
 /* 註冊 */
-.signup{display:grid;gap:18px 32px}
-.signup>div{min-width:0}
+.signup{column-gap:32px}
+.signup>div{break-inside:avoid;padding-bottom:20px}      /* 兩欄各排各的，矮的那一塊下面才不會空一大片 */
 .signup .f{margin-top:0}
 .signup .note{margin-top:6px}
 .signup .btn{margin-top:10px}
 .signup .url{margin-top:6px}
-@media (min-width:760px){.signup{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:760px){.signup{columns:2}}
+#wrong{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 6px}
+#wrong:empty{display:none}
 @media (max-width:759px){
   .top h1{flex-basis:100%}
   .wide,.wide tbody,.wide td{display:block}

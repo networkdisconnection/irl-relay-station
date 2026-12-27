@@ -20,7 +20,8 @@ function tinyMap() {
   return el('b', 'map', g);
 }
 
-export function features(root, { feed, go }) {
+/** first：換頁之前就先要的資料（app.js）。多半已經拿到了，所以一打開就是完整的。 */
+export function features(root, { feed, go }, first) {
   const lang = T.lang === 'zh-Hans' ? 'cn' : 'tw', opened = new Set();
   const prev = el('div', 'prev'), list = el('ul', 'feat'), where = el('div'), home = el('div'), put = el('div'), twitch = el('div');
   const spot = el('section', '', el('h2', '', T.loc), where, el('p', 'note', T.locNote), home), trial = me.guest;      // 試用：只在這一頁裡變，什麼都不存
@@ -35,14 +36,14 @@ export function features(root, { feed, go }) {
     el('div', 'side', ...(trial ? [el('section', '', el('h2', '', T.later[0]), el('ul', 'do', ...T.later[1].map(x => el('li', '', x))))]
       : [spot, el('section', '', el('h2', '', T.put), el('p', 'note', T.putNote), put)])));
 
-  async function refresh() {
+  async function refresh(got) {
     if (trial) {
-      d ||= await call('/api/me/features');
+      d ||= await got;
       d.loc.linked = true;                           // 速度和地圖也用範例顯示
       return preview();
     }
     const asking = d && d.follow && d.follow.state === 'asking';
-    d = await call('/api/me/features');
+    d = await (got || call('/api/me/features'));
     if (asking && d.follow.state === 'on') {         // 剛連接好。頻道名稱沒填過的話，後端會順便填
       await load();
       toast(T.followDid);
@@ -86,9 +87,10 @@ export function features(root, { feed, go }) {
     const f = d.features[name], set = opt => change(name, { opt }), out = [];
     for (const [k, [label, values]] of Object.entries(T.mod[name][2])) {
       if (MOST[k]) {
-        const i = input('text', f.opt[k], MOST[k]);
-        i.onchange = () => set({ [k]: i.value.trim() }).catch(e => { i.value = f.opt[k]; complain(e); });
-        out.push(el('label', 'f', label, i));
+        const i = input('text', f.opt[k], MOST[k]), none = el('p', 'note', T.textNone), told = () => { none.hidden = k !== 'text' || Boolean(i.value.trim()); };      // 其他的沒填，會用預設的字
+        i.onchange = () => set({ [k]: i.value.trim() }).then(told, e => { i.value = f.opt[k]; complain(e); });
+        told();
+        out.push(el('label', 'f', label, i), none);
       } else if (k === 'city') {
         if (f.opt.by === 'pick') out.push(choose(label, d.cities.map(([id, tw, cn]) => [id, lang === 'cn' ? cn : tw]), f.opt.city, v => set({ city: v })));
       } else {
@@ -103,7 +105,7 @@ export function features(root, { feed, go }) {
       const spots = Object.entries(T.at5).filter(([at]) => name === 'cap' || at !== 'bc');
       out.push(choose(T.at, spots, f.at, at => change(name, { at })));
     }
-    out.forEach(e => e.classList.toggle('long', [...e.querySelectorAll('option')].some(o => o.text.length > 9)));      // 一欄放不下的，自己用一整列
+    out.forEach(e => e.classList.toggle('long', Boolean(e.querySelector('input')) || [...e.querySelectorAll('option')].some(o => o.text.length > 9)));      // 要打字的，和一欄放不下的，自己用一整列
     return el('div', 'opt', ...out);
   }
 
@@ -114,14 +116,14 @@ export function features(root, { feed, go }) {
     const link = {
       off: () => need(T.follow.off, btn('small', T.followDo, () => go2('start'))),
       again: () => need(fill(T.follow.again, f), btn('small', T.followAgain, () => go2('start'))),
-      asking: () => [need(fill(T.follow.asking, f), outside(T.followOpen, f.url), btn('small', T.followCopy, async () => { if (await copy(f.url)) toast(T.copied); }), btn('small', T.cancel, () => go2('stop'))),
+      asking: () => [need(T.follow.asking), el('p', 'code n', f.code), need('', outside(T.followOpen, f.url), btn('small', T.followCopy, async () => { if (await copy(f.url)) toast(T.copied); }), btn('small', T.cancel, () => go2('stop'))),
         el('p', 'note', T.follow.far), scan(T.followQr, f.url)],
       on: () => [need(fill(T.follow.on, f), btn('small soft', T.followStop, async () => {
         if (!await ask(T.askFollow, T.followStop, T.cancel, '')) return;
         await go2('stop');
         toast(T.followGone);
       })), room && room.toLowerCase() !== f.login.toLowerCase() && el('p', 'note', fill(T.follow.other, { room }))] };
-    keep(twitch, [f, room], () => [f && link[f.state](), room ? need('', btn('small', T.alertTry, async () => { await call('/api/me/alert', {}); toast(T.alertSent); }))
+    keep(twitch, [f, room], () => [f && link[f.state](), room ? need('', btn('small', T.alertTry, async () => { await call('/api/me/alert', {}); toast(T.alertSent); await refresh(); }))
       : need(T.needRoom, btn('small', T.toSet, () => go('set')))].flat());
   }
 
@@ -138,6 +140,7 @@ export function features(root, { feed, go }) {
       if (name === 'cap') li.append(el('p', 'note', T.capNote));
       if (name === 'map') li.append(el('p', 'note', T.noMap));
       const more = el('details', '', el('summary', '', T.opts), options(name));
+      if (name === 'text' && !f.opt.text) opened.add(name);      // 還沒填的話，打開了也看不到東西，所以直接請人填
       more.open = opened.has(name);
       more.ontoggle = () => (more.open ? opened.add(name) : opened.delete(name));
       li.append(more);
@@ -186,7 +189,7 @@ export function features(root, { feed, go }) {
 
   let to = me.mode === 'relay' ? phone() : 'obs', url = '';
   function putting() {
-    put.replaceChildren(radios('', Object.fromEntries(Object.entries(T.putWhere).map(([k, [name]]) => [k, name])), to, v => { to = v; putting(); }, 'tiles'),
+    put.replaceChildren(radios('', Object.fromEntries(Object.entries(T.putWhere).map(([k, [name]]) => [k, name])), to, v => { to = v; putting(); }),
       el('p', '', T.putWhere[to][1]),
       ...(url ? [copyable([[T.field.overlay, url]]), el('p', 'note', T.putOnce)] : [btn('small', T.putDo, async () => {
         url = (await call('/api/me/overlay', { label: T.putWhere[to][0] })).url;
@@ -198,8 +201,7 @@ export function features(root, { feed, go }) {
   if (!trial) putting();
   const timer = setInterval(() => { if (!document.hidden && d) refresh().catch(() => {}); }, 5000);
   (async () => {
-    if (!trial) await load();
-    await refresh();
+    await refresh(first);
     names().forEach(draw);
   })().catch(() => list.replaceChildren(el('li', '', btn('small', T.retry, () => location.reload()))));
   return () => clearInterval(timer);

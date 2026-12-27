@@ -6,7 +6,16 @@
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
 <title>IRL 中繼站</title>
-<meta name="description" content="用手機在 Twitch 直播。手機斷線時，觀眾會先看到「馬上回來」的畫面，恢復後會自動接上。">
+<meta name="description" content="專為 Twitch 戶外直播設計的中繼站。手機斷線時自動切換到「馬上回來」的畫面，網路恢復後自動接回，不用重開台。也支援搭配 OBS，還有即時天氣和地圖。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="IRL 中繼站 — 手機斷線，直播不中斷">
+<meta property="og:description" content="專為 Twitch 戶外直播設計的中繼站。手機斷線時自動切換到「馬上回來」的畫面，網路恢復後自動接回，不用重開台。也支援搭配 OBS，還有即時天氣和地圖。">
+<meta property="og:image" content="https://live.example.com/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="訊號正常時，觀眾看到你的畫面。手機斷線時，觀眾看到「馬上回來」，直播不會中斷。">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/s/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/s/base.css">
 <link rel="stylesheet" href="/s/site.css">
@@ -14,11 +23,17 @@
 <link rel="modulepreload" href="/s/text.js">
 <link rel="modulepreload" href="/s/session.js">
 <link rel="modulepreload" href="/s/feed.js">
+<link rel="modulepreload" href="/s/enter.js">
+<link rel="modulepreload" href="/s/live.js">
+<link rel="modulepreload" href="/s/model.js">
+<link rel="modulepreload" href="/s/chart.js">
+<link rel="modulepreload" href="/s/route.js">
+<link rel="modulepreload" href="/s/words.js">
 <script type="module" src="/s/app.js"></script>
 </head>
 <body>
 <div class="bar">
-<header class="top"><h1 id="name">IRL</h1><span class="who" id="who" hidden></span><button class="quiet" id="lang" type="button" hidden></button><button class="quiet" id="out" type="button" hidden></button></header>
+<header class="top"><h1 id="name">IRL<span class="wide"> 中繼站</span></h1><span class="who" id="who" hidden></span><button class="quiet" id="lang" type="button" hidden></button><button class="quiet" id="out" type="button" hidden></button></header>
 <nav class="tabs" id="tabs" hidden></nav>
 </div>
 <main id="page"><noscript>請先開啟瀏覽器的 JavaScript，才能使用這個網站。</noscript></main>

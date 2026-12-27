@@ -30,7 +30,8 @@ export function target(done) {
   }))];
 }
 
-export function settings(root, ctx) {
+/** first：換頁之前就先要的裝置清單（app.js）。 */
+export function settings(root, ctx, first) {
   const { feed, go, reload } = ctx, busy = feed.state && feed.state.air !== 'off';
   const save = async change => {
     await call('/api/me/settings', change);
@@ -54,8 +55,8 @@ export function settings(root, ctx) {
   showKey();
 
   const list = el('div');
-  async function keys() {
-    const have = (await call('/api/me/keys')).keys;
+  async function keys(got) {
+    const have = (await (got || call('/api/me/keys'))).keys;
     list.replaceChildren(have.length ? el('ul', 'keys', ...have.map(k => el('li', '', el('strong', '', called(k.label)),
       el('span', 'note', [called(k.label) === T.kind[k.kind] ? '' : T.kind[k.kind], fill(T.made, { day: day(k.created_at) }), k.used_at ? fill(T.used, { day: day(k.used_at) }) : T.unused].filter(Boolean).join('，')),
       btn('small soft', T.revoke, async () => {
@@ -93,6 +94,6 @@ export function settings(root, ctx) {
 
   const off = feed.listen(used);
   used();
-  keys().catch(() => list.replaceChildren(btn('small', T.retry, keys)));
+  keys(first).catch(() => list.replaceChildren(btn('small', T.retry, () => keys())));
   return off;
 }

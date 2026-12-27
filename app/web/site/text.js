@@ -2,8 +2,12 @@
 export let T = null;
 let words = null;
 
-export async function speak(lang) {
-  words = (await (lang === 'cn' ? import('./cn.js') : import('./tw.js'))).default;
+/** 先把這種語言的文字載進來，還不換過去。 */
+export const learn = async lang => (await (lang === 'cn' ? import('./cn.js') : import('./tw.js'))).default;
+
+/** 換成這一份文字。 */
+export function speak(book) {
+  words = book;
   suit(phone());
   document.documentElement.lang = T.lang;
 }
@@ -44,7 +48,13 @@ export const guess = () => chosen() || (/^zh-(cn|sg|hans)/i.test(navigator.langu
 const PRESET = [['我的手機', '我的手机'], ['家裡的電腦', '家里的电脑'], ['看畫面的電腦', '看画面的电脑'], ['手機定位', '手机定位'], ['電腦的 OBS', '电脑的 OBS'], ['Android', '安卓']];
 export const called = label => (PRESET.find(both => both.includes(label)) || [label, label])[lang() === 'cn' ? 1 : 0];
 
-export const fill = (text, v = {}) => text.replace(/\{(\w+)\}/g, (all, k) => v[k] ?? all);
+export const fill = (text, v = {}) => tie(text.replace(/\{(\w+)\}/g, (all, k) => v[k] ?? all));
+
+/** 空格的地方會換行。「90 天」、箭頭和它後面的字、「設定 OBS」這種名稱，要在同一行，所以換成不換行的空格。名稱在手機上不換：一行放不下，會變成「設／定 OBS」。 */
+function tie(text) {
+  const t = text.replace(/([\d}]) (?=[\u4e00-\u9fff])|→ /g, x => `${x.slice(0, -1)}\xa0`);
+  return globalThis.innerWidth < 700 ? t : t.replace(/[「“][^「」“”]{1,14}[」”]/g, x => x.replaceAll(' ', '\xa0'));
+}
 
 export function dur(secs, t = T) {
   const s = Math.max(0, Math.round(secs)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);

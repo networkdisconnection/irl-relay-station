@@ -14,7 +14,7 @@ const ready = serve();
 // ── 瀏覽器 ──
 
 const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-pipe', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'chrome-'))}`, '--ignore-certificate-errors', '--no-first-run',
-  '--disable-background-networking', '--lang=zh-TW', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars',
+  '--disable-background-networking', '--lang=zh-TW', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--host-resolver-rules=MAP live.irl.test 127.0.0.1:8443, MAP irl-admin.irl.test 127.0.0.1:8444, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 const waiting = new Map(), tabs = new Map();
 let id = 0, rest = '';
@@ -33,15 +33,18 @@ const cdp = (method, params = {}, sessionId) => new Promise((ok, no) => {
   chrome.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
 });
 
+/** 不換行的空格（text.js 的 tie）只影響折行，找字和比對的時候當成一般的空格。 */
+const PLAIN = ".replaceAll('\\u00a0', ' ')";
 /** 在頁面裡找一個看得到的東西。有對話框開著時，只在對話框裡找。 */
 const FIND = `(kind, text) => {
   const root = document.querySelector('dialog[open]') || document, seen = e => e.checkVisibility() && e.getBoundingClientRect().width;
-  const all = [...root.querySelectorAll(kind)].filter(seen), say = e => e.textContent.trim();
+  const all = [...root.querySelectorAll(kind)].filter(seen), say = e => e.textContent.trim()${PLAIN};
   return all.find(e => say(e) === text) || all.find(e => say(e).startsWith(text)) || null;
 }`;
 
 class Tab {
-  static async open({ width = 390, height = 844, dark = false, inject = '', cookie = '', context } = {}) {
+  /** bars：要不要看得到捲軸。手機的捲軸不占位置，所以平常藏起來；電腦的會占掉右邊一條。 */
+  static async open({ width = 390, height = 844, dark = false, inject = '', cookie = '', context, bars = false } = {}) {
     const t = new Tab();
     t.context = context || (await cdp('Target.createBrowserContext')).browserContextId;
     t.target = (await cdp('Target.createTarget', { url: 'about:blank', browserContextId: t.context })).targetId;
@@ -49,6 +52,7 @@ class Tab {
     Object.assign(t, { problems: [], replies: [] });
     tabs.set(t.session, t);
     for (const d of ['Page', 'Runtime', 'Network', 'Log']) await t.send(`${d}.enable`);
+    await t.send('Emulation.setScrollbarsHidden', { hidden: !bars });
     await t.size(width, height);
     await t.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
     if (inject) await t.send('Page.addScriptToEvaluateOnNewDocument', { source: inject });
@@ -66,20 +70,25 @@ class Tab {
     if (method === 'Log.entryAdded' && p.entry.level === 'error' && p.entry.source !== 'network') this.problems.push(p.entry.text);
     if (method === 'Network.responseReceived') this.replies.push([p.response.status, p.response.url]);
     if (method === 'Page.fileChooserOpened') this.chosen(p.backendNodeId);
-    if (method === 'Fetch.requestPaused') this.send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }], body: Buffer.from(this.instead).toString('base64') });
+    if (method === 'Fetch.requestPaused') this.met(p.requestId)?.catch(() => {});
   }
 
-  /** 這個網址開頭的程式，換成我們給的。 */
-  async replace(start, code) {
-    this.instead = code;
-    await this.send('Fetch.enable', { patterns: [{ urlPattern: `${start}*` }] });
+  /** 符合這個樣式的請求先扣著，由 does 決定怎麼回。when 是 Response 的話，等中繼站回答了才扣。 */
+  async meet(pattern, does, when = 'Request') {
+    this.met = does;
+    await this.send('Fetch.enable', { patterns: [{ urlPattern: pattern, requestStage: when }] });
   }
+  give(requestId, responseCode, headers, body = '') { return this.send('Fetch.fulfillRequest', { requestId, responseCode, responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value })), body: Buffer.from(body).toString('base64') }); }
+
+  /** 這個網址開頭的程式，換成我們給的。 */
+  replace(start, code) { return this.meet(`${start}*`, id => this.give(id, 200, { 'Content-Type': 'text/javascript' }, code)); }
 
   async run(code, ...args) {
     const expression = `(async () => { const v = await (${code})(...${JSON.stringify(args)}); return v instanceof Node ? true : v; })()`;
     const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-    return r.result.value;
+    const v = r.result.value;
+    return v === undefined ? v : JSON.parse(JSON.stringify(v).replaceAll('\u00a0', ' '));
   }
 
   async until(what, code, args = [], ms = 15_000) {
@@ -91,8 +100,8 @@ class Tab {
   }
 
   text() { return this.run('() => document.body.innerText'); }
-  see(words, ms) { return this.until(words, 'w => document.body.innerText.includes(w)', [words], ms); }
-  gone(words, ms) { return this.until(`「${words}」消失`, 'w => !document.body.innerText.includes(w)', [words], ms); }
+  see(words, ms) { return this.until(words, `w => document.body.innerText${PLAIN}.includes(w)`, [words], ms); }
+  gone(words, ms) { return this.until(`「${words}」消失`, `w => !document.body.innerText${PLAIN}.includes(w)`, [words], ms); }
   goto(url) { return this.send('Page.navigate', { url }); }
 
   /** 真的用滑鼠按：先捲到看得到的地方，再確認那個位置沒有被別的東西蓋住。那一瞬間剛好重畫、或上面的東西展開把它推走了，就再找一次。 */
@@ -184,9 +193,14 @@ const AUDIT = `() => {
     if (!r.width || !r.height || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
     if (e.closest('svg') || e.matches('.offpage')) continue;
     if (r.right > doc.clientWidth + 1 && !e.closest('.chat,.prev,.leg,.route')) out.push(name(e) + ' 超出右邊 ' + Math.round(r.right - doc.clientWidth) + ' px');
-    const need = e.matches('.btn:not(.small)') ? 56 : e.matches('.tools .btn') && innerWidth >= 760 ? 36 : e.matches('.btn,.quiet,.tabs button,input:not([type=radio]):not([type=checkbox]),select') ? 44 : e.matches('summary') ? 40 : e.matches('.pick label,.tick') ? 44 : 0;
+    const need = e.matches('.btn:not(.small)') ? 56 : e.matches('.tools .btn') && innerWidth >= 760 ? 36 : e.matches('.btn,.quiet,.tabs button,input:not([type=radio]):not([type=checkbox]),select') ? 44 : e.matches('summary') ? 40 : e.matches('.pick label,.tick') ? (e.closest('.pickers') && innerWidth >= 960 ? 38 : 44) : 0;
     if (r.height < need - .5) out.push(name(e) + ' 只有 ' + Math.round(r.height) + ' px 高');
     if (e.matches('.btn,.tabs button,.route b,.route .n,.sign h2,.pick b,.pick small') && e.scrollWidth > e.clientWidth + 1) out.push(name(e) + ' 的字放不下');
+    for (const n of e.childNodes) if (n.nodeType === 3 && !e.closest('.chat')) for (const m of n.data.matchAll(/[，。、？！；：）」”]/g)) {
+      const g = document.createRange(), at = i => { g.setStart(n, i); g.setEnd(n, i + 1); return g.getBoundingClientRect(); }, was = m.index && at(m.index - 1), now = was && at(m.index);
+      if (was.height && now.height && now.top > was.top + was.height / 2) out.push(name(e) + ' 的標點跑到行首：' + n.data.slice(Math.max(0, m.index - 8), m.index + 4));
+    }
+    if (e.matches('.pick b')) for (const m of e.textContent.matchAll(/[A-Za-z]{2,}/g)) { const g = document.createRange(); g.setStart(e.firstChild, m.index); g.setEnd(e.firstChild, m.index + m[0].length); if (new Set([...g.getClientRects()].map(x => Math.round(x.top))).size > 1) out.push(name(e) + ' 的英文字從中間斷開'); }
     if (e.matches('.tiles,.seg') && (e.matches('.tiles') || e.children.length === 2)) { const w = [...e.children].map(x => x.getBoundingClientRect().width); if (Math.max(...w) - Math.min(...w) > 1) out.push(name(e) + ' 的格子不一樣寬'); }
     const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim());
     if (own && !e.closest(':disabled,.prev,.leg')) {
@@ -198,7 +212,7 @@ const AUDIT = `() => {
 }`;
 
 /** 懶人包最上面那一行：現在選了哪些。 */
-const chosen = t => t.run("() => document.querySelector('.sum b').textContent.replaceAll('\\u00a0', ' ')");
+const chosen = t => t.run("() => [...document.querySelectorAll('.sum b')].map(b => b.textContent).join(' · ')");
 /** 捲到最下面的選項時，那一行還看得到：真的有捲動、沒有被別的東西蓋住、在頁籤下面、也沒有壓到那一題。 */
 const kept = (t, last) => t.run(`last => {
   const e = [...document.querySelectorAll('.pickers legend')].find(x => x.textContent === last).parentElement, sum = document.querySelector('.sum'), first = document.querySelector('.pickers fieldset');
@@ -268,6 +282,18 @@ function png(w, h, at) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', Buffer.concat([u32(w), u32(h), Buffer.from([8, 2, 0, 0, 0])])), part('IDAT', deflateSync(rows)), part('IEND', Buffer.alloc(0))].flat());
 }
 
+/** 記下每一格畫面：內容換過幾次、有幾個字、頁籤在哪裡、捲到哪裡。 */
+const FRAMES = `(() => {
+  window.seen = [];
+  let n = 0, was = null;
+  const tick = () => {
+    const page = document.getElementById('page'), root = page && page.firstElementChild, tab = document.querySelector('#tabs button');
+    if (root && root !== was) { was = root; n++; }
+    if (page) seen.push({ n, words: page.innerText.trim().length, left: tab && tab.checkVisibility() ? Math.round(tab.getBoundingClientRect().left * 10) / 10 : -1, top: Math.round(scrollY) });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})()`;
 const remember = lang => `try { localStorage.setItem('lang', '${lang}'); } catch {}`;
 const scan = file => execFileSync('zbarimg', ['--raw', '-q', '-Sdisable', '-Sqrcode.enable', file], { encoding: 'utf8' }).trim();
 /** 東西在整頁的哪個位置。會等它出現：QR code 是「展開」之後才畫的，機器慢的時候會晚一點。先捲到中間，不然可能被固定在上面的標題列蓋住。 */
@@ -410,8 +436,8 @@ await test('登入頁的 Cloudflare 驗證', async () => {
     return t;
   };
 
-  const t = await open(), asked = () => t.until('驗證', '() => window.check && check.asked && (({ sitekey, action, size, language }) => [sitekey, action, size, language])(check.asked)');
-  assert.deepEqual(await asked(), ['0x4TestSiteKey', 'login', 'flexible', 'zh-tw']);
+  const t = await open(), asked = () => t.until('驗證', '() => window.check && check.asked && (({ sitekey, action, size, theme, language }) => [sitekey, action, size, theme, language])(check.asked)');
+  assert.deepEqual(await asked(), ['0x4TestSiteKey', 'login', 'flexible', 'light', 'zh-tw']);
   assert.deepEqual(await audit(t, '登入', [390, 768, 1280]), []);
   await t.size(390, 844);
   await t.shot('login-human');
@@ -428,6 +454,8 @@ await test('登入頁的 Cloudflare 驗證', async () => {
   assert.deepEqual([(await stage('entered')).how, await t.run('() => check.removed')], ['login', 3]);
   t.clean(CLOUDFLARE);
 
+  const dark = await open({ dark: true });                             // 深色：直接指定，而且那一格要標成淺色，不然出現的時候會先閃一塊白底
+  assert.deepEqual(await dark.until('深色的驗證', "() => window.check && check.asked && [check.asked.theme, getComputedStyle(document.querySelector('.human')).colorScheme]"), ['dark', 'light']);
   const small = await open({ width: 320 });                            // 放不下 300 像素：改用小的那一種
   await small.until('小的驗證', "() => window.check && check.asked && check.asked.size === 'compact'");
   assert.deepEqual(await audit(small, '登入', [320, 250]), []);
@@ -899,10 +927,11 @@ await test('功能、定位、浮層、字幕、整頁的暫離畫面', async ()
   await t.goto(`${LIVE}/#feat`);
   await t.see('28°C');
   await t.turnOn('文字');
-  await t.inside('文字', 'summary');
+  await t.see('還沒有填寫內容，所以畫面上不會出現。');                   // 打開了卻看不到東西：設定自己展開，並說明原因
   await t.fill('內容', '<b>台北散步</b>');
   await t.press('空白處', "() => document.querySelector('.lead h2')", []);
   await t.until('預覽裡的文字', "() => document.querySelector('.prev').textContent.includes('<b>台北散步</b>')");
+  await t.gone('還沒有填寫內容');
   for (const x of ['速度和里程', '地圖', '字幕']) await t.turnOn(x);
   await t.click('連接手機定位');
   const own = new URL(await link(t, 'owntracks:///config?inline=')), config = JSON.parse(atob(own.searchParams.get('inline')));
@@ -1088,7 +1117,8 @@ await test('自己的「馬上回來」圖片，追隨和訂閱通知', async ()
   await t.turnOn('追隨和訂閱通知');
   await t.see('請先到「設定」填寫 Twitch 頻道名稱');
   await t.click('連接 Twitch 帳號');
-  await t.see('確認代碼是 ABCDEFGH');
+  await t.see('確認那裡的代碼和下面的一樣');
+  assert.equal(await t.run("() => document.querySelector('.code').textContent"), 'ABCDEFGH');
   const twitch = await link(t, 'https://www.twitch.tv/activate');
   assert.equal(await t.run("() => document.querySelector('a[href^=\"https://www.twitch.tv/activate\"]').target"), '_blank');
   await t.click('用另一支手機打開？請掃描 QR code');
@@ -1112,6 +1142,8 @@ await test('自己的「馬上回來」圖片，追隨和訂閱通知', async ()
   await o.goto(await given(t));
   await o.see('28°C');
   await t.click('送出測試通知');
+  await t.see('已送出。預覽和直播畫面上會顯示 8 秒');
+  await t.until('預覽裡的測試通知', "() => document.querySelector('.prev .alert')?.textContent.includes('這是一則測試通知')", [], 3000);
   await o.see('這是一則測試通知', 5000);
   await o.shot('overlay-alert');
   await o.gone('這是一則測試通知', 12_000);                              // 8 秒後自己收掉
@@ -1138,6 +1170,28 @@ await test('自己的「馬上回來」圖片，追隨和訂閱通知', async ()
   await t.see('需要連接你的 Twitch 帳號');
   t.clean();
   o.clean();
+});
+
+await test('聊天室：更新最近動態的時候剛好有人留言，那一則不會不見', async () => {
+  const f = await stage('user', { name: 'olga', nick: '阿諾' }), t = await Tab.open({ cookie: f.cookie });
+  await t.goto(`${LIVE}/#set`);
+  await t.fill('Twitch 頻道名稱', 'olga_tw');
+  await t.inside('Twitch 頻道名稱', 'button');
+  await t.see('已儲存');
+  await t.tab('直播');
+  await t.see('今天去哪裡？');
+  let on;                                          // 中繼站已經回答了，還在送過來的路上
+  const held = new Promise(ok => { on = ok; });
+  await t.meet(`${LIVE}/api/me/state`, async id => on(id), 'Response');
+  await stage('phone', { who: f.who });            // 手機連上：最近動態多一行，所以頁面會去問一次
+  const id = await held;
+  await stage('said', { line: '@display-name=阿寬;room-id=1;user-id=2 :kuan!kuan@kuan.tmi.twitch.tv PRIVMSG #olga_tw :剛好現在說的' });
+  await t.see('剛好現在說的');
+  await t.send('Fetch.continueRequest', { requestId: id });
+  await t.send('Fetch.disable');
+  await t.until('剛才那一份送到了', "() => document.querySelector('.log')?.textContent.includes('手機已連上')");
+  assert.deepEqual(await t.run("() => [...document.querySelectorAll('.chat li')].map(e => e.textContent)"), ['路人甲今天去哪裡？', 'Mei<img src=x onerror=alert(1)>', '阿寬這條街看起來好好吃', '阿寬剛好現在說的']);
+  t.clean();
 });
 
 await test('電腦的 OBS：控制頁、自動切場景、中繼站不見了、改成只用手機播', async () => {
@@ -1592,6 +1646,15 @@ await test('管理頁', async () => {
   await stage('crowd', { n: 0 });
   await t.gone('只有註冊、還不能直播的人');
   t.clean();
+
+  // Cloudflare Access 的登入過期了，會把每個請求轉到它的登入頁。要說清楚，剛才的資料留著，按一下就能重新登入
+  await t.meet(`${ADMIN}/api/*`, id => t.give(id, 302, { Location: 'https://access.irl.test/login' }));
+  await t.see('登入已經過期，所以下面的資料停在剛才的樣子。請重新登入');
+  await t.see('目前只有一台主機');
+  assert.deepEqual(await audit(t, '管理頁，登入過期'), []);
+  await t.send('Fetch.disable');
+  await t.click('重新登入');
+  await t.until('重新登入之後', `() => { const x = document.body.innerText; return x.includes('目前只有一台主機') && !x.includes('登入已經過期'); }`);
 });
 
 await test('懶人包：Android 的三個 App', async () => {
@@ -1702,7 +1765,8 @@ await test('懶人包：60 FPS 和 H.265', async () => {
   await t.click('H.265（HEVC）', '.pick label');
   await t.see('Twitch 只收 H.264，所以會由電腦的 OBS 重新編碼');
   for (const words of ['「位元率」填 6000', 'FPS 選擇 60', '每小時大約會使用 4.7 GB', '大約會使用 1.9 GB']) await t.see(words);
-  assert.deepEqual([await video(), await chosen(t)], [['H.265/HEVC', 60, 4_200_000], 'OBS（經中繼站） · iPhone · 60 FPS · H.265']);
+  assert.deepEqual([await video(), await chosen(t)], [['H.265/HEVC', 60, 4_200_000], 'OBS 經中繼站 · iPhone · 60 FPS · H.265']);
+  await t.size(1280, 600);                                             // 筆記型電腦：左邊放不下，自己能捲
   assert.deepEqual(await kept(t, '影像格式'), KEPT);
   const found = await audit(t, '60 FPS 和 H.265');
   await t.size(1280, 900);
@@ -1763,7 +1827,6 @@ await test('功能頁：一邊開關，一邊看得到預覽', async () => {
   await t.goto(`${LIVE}/#feat`);
   await t.see('28°C');
   await t.turnOn('文字');
-  await t.inside('文字', 'summary');
   // 捲到每一個開關，預覽都要看得到，而且沒有蓋住開關。手機橫著拿的時候畫面很矮，捲到最上面會少看到預覽的下緣
   const looks = () => t.run(`async () => {
     const bad = [], prev = document.querySelector('.prev'), bar = document.querySelector('.bar'), all = [...document.querySelectorAll('.feat .sw')];
@@ -1796,6 +1859,86 @@ await test('功能頁：一邊開關，一邊看得到預覽', async () => {
   const [card, prev] = await t.run("() => ['.side section', '.prev'].map(c => document.querySelector(c).getBoundingClientRect()).map(r => [r.top, r.bottom])");
   assert.ok(card[0] >= prev[1] - 1, `卡片從 ${card[0]} 開始，預覽到 ${prev[1]}`);
   t.clean();
+});
+
+await test('換頁和換語言：畫面不空白、不左右晃，內容一次到齊', async () => {
+  const f = await stage('user', { name: 'kira', nick: '小奇', tried: true, mode: 'via', region: 'cn' }), slow = { offline: false, latency: 120, downloadThroughput: -1, uploadThroughput: -1 };
+  const open = async cookie => { const x = await Tab.open({ cookie, width: 1280, height: 900, bars: true, inject: `${FRAMES};${remember('tw')}` }); await x.send('Network.emulateNetworkConditions', slow); return x; };
+  const t = await open(f.cookie);
+  await stage('history', { who: f.who });
+  await t.goto(`${LIVE}/#live`);
+  await t.until('直播頁', "() => document.querySelector('.sign')");
+  await t.shot('swap');                                                // 先拍一張：沒有人在看的瀏覽器，拍過之後才會一直重畫
+  await sleep(600);
+  /** 做一件會換畫面的事，回傳那段時間的每一格。same：換過去之後，字數不會再變。 */
+  const watch = async (what, does, same = true) => {
+    const was = await t.run('() => { seen.splice(0, seen.length - 1); return seen[0].n; }');
+    await does();
+    await t.until(`${what}：換過去之後，再錄 30 格`, 'n => seen.filter(x => x.n > n).length > 30', [was]);      // 忙的時候一秒只有幾格，所以數格數，不只看時間
+    await sleep(900);
+    const all = await t.run('() => seen'), fresh = all.filter(x => x.n > was);
+    assert.equal(all.filter(x => x.words < 5).length, 0, `${what}：中間有空白的畫面`);
+    assert.deepEqual([...new Set(all.map(x => x.left))].length, 1, `${what}：頁籤左右晃 ${[...new Set(all.map(x => x.left))]}`);
+    if (same) assert.deepEqual([...new Set(fresh.map(x => `${x.n} ${x.words}`))].length, 1, `${what}：分好幾次才出現 ${JSON.stringify([...new Set(fresh.map(x => `第 ${x.n} 次，${x.words} 字`))])}`);
+    return all;
+  };
+  const language = () => t.press('換語言', "() => document.getElementById('lang')", []);
+  for (const name of ['功能', '懶人包', '設定', '直播', '功能', '設定']) await watch(`換到「${name}」`, () => t.tab(name), name !== '直播');
+  await watch('換成簡體', language);
+  await t.see('已连接的设备');
+  await watch('換回繁體', language);
+
+  // 改設定會重畫這一頁：停在原本捲到的地方。換到別頁才回到開頭，而且頁籤不會從滑鼠底下跳開
+  const jump = y => t.run("y => { scrollTo({ top: y, behavior: 'instant' }); return scrollY; }", y), down = await jump(260);
+  assert.equal(down, 260);
+  await sleep(100);
+  const saved = await watch('改直播方式', () => t.run("() => document.querySelector('.set .cards input:not(:checked)').click()"));
+  assert.deepEqual([...new Set(saved.map(x => x.top))], [down], '改了設定，畫面卻跳到別的地方');
+  await watch('捲下去之後換頁', () => t.run("() => [...document.querySelectorAll('#tabs button')].find(b => b.textContent === '懶人包').click()"));
+  assert.equal(await t.run("() => scrollY - document.getElementById('tabs').offsetTop"), 0);
+
+  // 資料很慢：不會一直停在舊的那一頁，先換過去，資料到了再補上
+  let free;
+  const held = new Promise(ok => { free = ok; }), keys = "() => document.querySelectorAll('.keys li').length";
+  await t.meet(`${LIVE}/api/me/keys`, id => held.then(() => t.send('Fetch.continueRequest', { requestId: id })));
+  await t.tab('設定');
+  await t.see('斷線多久後結束直播', 5000);
+  assert.equal(await t.run(keys), 0);
+  free();
+  await t.until('補上裝置', keys);
+  t.clean();
+
+  // 首頁：一次出現，也只問一次「我是誰」
+  const o = await open('');
+  await o.goto(`${LIVE}/`);
+  await o.see('帳號或 Email');
+  await o.until('首頁出現之後，再錄 30 格', '() => seen.filter(x => x.words).length > 30');
+  await sleep(600);
+  const all = (await o.run('() => seen')).map(x => x.words), words = [...new Set(all)].filter(Boolean);
+  assert.equal(all[0], 0, '要從空白的時候就開始錄');
+  assert.equal(words.length, 1, `首頁分成 ${words.length} 次才到齊：${words}`);
+  assert.equal(o.replies.filter(([, url]) => url === `${LIVE}/api/me`).length, 1);
+  o.clean();
+});
+
+await test('懶人包左邊的選項：電腦上一眼看得完，選了哪個一看就知道', async () => {
+  const f = await stage('user', { name: 'wade', nick: '阿峰', tried: true, mode: 'via', region: 'cn' });
+  for (const [dark, enough] of [[true, 1.5], [false, 1.2]]) {
+    const t = await Tab.open({ cookie: f.cookie, dark, width: 2048, height: 984, bars: true });          // 2560 × 1440 的螢幕、放大到 125%
+    await t.goto(`${LIVE}/#help`);
+    await t.click('要，但電腦打不開 Twitch', '.pick label');
+    await t.click('更多選項');
+    await t.until('更多選項', "() => document.querySelector('.pickers details').open");
+    const [need, has, rows, clear] = await t.run(`() => {
+      const p = document.querySelector('.pickers'), lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+      const card = lum(getComputedStyle(p).backgroundColor), light = [...p.querySelectorAll('.pick input:checked + span')].map(e => { const x = lum(getComputedStyle(e).backgroundColor); return (Math.max(x, card) + .05) / (Math.min(x, card) + .05); });
+      return [p.scrollHeight, p.clientHeight, [...p.querySelectorAll('.seg')].map(s => new Set([...s.children].map(x => Math.round(x.getBoundingClientRect().top))).size), Math.min(...light)];
+    }`);
+    assert.ok(need <= has, `選項有 ${need} px 高，只看得到 ${has} px`);
+    assert.deepEqual(rows, [1, 1, 1, 1, 1, 1], '手機、相機、網路、延遲、影格率、影像格式，都是一排');
+    assert.ok(clear >= enough, `選到的那一格，跟卡片的明暗只差 ${clear.toFixed(2)} 倍`);
+    t.clean();
+  }
 });
 
 await test('切換語言：整個網站都換過去，不混在一起', async () => {

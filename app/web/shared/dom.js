@@ -141,12 +141,13 @@ export async function api(path, data, headers = {}) {
   let r, d = {};
   try {
     const signal = AbortSignal.timeout ? AbortSignal.timeout(raw ? 95_000 : data === undefined ? 20_000 : 40_000) : undefined;      // 開始直播要等 OBS，可能要二十幾秒
-    r = await fetch(path, data === undefined ? { cache: 'no-store', headers, signal } : {
-      method: 'POST', headers: { 'Content-Type': raw ? 'application/octet-stream' : 'application/json', ...headers }, body: raw ? data : JSON.stringify(data), signal });
+    r = await fetch(path, data === undefined ? { cache: 'no-store', redirect: 'manual', headers, signal } : {
+      method: 'POST', redirect: 'manual', headers: { 'Content-Type': raw ? 'application/octet-stream' : 'application/json', ...headers }, body: raw ? data : JSON.stringify(data), signal });
     d = await r.json().catch(() => ({}));
   } catch {
     throw new Problem('offline');
   }
+  if (r.type === 'opaqueredirect') throw new Problem('access');      // 中繼站不會轉址。會轉址的是管理頁前面的 Cloudflare Access：登入過期了
   if (!r.ok) throw new Problem(d.error || 'server', r.status, d);
   return d;
 }

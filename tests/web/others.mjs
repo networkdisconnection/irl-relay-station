@@ -19,9 +19,11 @@ const LISTEN = `() => {
   const say = console.error;
   console.error = (...a) => { window.said.push(a.join(' ')); say.apply(console, a); };
 }`;
+/** 不換行的空格（text.js 的 tie）只影響折行，找字的時候當成一般的空格。 */
+const PLAIN = ".replaceAll('\\u00a0', ' ')";
 /** 找一個看得到的東西。有對話框開著時，只在對話框裡找。 */
 const FIND = `(kind, text) => {
-  const root = document.querySelector('dialog[open]') || document, say = e => e.textContent.trim();
+  const root = document.querySelector('dialog[open]') || document, say = e => e.textContent.trim()${PLAIN};
   const all = [...root.querySelectorAll(kind)].filter(e => e.getBoundingClientRect().width && getComputedStyle(e).visibility !== 'hidden');
   return all.find(e => say(e) === text) || all.find(e => say(e).startsWith(text)) || null;
 }`;
@@ -68,7 +70,7 @@ class Browser {
     }
   }
 
-  see(words, ms) { return this.until(words, 'w => document.body.innerText.includes(w)', [words], ms); }
+  see(words, ms) { return this.until(words, `w => document.body.innerText${PLAIN}.includes(w)`, [words], ms); }
 
   /** 真的按下去：先捲到中間，被蓋住的話 WebDriver 會說。它自己只捲到剛好看得到，「功能」頁上面固定著預覽，會壓到。 */
   async press(what, code, args) {

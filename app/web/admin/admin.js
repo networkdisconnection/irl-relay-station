@@ -1,8 +1,8 @@
-// 管理頁。只有管理者用，所以只有繁體中文。前面有 Cloudflare Access，它的登入過期時，所有請求都會失敗。
+// 管理頁。只有管理者用，所以只有繁體中文。前面有 Cloudflare Access，它的登入過期時，所有請求都會被它帶去登入頁（dom.js 的 api 認得出來）。
 import { $, api, ask, btn, busy, copy, dialog, el, flip, keep, meter, renew, say, toast } from './dom.js';
 
 const WORDS = {
-  access: 'Cloudflare Access 的登入已經過期，請重新整理頁面', noaccess: 'Cloudflare Access 還沒設定完成，請先在主機上使用 ./ctl', offline: '連不到中繼站，或是 Access 的登入已經過期，請重新整理頁面',
+  access: '登入已經過期，所以下面的資料停在剛才的樣子。請重新登入', noaccess: 'Cloudflare Access 還沒設定完成，請先在主機上使用 ./ctl', offline: '連不到中繼站，請檢查網路。連上之後，這一頁會自動更新',
   full: '能直播的名額已經滿了。請先到「註冊」增加名額，或關閉其他人的「允許直播」', gone: '找不到這個帳號，可能剛剛已經刪除，或已經處理過了', value: '流量上限要填 1 到 5000 的整數', text: '內容是空的，或是太長了',
   email: '這個 Email 無法使用，請檢查有沒有打錯。通知還是寄到原本的信箱', mail: '測試信寄不出去，所以沒有更改。請過幾分鐘再試一次',
   nohuman: '要先設定 Cloudflare Turnstile，才能開放註冊。請在主機的 irl-relay 資料夾執行 ./ctl turnstile，再依照畫面貼上金鑰', nomail: '註冊要寄驗證碼，所以要先設定寄信用的信箱，才能開放註冊。請在主機的 irl-relay 資料夾執行 ./ctl mail，再依照畫面貼上信箱的 SMTP 權杖', slots: '名額要在 1 到 10 之間', contact: '聯絡方式最多 100 個字', region: '請選擇對方主要在哪裡使用',
@@ -33,10 +33,10 @@ async function refresh() {
     if (renew(state.build)) return;
   } catch (e) {
     failed++;
-    if (failed > 1 || !state) $('wrong').textContent = say.words(e);
+    if (failed > 1 || !state || e.code === 'access') keep($('wrong'), e.code, () => [el('span', '', say.words(e)), e.code === 'access' && btn('small main', '重新登入', () => location.reload())]);
     return;
   }
-  $('wrong').textContent = state.paused ? '目前暫停所有人的直播。' : '';
+  keep($('wrong'), state.paused, () => state.paused && '目前暫停所有人的直播。');
   draw();
 }
 
@@ -206,7 +206,7 @@ const onair = u => (u.drops < 3 ? light('on', '直播中') : [...light('care', '
 function user(u, i) {
   const now = u.state === 'invited' ? light('', '等待接受邀請') : u.state === 'disabled' ? light('', '已停用') : u.barred != null ? light('', '已暫停') : u.on ? onair(u) : u.phone ? light('', '手機已連上，尚未開始直播') : light('', '未直播');
   return row([['', [u.nick, el('span', 'note', ` #${i + 1}`)]], ['允許直播', u.state === 'disabled' ? '不能直播' : allow(u), 'may'], ['狀態', two(now, u.state === 'invited' ? '還沒有設定手機' : MODE[u.mode])],
-    ['本月流量', two(`${gb(u.used)} / ${gb(u.quota_gb * 1e9)} GB`, u.last ? `上次直播：${when(u.last)}` : '還沒直播過'), 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(u)))]]);
+    ['本月流量', two(`${gb(u.used)} / ${gb(u.quota_gb * 1e9)} GB`, u.last ? (u.on ? `${when(u.last)} 開始直播` : `上次直播：${when(u.last)}`) : '還沒直播過'), 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(u)))]]);
 }
 
 /** 能對一個帳號做的事：[名稱, 會怎麼樣, 要做什麼, 很難反悔]。很難反悔的平常不搶眼，選到時才變紅，按下去還會再問一次。 */

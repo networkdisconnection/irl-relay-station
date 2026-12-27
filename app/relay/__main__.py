@@ -46,7 +46,7 @@ async def serve(conf):
     extras = Extras(conf, store, vault, accounts, engine)
     shared, access = conf.web / 'shared', Access(conf)
     pages = Files({'/': 'index.html'}, conf.web / 'admin', shared)
-    site = Site(conf, store, vault, accounts, engine, extras, proxies, Files(PAGES, conf.web / 'site', shared))
+    site = Site(conf, store, vault, accounts, engine, extras, proxies, Files(PAGES, conf.web / 'site', shared, host=conf.live_host))
     runners = []
     try:
         for app, listen in (

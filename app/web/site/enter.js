@@ -59,15 +59,11 @@ const turnstile = () => (loaded ||= new Promise((ok, no) => {
   document.head.append(s);
 }).catch(e => { loaded = null; throw e; }));
 
-/** 還沒登入時，中繼站會說的：human 要不要放 Cloudflare 的驗證，open 能不能自己註冊，mail 能不能用 Email 重設密碼，contact 怎麼聯絡管理員。 */
-const door = () => api('/api/me').then(() => ({}), e => { if (e.status === 401) return e.more; throw e; });
-
-/** 先問中繼站，再照它說的畫。 */
-function asked(root, draw) {
-  let stop = null;
-  door().then(told => { stop = draw(told); }).catch(e => root.append(el('div', 'enter', el('p', '', say.words(e)), btn('main', T.retry, () => location.reload()))));
-  return () => stop && stop();
-}
+/**
+ * 還沒登入時，中繼站會說的：human 要不要放 Cloudflare 的驗證，open 能不能自己註冊，mail 能不能用 Email 重設密碼，contact 怎麼聯絡管理員。
+ * 下面每一頁拿到的 told 就是這個，先問到了才畫（app.js 的 outside），所以整頁是一次出來的。
+ */
+export const door = () => api('/api/me').then(() => ({}), e => { if (e.status === 401) return e.more; throw e; });
 
 /**
  * Cloudflare 的驗證：確認來的是人，不是程式。中繼站有設定才會出現。action：在哪一頁，跟後端（turnstile.py）說好的。
@@ -78,13 +74,12 @@ function human(action, told) {
   let ts, id, token = '', wake = () => {}, hopeless = false;
   box.hidden = true;
   (async () => {
-    const { human: sitekey } = await told;
-    if (!sitekey) throw new Error('沒有驗證');
+    if (!told.human) throw new Error('沒有驗證');
     box.hidden = false;                              // 先把位置留好，不然等一下按鈕會跳開
     ts = await turnstile();
     if (!box.isConnected) return;                    // 載入的時候已經換頁了
     id = ts.render(box, {
-      sitekey, action, size: box.clientWidth < 300 ? 'compact' : 'flexible', language: T.lang === 'zh-Hans' ? 'zh-cn' : 'zh-tw', 'response-field': false,
+      sitekey: told.human, action, size: box.clientWidth < 300 ? 'compact' : 'flexible', theme: matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light', language: T.lang === 'zh-Hans' ? 'zh-cn' : 'zh-tw', 'response-field': false,
       callback: x => { token = x; wake(); }, 'expired-callback': () => { token = ''; }, 'error-callback': () => true });      // 出錯時它會自己再試
   })().catch(() => {
     box.hidden = hopeless = true;
@@ -119,21 +114,18 @@ function lead(card, input) {
 }
 
 /** 首頁的說明：這裡在做什麼、手機斷線時會怎麼樣、怎麼開始用。已經有帳號的人，按一下就帶到登入的表單。 */
-function intro(told, toLogin) {
+function intro({ open, contact }, toLogin) {
   const { front: F, val: V, stop3: S } = T, go = el('div', 'go');
   const scene = (title, ...of) => el('figure', '', el('figcaption', '', title), el('ol', 'route', ...stops([S.phone, S.relay, S.twitch].map((name, i) => ({ name, val: of[i][0], s: of[i][1] })), [of[0][1], of[2][1]])));
   const how = el('div', '', el('h3', '', F.how), el('ol', 'how', ...F.steps.map(([title, text]) => el('li', '', el('strong', '', title), el('span', 'note', text)))));
-  how.hidden = true;                                 // 從註冊開始的步驟，沒有開放註冊時照著做也沒有用
-  told.then(({ open, contact, lost }) => {
-    how.hidden = !open;
-    go.append(open ? to('main', T.signUp, '/join') : lost ? '' : el('div', 'shut', el('strong', '', T.closed[0]), contact ? reach(T.closed[2], contact) : ''), el('p', 'have', T.haveOne, aside(T.login, toLogin)));
-  });
+  how.hidden = !open;                                // 從註冊開始的步驟，沒有開放註冊時照著做也沒有用
+  go.append(open ? to('main', T.signUp, '/join') : el('div', 'shut', el('strong', '', T.closed[0]), contact ? reach(T.closed[2], contact) : ''), el('p', 'have', T.haveOne, aside(T.login, toLogin)));
   return el('section', 'intro', el('h2', '', F.title), el('p', '', F.text), el('p', '', F.more), go,
     el('div', 'scenes', scene(F.good, ['5.2 Mbps', 'ok'], [V.line, 'ok'], [F.seen, 'ok']), scene(F.lost, [V.none, 'down'], [V.again, 'ok'], [V.card, 'ok'])), how);
 }
 
-export function login(root, done) {
-  const told = door().catch(() => ({ lost: true })), user = name(), pass = secret('current-password'), check = human('login', told), side = el('div', 'door');
+export function login(root, done, told) {
+  const { mail, contact } = told, user = name(), pass = secret('current-password'), check = human('login', told), side = el('div', 'door');
   pass.required = true;
   const main = form(T.login, [field(T.userOr, user), field(T.pass, pass), reveal(pass), check.box], T.login, async () => {
     try {
@@ -147,10 +139,8 @@ export function login(root, done) {
   root.className = 'front';
   side.append(main);
   root.append(intro(told, () => lead(main, user)), side);
-  told.then(({ mail, contact }) => {
-    if (mail) main.append(aside(T.forgot, '/forgot'));
-    if (contact || !mail) side.append(el('div', 'enter', contact ? reach(mail ? T.report[1] : T.loginAsk, contact) : el('p', 'note', T.loginNote)));
-  });
+  if (mail) main.append(aside(T.forgot, '/forgot'));
+  if (contact || !mail) side.append(el('div', 'enter', contact ? reach(mail ? T.report[1] : T.loginAsk, contact) : el('p', 'note', T.loginNote)));
   return check.close;
 }
 
@@ -209,24 +199,24 @@ function byMail(root, told, kind, { title, note, more = [], inside, submit, data
 }
 
 /** 自己註冊。沒有開放的話，說明要怎麼辦。 */
-export const signUp = root => asked(root, told => {
+export function signUp(root, done, told) {
   const { open, contact } = told, user = name(), pass = fresh();
-  if (!open) return root.append(el('div', 'enter', el('h2', '', T.closed[0]), el('p', 'note', T.closed[1]), contact && reach(T.closed[2], contact), to('main', T.toLogin, '/')));
+  if (!open) return void root.append(el('div', 'enter', el('h2', '', T.closed[0]), el('p', 'note', T.closed[1]), contact && reach(T.closed[2], contact), to('main', T.toLogin, '/')));
   return byMail(root, told, 'join', {
     title: T.signUp, note: T.signUpNote, more: [el('details', '', el('summary', '', T.kept), kept())], submit: T.signUpDo,
     inside: [field(T.user, user, T.newUserNote), field(T.pass, pass, T.newPassNote), reveal(pass)], data: () => ({ login: user.value.trim(), password: pass.value }),
     after: [el('p', 'note', T.haveOne), to('', T.toLogin, '/')] });
-});
+}
 
 /** 忘記密碼。還不能寄信，或是帳號沒有設定 Email 的話，請管理員幫忙。 */
-export const forgot = root => asked(root, told => {
+export function forgot(root, done, told) {
   const { mail, contact } = told, pass = fresh(), help = ask => (contact ? reach(ask, contact) : el('p', 'note', T.loginNote));
-  if (!mail) return root.append(el('div', 'enter', el('h2', '', T.forgot), help(T.loginAsk), to('main', T.toLogin, '/')));
+  if (!mail) return void root.append(el('div', 'enter', el('h2', '', T.forgot), help(T.loginAsk), to('main', T.toLogin, '/')));
   return byMail(root, told, 'forgot', {
     title: T.forgot, note: T.forgotNote, submit: T.reset,
     inside: [field(T.newPass, pass, T.newPassNote), reveal(pass)], data: () => ({ password: pass.value }),
     after: [help(T.forgotAsk), to('', T.toLogin, '/')] });
-});
+}
 
 /** 登入以後設定或更改 Email：先寄驗證碼到新的，輸入對了才換。 */
 export async function changeMail(done) {
@@ -264,17 +254,20 @@ export function unlock(root, ctx) {
 /** 會保留哪些資料、保留多久。 */
 export const kept = () => el('dl', 'kept', ...T.keep.flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)]));
 
-/** 邀請連結（invite）和重設密碼的連結（reset）。 */
-export async function link(root, kind, code) {
-  let who;
-  try {
-    who = await api('/api/link', { kind, code });
-  } catch (e) {
-    if (e.code !== 'link') complain(e);
-    root.append(el('div', 'enter', el('h2', '', e.code === 'link' ? T.dead : T.err.offline), el('p', 'note', e.code === 'link' ? T.deadNote : ''),
-      btn('', e.code === 'link' ? T.toLogin : T.retry, () => (e.code === 'link' ? location.replace('/') : location.reload()))));
-    return;
-  }
+/** 邀請連結（invite）和重設密碼的連結（reset）。先問中繼站這個連結是給誰的，再回傳怎麼畫。 */
+export async function link(kind, code) {
+  let who, wrong;
+  try { who = await api('/api/link', { kind, code }); } catch (e) { wrong = e; }
+  return root => (wrong ? useless(root, wrong) : welcome(root, kind, code, who));
+}
+
+function useless(root, e) {
+  const dead = e.code === 'link';
+  if (!dead) complain(e);
+  root.append(el('div', 'enter', el('h2', '', dead ? T.dead : T.err.offline), el('p', 'note', dead ? T.deadNote : ''), btn('', dead ? T.toLogin : T.retry, () => (dead ? location.replace('/') : location.reload()))));
+}
+
+function welcome(root, kind, code, who) {
   const pass = fresh();
   if (kind === 'reset') {
     const user = name(who.login);

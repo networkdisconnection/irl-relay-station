@@ -111,12 +111,48 @@ await test('OBS 的場景檔照著約定（docs/obs-template.md），換成簡�
   assert.deepEqual(wrong, []);
 });
 
+/** 後端送出去之前會拿掉註解（web.py 的 NOTES），這裡用同一條規則。 */
+const NOTES = Object.fromEntries([...read(join(ROOT, 'app/relay/web.py')).matchAll(/'(\.\w+)': re\.compile\(rb'(.+?)', (re\.[^)]+)\)/g)].map(([, kind, rule, flags]) => [kind, new RegExp(rule, `g${flags.toLowerCase().replace(/re\.|[ |]/g, '')}`)]));
+const kindOf = f => f.slice(f.lastIndexOf('.')), bare = (f, text) => (NOTES[kindOf(f)] ? text.replace(NOTES[kindOf(f)], x => x.replace(/[^\n]/g, '')) : text);
+
+await test('送出去的程式只少了註解，其他都一樣', () => {
+  assert.deepEqual(Object.keys(NOTES), ['.js', '.css']);
+  const wrong = [], ok = text => { try { return Boolean(new vm.SourceTextModule(text, { initializeImportMeta() {} })); } catch { return false; } };
+  let n = 0;
+  for (const f of scripts) {
+    const text = read(f), sent = bare(f, text);
+    if (!ok(sent) || sent.split('\n').length !== text.split('\n').length || /^\s*(\/\/|\/\*)/m.test(sent)) wrong.push(show(f));
+    // 每一段都換成一定不通的字：還讀得通的話，表示那裡是一段文字，不是註解
+    for (const m of text.matchAll(NOTES['.js'])) { n++; if (ok(`${text.slice(0, m.index)}\n)(\n${text.slice(m.index + m[0].length)}`)) wrong.push(`${show(f)}：${m[0].slice(0, 40)}`); }
+  }
+  assert.deepEqual(wrong, []);
+  return `${n} 段註解`;
+});
+
+await test('貼網址時的預覽：標題、說明和圖都有，圖的大小跟寫的一樣', () => {
+  const page = read(join(sites.site, 'index.html')), says = Object.fromEntries([...page.matchAll(/<meta (?:name|property)="([\w:]+)" content="([^"]*)">/g)].map(([, k, v]) => [k, v])), png = readFileSync(join(sites.site, 'share.png'));
+  assert.deepEqual([says['og:title'], says['og:image'], says['twitter:card']], [`${tw.brand.join(' ')} — ${tw.front.title}`, 'https://live.example.com/share.png', 'summary_large_image']);
+  assert.ok(says.description === says['og:description'] && says.description.length <= 100, `${says.description.length} 個字`);
+  assert.ok(png.subarray(1, 4).toString() === 'PNG' && png.length <= 200_000, `${png.length} bytes`);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [Number(says['og:image:width']), Number(says['og:image:height'])]);
+  assert.ok(!('og:url' in says));                   // 邀請連結貼出去之後，有些軟體會改成打開 og:url，邀請碼就不見了
+  return `圖 ${Math.round(png.length / 1000)} KB`;
+});
+
 await test('不超過 100 KB，不連外面的資源', async () => {
-  const files = walk(sites.site).filter(f => !f.includes('/map/') && !/cn\.js|package\.json|o\.|agent|tick|sw\.js/.test(f));
-  const size = files.reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0);
+  // 從首頁開始，找出網站會載入的每一個檔案。浮層、控制頁和地圖是另外的頁面；兩種語言只會載入一種，長度差不多
+  const files = new Set(), follow = f => {
+    if (files.has(f) || f === 'cn.js') return;
+    files.add(f);
+    if (!/\.(js|html)$/.test(f)) return;
+    for (const [, name] of read(join(sites.site, f)).matchAll(/(?:from '\.\/|"\/s\/|URL\('\.\/|import\('\.\/)([\w.-]+)/g)) follow(name);
+  };
+  follow('index.html');
+  const size = [...files].reduce((n, f) => n + gzipSync(bare(f, read(join(sites.site, f)))).length, 0);
+  assert.ok(files.has('settings.js') && files.has('demo.js') && files.has('obs-template.json') && !files.has('o.js') && files.size > 20, [...files].join());
   assert.ok(size <= 100_000, `壓縮後 ${size}`);
   // 唯一的例外是登入和註冊時的 Cloudflare 驗證，它規定只能從那裡載入。載不到也能登入，見 enter.js。其他的只是連結
-  const allowed = new Set(['https://www.twitch.tv/${twitch}', 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', 'http://www.w3.org/2000/svg', 'https://open-meteo.com/', 'https://www.openstreetmap.org/copyright', ...Object.values((await load('apps.js')).APPS).map(([, url]) => url)]), wrong = [];
+  const allowed = new Set(['https://live.example.com/share.png', 'https://www.twitch.tv/${twitch}', 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', 'http://www.w3.org/2000/svg', 'https://open-meteo.com/', 'https://www.openstreetmap.org/copyright', ...Object.values((await load('apps.js')).APPS).map(([, url]) => url)]), wrong = [];
   for (const f of own) for (const [url] of read(f).matchAll(/https?:\/\/[^\s'"`)<]+/g)) if (!allowed.has(url)) wrong.push(`${show(f)}：${url}`);
   assert.deepEqual(wrong, []);
   return `整個網站 ${Math.round(size / 1000)} KB`;
@@ -157,8 +193,8 @@ await test('繁體裡沒有簡體字，簡體裡沒有繁體字', async () => {
 await test('懶人包幫忙取的裝置名稱，兩種語言都換得過去', async () => {
   const { called, speak } = await load('text.js'), names = T => [T.phoneName, T.pcName, T.watchName, T.loc, ...Object.values(T.putWhere).map(([x]) => x)];
   globalThis.document = { documentElement: {} };
-  for (const [now, mine, other] of [['tw', tw, cn], ['cn', cn, tw]]) {
-    await speak(now);
+  for (const [mine, other] of [[tw, cn], [cn, tw]]) {
+    speak(mine);
     assert.deepEqual([names(other).map(called), names(mine).map(called), called('阿海的 iPhone')], [names(mine), names(mine), '阿海的 iPhone']);
   }
   delete globalThis.document;
@@ -192,7 +228,17 @@ await test('後端每一個錯誤代號和事件都有文字', () => {
 
 // ── 直播頁的每一種狀態 ──
 
-const { behind, look, checks, happened } = await load('model.js'), { worded } = await load('text.js');
+const model = await load('model.js'), { fill, worded } = await load('text.js');
+/** 不換行的空格（text.js 的 tie）只影響折行，比對的時候當成一般的空格。 */
+const plain = x => JSON.parse(JSON.stringify(x ?? null).replaceAll('\u00a0', ' ')), [behind, look, checks, happened] = ['behind', 'look', 'checks', 'happened'].map(k => (...a) => plain(model[k](...a)));
+
+await test('數字和單位、按鈕的名稱、箭頭後面的字，不會拆成兩行', () => {
+  const shown = () => fill('超過 {n} 天，請按「設定 OBS」，再到“设置 → 视频”打開 App 的設定，或到「創作者儀表板 → 設定 → 實況」複製', { n: 90 }).replaceAll('\u00a0', '_');
+  assert.equal(shown(), '超過 90_天，請按「設定_OBS」，再到“设置_→_视频”打開 App 的設定，或到「創作者儀表板 →_設定 →_實況」複製');
+  globalThis.innerWidth = 390;                       // 手機上，名稱在空格的地方換行，才不會變成「設／定 OBS」
+  assert.equal(shown(), '超過 90_天，請按「設定 OBS」，再到“设置 →_视频”打開 App 的設定，或到「創作者儀表板 →_設定 →_實況」複製');
+  delete globalThis.innerWidth;
+});
 const said = Object.fromEntries([['tw', tw], ['cn', cn]].map(([k, raw]) => [k, Object.fromEntries(['ios', 'and'].map(ph => [ph, worded(raw, raw.phone[ph])]))]));      // 換成那種手機的說法，跟網頁一樣
 const PHONE = { kind: 'srt', kbps: 5000, wait: 3000, rtt: 40, loss: .4, lost: 3, size: [1920, 1080], tracks: ['H264', 'MPEG-4 Audio'], ok: true, wrong: null };
 const base = { t: 'state', at: 10_000, state: 'ok', mode: 'relay', air: 'on', since: 6000, auto: true, tried: true, hold: false, gone: null, left: null, phone: PHONE, prog: null, refused: null, obs: null, pc: true,

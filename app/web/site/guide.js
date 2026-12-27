@@ -1,7 +1,7 @@
 // 懶人包：選好怎麼播，只列出要做的步驟。會產生碼的步驟，做完當場就能試播。
 // 要不要用電腦，選的是 no、out、cn，對應的直播方式是 relay、obs、via。
 import { APPS, importing, paced, quality, WAITS } from './apps.js';
-import { api, btn, copy, el, keep, toast } from './dom.js';
+import { btn, copy, el, keep, toast } from './dom.js';
 import { reach } from './enter.js';
 import { act, checklist, through } from './live.js';
 import { checks, passable } from './model.js';
@@ -11,7 +11,7 @@ import { call, load, me } from './session.js';
 import { target } from './settings.js';
 import { fill, lang, phone as handset, suit, T, worded } from './text.js';
 
-const MODES = { no: 'relay', out: 'obs', cn: 'via' }, LOOK = { pc: 'cards', cam: 'tiles', app: 'cards' };      // 沒寫的都是一條分成幾格
+const MODES = { no: 'relay', out: 'obs', cn: 'via' }, LOOK = { pc: 'cards', app: 'cards' };      // 沒寫的都是一條分成幾格
 const mine = () => Object.keys(MODES).find(k => MODES[k] === me.mode);
 
 /** 上次選的走法，只記在這個瀏覽器。 */
@@ -49,7 +49,8 @@ function save(name, text) {
 /** 貼進 Moblin 的文字小工具，它就會自己換成當時的內容。 */
 const OWN = '{city} {conditions} {temperature}\n{speed}  {distance}\n{subtitles}';
 
-export function guide(root, ctx) {
+/** asked：OBS 的場景檔。got：換頁之前已經拿到的那一份，見 app.js。 */
+export function guide(root, ctx, asked, got) {
   const { feed, go } = ctx, pick = remembered();
   if (['pc', 'agent'].includes(ctx.spot)) pick.pc = me.mode === 'relay' ? 'out' : mine();   // 按了「設定 OBS」過來的：上次選的是別的，也要看得到電腦的步驟
   if (ctx.spot === 'watch') pick.pc = 'no';
@@ -72,9 +73,9 @@ export function guide(root, ctx) {
     draw();
   }, LOOK[k])]));
   // 上面是設備；下面是調校，大多數人用不到，所以收起來。上次選過的話就打開，才看得到選了什麼。最上面一行寫現在選了哪些，往下選的時候也看得到
-  const { net, lat, fps, fmt, ...usual } = asks, sum = el('b'), extra = el('small'), more = el('details', '', el('summary', '', el('span', '', T.extra, ' ', extra)), el('div', 'deep', net, lat, fps, fmt));
+  const { net, lat, fps, fmt, ...usual } = asks, sum = el('p', 'sum'), extra = el('small'), more = el('details', '', el('summary', '', el('span', '', T.extra, ' ', extra)), el('div', 'deep', net, lat, fps, fmt));
   more.open = pick.net !== 'one' || pick.lat !== '3' || pick.fps !== '30' || pick.fmt !== 'avc';
-  pickers.append(el('p', 'sum', T.sum, sum), ...Object.values(usual), more);
+  pickers.append(sum, ...Object.values(usual), more);
 
   /** 一個步驟。換了選項才多出來的、內容不一樣的，會亮一下。 */
   function step([title, body], ...more) {
@@ -188,7 +189,7 @@ export function guide(root, ctx) {
     return li;
   }
 
-  let template = null, was = null, now = null;       // 上一次和這一次畫了哪些站、哪些步驟
+  let template = got && JSON.stringify(got), was = null, now = null;       // 上一次和這一次畫了哪些站、哪些步驟
   function draw() {
     const ios = pick.ph === 'ios', pcs = pick.pc !== 'no', via = pick.pc === 'cn', obs = pick.pc === 'out', cam = pick.cam, two = pick.net === 'two', any = cam === 'none' && !two, at = {};
     const app = ios ? 'ios' : any ? pick.app : 'iw';           // Android 上只有 IRLwhatever 能接 DJI、GoPro，也只有它能同時用兩個網路（docs/decisions.md 的「聚合」）
@@ -207,8 +208,9 @@ export function guide(root, ctx) {
     faq.replaceChildren(el('h2', '', T.faq), ...T.qa.filter(([, , only]) => only !== 'cn' || !trial).map(([q, a, only]) => el('details', '', el('summary', '', q), el('p', 'note', a), only === 'cmds' ? commands(pcs) : '')), me.contact ? reach(T.report[1], me.contact) : '');
     const names = [...(cam === 'none' ? [] : [[cam === 'dji' ? 'DJI' : 'GoPro', 'RTMP']]), [T.pick.ph[1][pick.ph], two ? 'SRTLA' : 'SRT'], [T.stop3.relay, pcs ? 'SRT' : 'RTMPS'],
       ...(pcs ? [['OBS', via ? 'SRT' : 'RTMPS']] : []), ...(via ? [[T.stop3.relay, 'RTMPS']] : []), ['Twitch']];
-    // 網路和延遲改過才寫。不換行的空格：一項不會被拆成兩行，點也不會跑到行首
-    sum.textContent = [T.short[pick.pc], T.pick.ph[1][pick.ph], !ios && APPS[app][0], cam !== 'none' && names[0][0], two && T.pick.net[1].two, pick.lat !== '3' && fill(T.short.lat, { n: pick.lat }), `${q.fps} FPS`, q.codec].filter(Boolean).map(x => x.replaceAll(' ', '\u00a0')).join('\u00a0· ');
+    // 網路和延遲改過才寫
+    const items = [T.short[pick.pc], T.pick.ph[1][pick.ph], !ios && APPS[app][0], cam !== 'none' && names[0][0], two && T.pick.net[1].two, pick.lat !== '3' && fill(T.short.lat, { n: pick.lat }), `${q.fps} FPS`, q.codec];
+    sum.replaceChildren(el('span', '', T.sum), ...items.filter(Boolean).map(x => el('b', '', x)));
     const route = el('ol', names.length > 4 ? 'route long' : 'route', ...stops(names.map(([name]) => ({ name, val: '', s: 'way' })), names.map(([, by]) => by && 'way')));
     route.dataset.n = names.length;
     [...route.children].forEach((li, i) => {
@@ -251,7 +253,7 @@ export function guide(root, ctx) {
 
   draw();
   // 拿不到場景檔的範本時，改成列出三個網址讓人自己加
-  if (!trial) api(new URL('./obs-template.json', import.meta.url)).then(t => { template = JSON.stringify(t); if (pick.pc !== 'no' && !pc) { now = null; draw(); } }).catch(() => {});
+  if (asked && !got) asked.then(t => { template = JSON.stringify(t); if (pick.pc !== 'no' && !pc) { now = null; draw(); } }).catch(() => {});
   const off = feed.listen(() => testing());
   return off;
 }

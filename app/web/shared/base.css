@@ -1,7 +1,7 @@
 /* 使用者的網站和管理頁共用：顏色、字、卡片、按鈕、對話框、表格。沒有任何外部資源。 */
 :root{
   color-scheme:light dark;
-  --back:#eef1f2; --page:#fff; --ink:#101314; --ink2:#4b5559; --rule:#d3d9db; --edge:#8b969b; --fill:#eef1f2;
+  --back:#eef1f2; --page:#fff; --ink:#101314; --ink2:#4b5559; --rule:#d3d9db; --edge:#8b969b; --fill:#eef1f2; --chosen:#e1e7e9;
   --go:#00693e; --care:#ffcd00; --stop:#c4122f; --rest:#0a4da2; --bad:#b3122a; --warn:#8f5f00; --info:#0a4da2; --lit:#00693e;
   --band-care:#ffe98a; --band-stop:#f3b6bf;
   --num:"DIN Alternate",Bahnschrift,"Roboto Condensed",Roboto,system-ui,sans-serif;
@@ -9,11 +9,14 @@
 }
 html[lang="zh-Hans"]{--han:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC"}
 @media (prefers-color-scheme:dark){:root{
-  --back:#0f1213; --page:#1a1e20; --ink:#f2f4f4; --ink2:#a8b2b6; --rule:#363e42; --edge:#6b767b; --fill:#2a3033;
+  --back:#0f1213; --page:#1a1e20; --ink:#f2f4f4; --ink2:#a8b2b6; --rule:#363e42; --edge:#6b767b; --fill:#2a3033; --chosen:#3a4348;
   --go:#00774a; --bad:#ff919d; --warn:#ffcd00; --info:#7fb0f5; --lit:#3ecf8e; --band-care:#6b5700; --band-stop:#6d1f2b}}
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overflow-y:scroll}      /* 短的那幾頁也留著捲軸的位置，換頁時才不會左右晃 */
 body{margin:0;background:var(--back);color:var(--ink);font:400 1rem/1.6 system-ui,-apple-system,var(--han),sans-serif}
+/* 寬的畫面上，中文在標點和空格的地方換行，才不會斷成「每／次」。手機照一般的規則：一行只有十幾個字，很多行會變得很短，一句話剛好多一個字時，標點還會跑到行首 */
+@media (min-width:700px){body{word-break:keep-all;overflow-wrap:anywhere}}
+h2,h3,summary{text-wrap:balance}
 h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}
 ol,ul{list-style:none}
 button,select,input{font:inherit;color:inherit}
@@ -34,7 +37,8 @@ main{max-width:1160px;margin:0 auto;padding:12px 12px 48px}
 section{background:var(--page);border-radius:16px;padding:16px 18px 20px}
 section h2{font-size:1.125rem;font-weight:700;line-height:1.5}
 .row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}
-.note{color:var(--ink2);font-size:.9375rem;text-wrap:pretty}
+.note{color:var(--ink2);font-size:.9375rem;text-wrap:balance}
+@media (min-width:700px){.note{text-wrap:pretty}}
 .note a{color:inherit}
 .wrong{color:var(--bad);font-weight:600}
 .wrong:empty{display:none}
@@ -43,7 +47,7 @@ section h2{font-size:1.125rem;font-weight:700;line-height:1.5}
 .meter i{display:block;height:100%;background:var(--ink)}
 .meter i.over{background:var(--stop)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;border:2px solid var(--ink2)}
-.dot.on{background:var(--go);border-color:var(--go)}
+.dot.on{background:var(--lit);border-color:var(--lit)}
 .dot.bad{background:var(--stop);border-color:var(--stop)}
 .dot.care{background:var(--care);border-color:var(--warn)}
 table{border-collapse:collapse;width:100%;font-size:.9375rem}
@@ -68,14 +72,14 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;font-weight:700}
 legend:empty{display:none}
 /* 一題單選：整塊都能按。裡面還是真的單選鈕，鍵盤和報讀軟體照樣能用。
-   選到的是底色、細框和粗字。白底黑字（深色時）不用，那是「下一步」的按鈕 */
+   選到的是底色、細框和粗字，底色比一般的灰再重半階，掃一眼就看得到。白底黑字（深色時）不用，那是「下一步」的按鈕 */
 .pick{margin-top:8px}
 .pick label{position:relative;display:grid;min-width:0;min-height:44px}
 .pick input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.pick span{display:grid;align-content:center;border:1px solid var(--edge);border-radius:12px;line-height:1.35;text-wrap:balance}
+.pick span{display:grid;align-content:center;border:1px solid var(--edge);border-radius:12px;line-height:1.35;text-wrap:balance;word-break:keep-all;overflow-wrap:break-word}
 .pick b{font-weight:600}
 .pick small{color:var(--ink2);font-size:.875rem;line-height:1.45}
-.pick input:checked+span{border-color:var(--ink);background:var(--fill)}
+.pick input:checked+span{border-color:var(--ink);background:var(--chosen);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}
 .pick input:checked+span b{font-weight:700}
 .pick input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
 .pick input:disabled{cursor:not-allowed}
@@ -84,10 +88,11 @@ legend:empty{display:none}
 /* seg：兩三個很短的選項，共用一個外框。兩個的話一人一半，三個照字的長短分；選到的那一格，框剛好疊在外框上 */
 .seg{display:flex;border:1px solid var(--edge);border-radius:12px}
 .seg label{flex:1 1 0}
-.seg label:nth-last-child(n+3),.seg label:nth-last-child(n+3)~label{flex-basis:auto}
+.seg label:nth-last-child(n+3),.seg label:nth-last-child(n+3)~label{flex-basis:auto;min-width:min-content}
 .seg label:not(:has(:checked))+label:not(:has(:checked))::before{content:"";position:absolute;inset:12px auto;border-left:1px solid var(--rule)}
 .seg span,.tiles span{padding:4px 8px;font-size:.9375rem;text-align:center}
 .seg span{margin:-1px;border-color:transparent}
+@media (max-width:359px){.seg span{padding-inline:4px}}
 .seg input:not(:checked)+span b,.tiles input:not(:checked)+span b{color:var(--ink2)}
 .tiles,.cards{display:grid;gap:8px}
 /* tiles：長短不一的，排成兩欄，夠寬就三欄 */
@@ -100,7 +105,7 @@ legend:empty{display:none}
 @media (forced-colors:active){.pick input:checked+span{forced-color-adjust:none;background:Highlight;color:HighlightText}.pick input:checked+span *{color:inherit}}
 input[type=checkbox]:not(.sw){flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}
 input[type=text],input[type=email],input[type=password],input[type=number],textarea,select{display:block;width:100%;min-height:46px;margin-top:4px;padding:10px 12px;border:1px solid var(--ink2);border-radius:8px;background:var(--page);font-weight:400}
-textarea{min-height:104px;font:inherit;font-weight:400;line-height:1.5;color:inherit;resize:vertical}
+textarea{min-height:104px;font:inherit;font-weight:400;line-height:1.5;color:inherit;resize:vertical;word-break:normal}
 select{appearance:none;-webkit-appearance:none;padding-right:34px;text-overflow:ellipsis;background:linear-gradient(45deg,transparent 50%,var(--ink2) 50%) calc(100% - 18px) 55%/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,var(--ink2) 50%) calc(100% - 12px) 55%/6px 6px no-repeat,var(--page)}
 select:disabled{opacity:.6}
 .f+.note{margin-top:4px}

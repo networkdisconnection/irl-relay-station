@@ -3,6 +3,9 @@ import { api } from './dom.js';
 
 const QUIET = 10_000, GRACE = 3_000, WAITS = [1, 2, 4, 8, 15, 30];
 
+/** 手上比 at 還新、那份資料裡又沒有的：後端寫好那份資料、送過來的路上，這幾則先到了，要留著。 */
+const late = (had, got, at) => had.filter(x => x.at >= at && !got.some(y => y.at === x.at && y.who === x.who && y.text === x.text));
+
 export class Feed {
   constructor(gone) {
     Object.assign(this, { gone, state: null, build: '', points: [], events: [], lines: [], room: false, skew: 0, heard: 0, tries: 0, asked: 0, grace: 0, ws: null, on: false });
@@ -102,7 +105,7 @@ export class Feed {
       this.skew = m.at - Date.now() / 1000;
       this.state = m;
     }
-    if (m.t === 'hello') Object.assign(this, { points: m.points, events: m.events, lines: m.chat, room: m.room });
+    if (m.t === 'hello') Object.assign(this, { points: [...m.points, ...late(this.points, m.points, m.at)], events: m.events, lines: [...m.chat, ...late(this.lines, m.chat, m.at)], room: m.room });
     else if (m.t === 'point') this.points = [...this.points.filter(p => p.at > m.at - 600), m];
     else if (m.t === 'chat') this.lines = [...this.lines, ...m.lines].slice(-100);
     else if (m.t === 'event') {                      // 時間軸由後端合併，所以重問一次
