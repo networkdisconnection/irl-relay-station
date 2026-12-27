@@ -50,7 +50,7 @@ services:
 
   app:                         # 帳號、設定、浮層、狀態
     <<: [*safe, *online]
-    image: &app ${APP_IMAGE:-irl-relay-app@sha256:34ed90d4ff903c593e64cb4290e08b5eeb94255edb941cf89a9fd3f90c5075b8}
+    image: &app ${APP_IMAGE:-irl-relay-app@sha256:72859c9001b29aaed24528ef99f445dac5da674ec04f80239527b5fc04a9a712}
     environment: [LIVE_HOST, ADMIN_HOST, NODE_HOST, IN_SUFFIX, SRT_PORT, BOND_PORT, RTMPS_BIND, RTMPS_PORT, WEB_PORT, COMPOSE_PROFILES, ACCESS_TEAM, ACCESS_AUD, ADMIN_EMAIL, AGE_RECIPIENT, LINE_MBPS, TWITCH_CLIENT_ID, TURNSTILE_SITE_KEY, MAIL_HOST, MAIL_FROM, MAIL_REPLY]
     volumes:
       - ./data/db:/db

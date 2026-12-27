@@ -144,7 +144,7 @@ web_lane() {
 web() { node --no-warnings --experimental-vm-modules tests/web/check.mjs; }
 browser() { # Chrome 是 runner 本來就有的。中文字型：量版面用；zbar：確認 QR code 真的掃得到
 	update && packages fonts-noto-cjk zbar-tools || return 1
-	CI_OUT=$OUT timeout -k 20 900 node tests/web/browser.mjs      # 平常 9 分鐘
+	CI_OUT=$OUT timeout -k 20 900 node tests/web/browser.mjs      # 平常 10 分鐘
 }
 others() { # iPhone 的瀏覽器都是 WebKit。Firefox 是 runner 本來就有的
 	packages webkitgtk-webdriver libwebkit2gtk-4.1-0 xvfb xauth fonts-noto-cjk fonts-noto-color-emoji || return 1
