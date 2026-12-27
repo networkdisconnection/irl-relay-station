@@ -195,23 +195,30 @@ class Codes:
     寄信也有上限，不然別人可以用這裡一直寄信給不認識的人。
     """
     LIFE, TRIES, GAP = 15 * 60, 5, 60             # 同一個地址隔 60 秒才能再寄一次
-    SAME, NEAR = 5, 10                            # 一天最多寄幾封到同一個地址、同一個網段的人最多能要幾次
-    MOST = {'join': 100, 'forgot': 50, 'email': 50}      # 每一種一天最多幾封。分開算，才不會有人一直註冊，害別人不能重設密碼
+    SAME = 5                                      # 一天最多寄幾封到同一個地址
+    # 每一種信一天最多幾封：同一個網段的人，和全部加起來。分開算，才不會有人一直註冊，害別人不能重設密碼。
+    # 註冊不限制人數，所以放很寬（用手機上網的人，常常很多人共用一個網段）。不能完全沒有：有人惡意一直註冊的話，寄信的信箱會被停用
+    NEAR = {'join': 50, 'forgot': 10, 'email': 10}
+    MOST = {'join': 500, 'forgot': 50, 'email': 50}
 
     def __init__(self, clock=time.monotonic):
         self._clock, self._codes, self._sent = clock, {}, deque()
 
+    def recent(self, kind):
+        """最近 24 小時的這一種信，是哪些網段的人要的，一封一個。"""
+        while self._sent and self._clock() - self._sent[0][0] > DAY:
+            self._sent.popleft()
+        return [net for _, k, _, net in self._sent if k == kind]
+
     def allow(self, kind, to, net):
         """現在能不能寄。"""
-        t = self._clock()
-        while self._sent and t - self._sent[0][0] > DAY:
-            self._sent.popleft()
+        t, recent = self._clock(), self.recent(kind)
         same = [at for at, _, a, _ in self._sent if a == to]
         if same and t - same[-1] < self.GAP:
             raise Refused('soon', 429, seconds=int(self.GAP - t + same[-1]) + 1)
         if len(same) >= self.SAME:
             raise Refused('later', 429)
-        if sum(n == net for *_, n in self._sent) >= self.NEAR or sum(k == kind for _, k, *_ in self._sent) >= self.MOST[kind]:
+        if recent.count(net) >= self.NEAR[kind] or len(recent) >= self.MOST[kind]:
             raise Refused('letters', 429)
 
     def new(self, kind, to, net):

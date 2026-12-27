@@ -78,7 +78,7 @@ class Phone:
 
     def __init__(self, world, user, kbps=5000, kind='srt', tracks=GOOD):
         self.world, self.path, self.name, self.kbps, self.kind = world, f"live/{user.code}", user.device, kbps, kind
-        self.rx, self.nets, self.moves = 0, None, 0
+        self.rx, self.nets, self.moves, self.wait = 0, None, 0, None
         self.rtt = 40.0
         world.api.track[self.path] = tracks
         self.connect()
@@ -98,7 +98,7 @@ class Phone:
     def conn(self):
         srt, n = self.kind == 'srt', self.rx // 1316
         return Conn(self.kind, self.id, 'publish', self.path, self.name, False, self.rx, 0,
-                    self.rtt if srt else None, (n // 200, n // 200, n) if srt else None, nets=self.nets, moves=self.moves)
+                    self.rtt if srt else None, (n // 200, n // 200, n) if srt else None, nets=self.nets, moves=self.moves, wait=self.wait if srt else None)
 
 
 class Browser:

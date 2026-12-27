@@ -3,6 +3,7 @@ import asyncio
 import unittest
 
 from support import Phone, World
+from relay.errors import Refused
 
 
 class Computer(World):
@@ -289,6 +290,87 @@ class Computer(World):
         self.assertEqual(self.channel(f)['mode'], 'obs')                 # 下一場還是用電腦播
         self.assertNotIn('forward', self.config())
 
+    async def test_connect_again(self):
+        """重新連接畫面：踢掉 OBS 接收手機畫面的連線，它會自己再接上，不算斷線。聊天室的 !f 沒有用的時候不做，並說明原因。"""
+        async def ask():
+            try:
+                await self.engine.do(f.uid, 'rewire', by='chat')
+            except Refused as e:
+                return e.code
+        f, o, phone = await self.ready()
+        reader = f'read-{f.uid}'
+        await f.post('/api/me/live', do='start')
+        await self.seconds(30)
+        self.assertIsNone(await ask())
+        self.assertEqual([c.id for c in self.api.kicked], [reader])
+        o.pulls = False                                                  # OBS 要過幾秒，才會自己再接上
+        await self.seconds(4)
+        s = await self.state(f)
+        self.assertEqual((o.scene, s['state'], s['events'][0]['kind'], s['events'][0]['info']), ('馬上回來', 'join', 'rewire', {'by': 'chat'}))
+        self.assertEqual(await ask(), 'rewired')
+        o.pulls = True
+        await self.seconds(25)
+        s = await self.state(f)
+        self.assertEqual((o.scene, s['state'], s['drops']), ('實況', 'ok', 0))
+        self.assertEqual(await ask(), 'rewired')                         # 還沒滿 30 秒
+        await self.seconds(1)
+        self.assertIsNone(await ask())
+
+        await self.seconds(31)                                           # 沒有用的時候：問題在手機的訊號
+        for kbps, state in (780, 'low'), (300, 'frozen'), (0, 'lost'):
+            phone.kbps = kbps
+            await self.seconds(20)
+            self.assertEqual(((await self.state(f))['state'], await ask()), (state, 'phoneweak'))
+        phone.vanish()
+        await self.seconds(15)
+        self.assertEqual(await ask(), 'nophone')
+        phone.kbps = 5000
+        phone.connect()
+        o.pulls = False
+        await self.seconds(20)
+        self.assertEqual(await ask(), 'noread')                          # OBS 本來就沒有在接收
+        o.pulls = True
+        await self.seconds(20)
+        self.assertEqual([c.id for c in self.api.kicked], [reader] * 2)
+        for _ in range(2):                                               # 網頁上的按鈕看得到現在的狀況，不用等
+            self.assertEqual((await f.post('/api/me/live', do='rewire'))[0], 200)
+            await self.seconds(1)
+        self.assertEqual([c.id for c in self.api.kicked], [reader] * 4)
+        self.assertEqual((await self.state(f))['events'][0]['info'], {'by': 'me'})
+        self.assertNotIn(phone.id, [c.id for c in self.api.kicked])
+
+    async def test_only_the_control_page(self):
+        """控制頁沒有連上，OBS 還在播：可以單獨再產生一個。不換直播方式，也不動 OBS 正在用的其他碼，所以直播中也可以。"""
+        f, o, phone = await self.ready()
+        await f.post('/api/me/live', do='start')
+        o.dead, page = True, o.ws                                        # 替身的控制頁不見了，OBS 照樣拉畫面
+        await page.close()
+        o.pull = lambda phones: [self.reader]
+        self.reader = next(c for c in self.api.list if c.path == f'live/{f.code}' and c.state == 'read')
+        await self.seconds(20)
+        s = await self.state(f)
+        self.assertEqual((s['state'], s['agent'], s['obs'] is not None), ('noobs', None, True))              # 網頁靠這兩個分辨是 OBS 不見了，還是只有控制頁
+        before = dict(self.channel(f)), self.config()
+        status, r = await f.post('/api/me/obs', label='電腦', agent=True)
+        self.assertEqual((status, set(r)), (200, {'name', 'agent'}))
+        self.assertTrue(r['agent'].startswith('https://live.irl.test/agent#'))
+        self.assertEqual((dict(self.channel(f)), self.config()), before)
+        self.assertEqual([k['kind'] for k in (await f.get('/api/me/keys'))[1]['keys']], ['publish', 'read', 'agent'])
+        self.assertEqual((await self.state(f))['events'][0]['kind'], 'agent')
+        again = await self.computer(f, setup={**o.setup, 'agent': r['agent']}, streaming=True, scene='實況')
+        await self.seconds(8)
+        self.assertEqual((await f.post('/api/me/live', do='away'))[1]['state'], 'away')
+        self.assertEqual(again.scene, '暫離')
+        self.assertEqual((await f.post('/api/me/revoke', name=r['name']))[0], 200)                           # 可以單獨作廢，直播不受影響
+        for _ in range(500):
+            if again.closed:
+                break
+            await asyncio.sleep(.01)
+        self.assertEqual((again.closed, self.channel(f)['air'], self.api.kicked), (4001, 'on', []))
+        self.assertEqual([(await f.post('/api/me/obs', label='電腦', agent=True))[0] for _ in range(4)], [200, 200, 200, 409])
+        for odd in 'true', 1, None:                                      # 不是剛好 true 的，就是要加整台電腦：直播中還是不行
+            self.assertEqual((await f.post('/api/me/obs', label='電腦', agent=odd))[1]['error'], 'onair')
+
     async def test_solo_needs_a_twitch_key_and_a_phone(self):
         f = await self.user(key=None)
         await self.computer(f)
@@ -327,8 +409,10 @@ class Computer(World):
         ws = await self.door('/ws/agent', (await f.post('/api/me/obs'))[1]['agent'].split('#')[1])
         hello = await ws.receive_json(timeout=5)
         self.assertEqual((hello['t'], hello['lang'], hello['names']['brb'], hello['auto']), ('hello', 'tw', ['馬上回來', '马上回来'], ['live', 'low', 'brb']))
+        self.assertIsNone((await self.state(f))['agent'])                # 連上了，但是還不知道 OBS 是什麼樣子：不能說「OBS 不允許從這裡開始」
         await ws.send_json({'t': 'obs', 'level': 5, 'scenes': ['實況'], 'scene': '實況', 'streaming': False})
         self.assertEqual(await ws.receive_json(timeout=5), {'t': 'ok', 'alone': True})
+        self.assertEqual((await self.state(f))['agent'], {'scene': 'live', 'streaming': False, 'full': True})
 
     async def test_strange_reports(self):
         f, o, phone = await self.ready()

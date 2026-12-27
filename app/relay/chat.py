@@ -18,7 +18,7 @@ from .store import now
 
 log = logging.getLogger('chat')
 NAME = re.compile(r'[A-Za-z0-9_]{3,25}')
-ORDERS = {'!start': 'start', '!brb': 'away', '!back': 'back', '!stop': 'stop'}       # 整則留言只有這個字才算
+ORDERS = {'!start': 'start', '!brb': 'away', '!back': 'back', '!f': 'rewire', '!fix': 'rewire', '!stop': 'stop'}       # 整則留言只有這個字才算
 LINE = re.compile(r'(?:@(\S+) )?(?::(\S+) )?([A-Z0-9]+)(?: #\S+)?(?: :(.*))?')
 
 

@@ -18,7 +18,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from .errors import Refused
-from .live import ARRIVE, BACK, HUMAN, LAG, SILENT, TRIED, TWITCH, Live, decide, here, left, source, takes, tried, vanished
+from .live import ARRIVE, BACK, HUMAN, LAG, REWIRE, SILENT, TRIED, TWITCH, Live, decide, here, left, source, takes, tried, vanished
 from .loop import every, where
 from .mtx import NotApplied
 from .obs import AUTO, DOWN, FULL, SWITCH
@@ -488,7 +488,9 @@ class Engine:
             await asyncio.sleep(.2)
         else:
             raise Refused('notlive', 503)
-        self.note(ch['user_id'], 'away', by=by)
+        # OBS 會送回來，卻切不了它的場景：寫出原因，不然對方只覺得「進不了暫離」
+        why = {} if ch['mode'] != 'via' else {'card': 'noobs' if not here(obs) else 'obslevel' if obs.level < SWITCH else 'noscene'}
+        self.note(ch['user_id'], 'away', by=by, **why)
 
     async def _back(self, ch, live, by):
         if ch['away']:
@@ -504,10 +506,26 @@ class Engine:
         self.note(ch['user_id'], 'back', by=by)
 
     async def _rewire(self, ch, live, by):
-        """踢掉 OBS 的拉流連線，OBS 會自己重連。"""
-        mine = {c.id for c in live.readers}
+        """踢掉 OBS 的拉流連線，OBS 會自己重連。
+
+        在聊天室下指令的人看不到「直播」頁，也常常是看到畫面破了就打。所以做了也沒有用的時候不做，並寫出原因：
+        觀眾會白白看到十秒的「馬上回來」。網頁上的按鈕不擋，那裡看得到現在的狀況。
+        """
+        t = mono()
+        if by == 'chat':
+            if ch['mode'] == 'relay':
+                raise Refused('norewire', 409)
+            if t - live.rewired < REWIRE:         # 先看這個：剛踢掉的這幾秒，OBS 本來就不在
+                raise Refused('rewired', 429)
+            if live.since is None:
+                raise Refused('nophone', 409)
+            if live.silent(t) or live.weak or live.frozen:
+                raise Refused('phoneweak', 409)
+            if not live.readers:
+                raise Refused('noread', 409)
+        live.rewired, mine = t, {c.id for c in live.readers}
         await self.api.kick(lambda c: c.id in mine)
-        self.note(ch['user_id'], 'rewire')
+        self.note(ch['user_id'], 'rewire', by=by)
 
     async def kick_key(self, name):
         """作廢一把碼之後踢線。要先確認設定檔生效再踢，不然它會用舊的碼連回來。"""
@@ -588,7 +606,8 @@ class Engine:
             'prog': prog and {**prog, 'line': live.prog.line() if ch['air'] != 'on' else None},
             'obs': obs, 'drops': self.drops(ch), 'out': live.forward, 'block': live.block, 'reason': ch['barred'] or '', 'solo': BACK.get(ch['solo']),
             'pc': self._ready_pc(uid, ch['mode']),
-            'agent': o and o.alive and {'scene': o.scene, 'streaming': o.streaming, 'full': o.level >= FULL} or None,
+            # 剛連上、還沒回報過的不算：那一兩秒會說成「OBS 不允許從這裡開始直播」
+            'agent': o and o.alive and o.known and {'scene': o.scene, 'streaming': o.streaming, 'full': o.level >= FULL} or None,
             'line': live.line() if ch['air'] != 'on' else None, 'backup': self.conf.rtmps_open,
             'used': {'live': self._session(uid, live), 'month': self.month(uid), 'quota': ch['quota_gb'] * GB}}
 

@@ -40,7 +40,7 @@ COOKIE = '__Host-sid'
 TWITCH_KEY = re.compile(r'live_[A-Za-z0-9_]{10,100}')
 PAGES = {'/': 'index.html', '/join': 'index.html', '/forgot': 'index.html', '/i': 'index.html', '/r': 'index.html', '/m': 'index.html', '/o': 'o.html', '/agent': 'agent.html',
          '/sw.js': 'sw.js'}                                        # 要放在最上層，才管得到 /o 和 /agent
-MOST = {'publish': 5, 'read': 3, 'overlay': 6, 'loc': 5}       # 一個人每種碼最多幾把
+MOST = {'publish': 5, 'read': 3, 'agent': 3, 'overlay': 6, 'loc': 5}       # 一個人每種碼最多幾把
 TILE = re.compile(r'[a-z0-9-]{1,40}\.pmtiles')                 # 地圖資料的檔名，有放才有地圖
 PIECE = re.compile(r'bytes=(\d{1,12})-(\d{1,12})')               # 一小段，頭尾都要寫
 CITIES = [[k, tw, cn] for k, (tw, cn, *_) in features.CITIES.items()]
@@ -350,7 +350,6 @@ class Site:
         if not self._joinable():
             raise Refused('closed', 403)
         to, net = address(d.get('email', '')), self.proxies.net(request)
-        self.accounts.joinable(net)
         self.codes.allow('join', to, net)
         await self.turnstile.must(d.get('human'))
         code, who = self.codes.new('join', to, net), self.accounts.by_email(to)
@@ -361,7 +360,6 @@ class Site:
         if not self._joinable():
             raise Refused('closed', 403)
         to = address(d.get('email', ''))
-        self.accounts.joinable(self.proxies.net(request))
         self.codes.check('join', to, d.get('code', ''))
         uid = await self.accounts.join(str(d.get('login', '')), str(d.get('password', '')), to)
         self.codes.done('join', to)
@@ -631,10 +629,16 @@ class Site:
         """加一台電腦：拉畫面的網址、控制頁、浮層。瀏覽器拿這幾個值填進場景檔，碼只在這個回應裡出現一次。
 
         watch：只是想在電腦上看手機的畫面。只給拉畫面的網址，不改直播方式，所以直播中也可以加。
+        agent：只補一個控制頁。不改直播方式，也不動其他的碼，所以直播中也可以。
         via：電腦連不上 Twitch。多給一個 OBS 送回來用的網址；線路遠、掉包多，所以兩邊的緩衝都放大到 2 秒。
         """
         uid, watch, via, label = s['uid'], d.get('watch') is True, d.get('via') is True, d.get('label') or '電腦'
-        ch = self.engine.channel(uid)
+        ch, region = self.engine.channel(uid), self.core.val('SELECT region FROM users WHERE id=?', uid)
+        if d.get('agent') is True:
+            self._room_for(uid, 'agent')
+            name, secret = self.accounts.new_key(uid, 'agent', label)
+            self.engine.note(uid, 'agent', name=name)
+            return {'name': name, 'agent': self.accounts.link('agent', secret, region)}
         if ch['air'] != 'off' and not watch:
             raise Refused('onair', 409)
         self._room_for(uid, 'read')
@@ -649,7 +653,7 @@ class Site:
             self.accounts.revoke(uid, name)
             raise
         self.engine.note(uid, 'computer', name=name)
-        phrase, region = self.vault.open(ch['read_pass'], f'{uid}:read'), self.core.val('SELECT region FROM users WHERE id=?', uid)
+        phrase = self.vault.open(ch['read_pass'], f'{uid}:read')
 
         def srt(does, key, latency):              # 給 OBS（ffmpeg）用的，latency 的單位是微秒
             return (f"srt://{ch['code']}.{self.conf.in_suffix}:{self.conf.srt_port}?streamid={does}/{ch['code']}:{key[0]}:{key[1]}"

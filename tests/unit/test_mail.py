@@ -226,13 +226,17 @@ class Numbers(unittest.TestCase):
             self.assertIsNone(self.limit('join', AMY, f'n{i}'))
         self.t += 61
         self.assertEqual(self.limit('join', AMY, 'z'), 'later')
-        for i in range(Codes.NEAR):
+        for i in range(Codes.NEAR['join']):
             self.assertIsNone(self.limit('join', f'x{i}@example.com', 'near'))
         self.assertEqual([self.limit('join', 'y@example.com', 'near'), self.limit('join', 'y@example.com', 'far')], ['letters', None])
+        for i in range(Codes.NEAR['forgot']):     # 同一個網路有人一直註冊，還是可以重設密碼
+            self.assertIsNone(self.limit('forgot', f'w{i}@example.com', 'near'))
+        self.assertEqual(self.limit('forgot', 'v@example.com', 'near'), 'letters')
         n = 0
         while self.limit('join', f'm{n}@example.com', f'net {n}') is None:
             n += 1
-        self.assertEqual(n + Codes.SAME + Codes.NEAR + 1, Codes.MOST['join'])
+        self.assertEqual((n + Codes.SAME + Codes.NEAR['join'] + 1, len(self.codes.recent('join'))), (Codes.MOST['join'],) * 2)
+        self.assertGreater(Codes.MOST['join'], 450)                      # 註冊不限制人數，寄信的上限也要夠寬
         self.assertIsNone(self.limit('forgot', 'late@example.com', 'late'))                # 重設密碼的另外算
         self.t += 86401
         self.assertIsNone(self.limit('join', AMY, 'near'))

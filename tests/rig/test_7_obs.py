@@ -142,12 +142,14 @@ no_gap('換了格式，切回實況時也已經有畫面了', black()[len(dark):
 dark = black()
 
 section('網頁上按「重新接上畫面」')
+drops = state()['drops']
 f.do('rewire')
 ok = wait(scene_is('brb'), 10)
 back = wait(scene_is('live'), 40)
 check('OBS 自己重新連上，這段時間觀眾看到馬上回來', ok is not None and back is not None and wait(picture, 20) is not None, f'{ok} 秒後切過去，再 {back} 秒切回來')
 time.sleep(6)
 no_gap('切回來的時候，也已經有畫面了', black()[len(dark):])
+check('是我們叫它重新連接的，不算電腦斷線', state()['drops'] == drops, f"{drops} 次，之後 {state()['drops']} 次")
 
 section(f'控制頁一直沒顯示，放 {HIDDEN:g} 分鐘')
 odd, end = [], time.time() + HIDDEN * 60

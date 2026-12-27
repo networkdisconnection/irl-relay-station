@@ -611,8 +611,23 @@ class Via(World):
         self.assertNotIn('# on ', self.config())
         self.assertIn('forward', self.path_config(f'out/{f.code}'))
         self.assertIn(f'b-{f.code}', [c.user for c in self.api.kicked])
+        self.assertEqual((await self.state(f))['events'][0]['info'], {'by': 'me', 'card': 'noobs'})          # 觀眾看到的不是 OBS 的「暫離」場景，要說明原因
         self.assertEqual((await self.press(f, 'back'))['air'], 'on')
         self.assertIn(f'# on b-{f.code}', self.config())
+
+    async def test_away_says_why_obs_did_not_switch(self):
+        """控制頁連著，但是切不了場景：觀眾一樣看到離線卡，時間軸寫出原因。切得了的話，什麼都不用說。"""
+        f, o, phone = await self.on_air()
+        for change, card in (lambda: None, {}), (lambda: setattr(o, 'SCENES', [s for s in o.SCENES if s != '暫離']), {'card': 'noscene'}), (lambda: setattr(o, 'level', 3), {'card': 'obslevel'}):
+            change()
+            await o.report()
+            await self.engine.do(f.uid, 'away', 'chat')
+            s = await self.state(f)
+            self.assertEqual((s['state'], s['events'][0]['kind'], s['events'][0]['info']), ('away', 'away', {'by': 'chat', **card}))
+            self.assertEqual((o.scene == '暫離', self.channel(f)['away']), (not card, int(bool(card))))
+            if o.level > 3:
+                await self.engine.do(f.uid, 'back', 'chat')
+                await self.seconds(8)
 
     async def test_solo_and_back_to_the_computer(self):
         f, o, phone = await self.on_air()

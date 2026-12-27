@@ -8,6 +8,11 @@ export function toggle(title, note, on, change, off = false) {
   return el('label', 'hd', el('strong', '', title), Object.assign(flip(on, change), { disabled: off }), el('span', 'note', note));
 }
 
+/** 可以在聊天室輸入的指令。pc：搭配電腦的 OBS 時，有的指令意思不一樣，也多一個。 */
+export function commands(pc) {
+  return el('dl', 'cmds', ...T.cmds.map(([word, alone, obs]) => [word, (pc && obs) || alone]).filter(([, does]) => does).flatMap(([word, does]) => [el('dt', '', word), el('dd', '', does)]));
+}
+
 /** 下拉選單。options：{值: 文字} 或 [[值, 文字]]。 */
 export function choose(label, options, value, change, off = false) {
   const s = el('select');

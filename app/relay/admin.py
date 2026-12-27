@@ -16,12 +16,13 @@ from cryptography.hazmat.primitives.hashes import SHA256
 from . import __version__
 from .accounts import clean
 from .errors import Refused
-from .mail import address
+from .mail import Codes, address
 from .mtx import NotApplied
 from .turnstile import Turnstile
 from .web import answer, body, errors, security_headers
 
 SLOTS = 10               # 名額最多可以開到幾個。線路分給使用者的有 42 Mbps，再多就算不同時直播也太擠
+GUESTS = 200             # 只註冊的人，最多列出幾位。註冊不限制人數，這一頁每 5 秒就重新讀一次，不能全部都送
 
 
 def _b64(text):
@@ -134,13 +135,19 @@ class Admin:
                 'who': u['id'], 'nick': u['nick'], 'email': u['email'], 'state': u['state'], 'region': u['region'], 'node': u['node_id'], 'mode': u['mode'],
                 'on': on, 'phone': live.since is not None, 'drops': self.engine.drops(u), 'barred': u['barred'], 'used': self.engine.month(u['id']), 'quota_gb': u['quota_gb'],
                 'last': self.store.user(u['id']).val('SELECT max(started_at) FROM lives'), 'ask': asks.get(u['id'])})
-        came = {actor: net.split(' ')[0] if ' ' in net else '' for actor, net in self.core.all("SELECT actor,net FROM audit_log WHERE action='join'")}
+        # 等審核的一個都不能少，其他的列出最近用過的
+        guests = self.core.all("""SELECT id,login,email,created_at,seen_at FROM users WHERE state='guest' AND (id IN (SELECT user_id FROM asks WHERE answer='')
+            OR id IN (SELECT id FROM users WHERE state='guest' ORDER BY seen_at DESC, id DESC LIMIT ?)) ORDER BY id DESC""", GUESTS)
+        came = {actor: net.split(' ')[0] if ' ' in net else '' for actor, net in self.core.all(       # 只查列出來的這些人：人很多的時候，紀錄有好幾萬筆
+            f"SELECT actor,net FROM audit_log WHERE action='join' AND actor IN ({','.join('?' * len(guests))})", *(f"u{g['id']}" for g in guests))}
         return answer({
             'users': users, 'paused': self.store.get('paused') == '1',
             'guests': [{'who': g['id'], 'login': g['login'], 'email': g['email'], 'at': g['created_at'], 'seen': g['seen_at'], 'country': came.get(f"u{g['id']}", ''), 'ask': asks.get(g['id'])}
-                       for g in self.core.all("SELECT id,login,email,created_at,seen_at FROM users WHERE state='guest' ORDER BY id")],
+                       for g in guests],
+            'more': self.core.val("SELECT count(*) FROM users WHERE state='guest'") - len(guests),
             'join': {'on': self.store.get('join') == '1', 'lack': self._lack(), 'link': f'https://{self.conf.live_host}/',
-                     'slots': self.accounts.slots(), 'most': SLOTS, 'contact': self.store.get('contact', ''), 'reply': self.conf.mail_reply,
+                     'letters': [len(self.accounts.codes.recent('join')), Codes.MOST['join']], 'slots': self.accounts.slots(), 'most': SLOTS,
+                     'contact': self.store.get('contact', ''), 'reply': self.conf.mail_reply,
                      'notice': self.store.get('notice', ''), 'owner': self.conf.owner if self.mail.ready else ''},
             'mail': self.mail.bad and {'at': self.mail.bad[0], 'why': self.mail.bad[1]},
             'nodes': [{'id': n['id'], 'line_mbps': self.conf.line_mbps, 'cap_mbps': n['cap_mbps'], 'mbps': round(busy.get(n['id'], 0) / 1000, 1), 'ok': not self.engine.down}

@@ -201,6 +201,17 @@ figure .route{margin:12px -6px 0}
 .steps h3{font-size:1.1875rem;line-height:1.5;font-weight:700}
 .do{list-style:disc;padding-left:1.2em;margin-top:4px}
 .do li{padding:3px 0}
+ol.do{list-style:decimal;padding-left:1.5em}
+.when{margin:10px 0}
+.when li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--rule)}
+.when p{grid-column:1/-1}
+.tag{justify-self:start;border:1px solid var(--edge);border-radius:6px;padding:0 8px;font-size:.875rem;color:var(--ink2)}
+.tag.on{border-color:var(--fill);background:var(--fill);color:var(--ink)}
+@media (min-width:600px){.when li{grid-template-columns:5.5em 4.5em 1fr;align-items:baseline}.when p{grid-column:3}}
+.cmds{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:10px;font-size:.9375rem;color:var(--ink2)}
+.cmds dt{font-weight:600;color:var(--ink)}
+.cmds dd{text-wrap:pretty}
+details .cmds{margin-top:0;padding-bottom:14px}
 .steps .btn,.set .btn{margin:12px 10px 0 0}
 .steps .btn+.note,.steps .url+.note{margin-top:10px}
 .steps .note+.note{margin-top:6px}

@@ -120,10 +120,10 @@ class Stage(World):
         self.put(max_users=50, tiles=self.root / 'tiles', weather_url=f'http://{at}/weather', city_url=f'http://{at}/city', chat_url=f'ws://{at}/irc',
                  turnstile_url=f'http://{at}/siteverify', turnstile_key=self.root / 'turnstile.key')
         await self.mailing()
-        self.accounts.codes._clock, self.accounts.codes.NEAR = time.monotonic, 99       # 測試的人都從同一個地方來
+        self.accounts.codes._clock, self.accounts.codes.NEAR = time.monotonic, dict.fromkeys(self.accounts.codes.NEAR, 99)       # 測試的人都從同一個地方來
         self.twitch, self.extras.twitch.PACE = FakeTwitch(keep=600), 1
         self.put(**self.twitch.conf(f'127.0.0.1:{await self._listen(self.twitch.app())}'))
-        self.maker, self.rooms, self.cut, self.back, self.hole, self.stuck = Maker(self, bmp), set(), set(), {}, None, []
+        self.maker, self.rooms, self.cut, self.alone, self.back, self.hole, self.stuck = Maker(self, bmp), set(), set(), set(), {}, None, []
         await self.do_up()
         orders = web.Application()
         orders.router.add_post('/', self.order)
@@ -147,9 +147,9 @@ class Stage(World):
             for ch in self.engine.channels():
                 uid, code, pc = ch['user_id'], ch['code'], self.engine.obs.get(ch['user_id'])
                 self.api.sent[f'out/{code}'] = self.forced.get(uid) or ('forwarding' if ch['air'] != 'off' and ch['mode'] != 'obs' else 'idle'), sent
-                if pc and pc.alive and any(c.path == f'live/{code}' for c in conns):
-                    conns.append(Conn('srt', f'read-{uid}', 'read', f'live/{code}', 'o1', False, 0, sent, rtt=12.0, resent=.1))
-                conns += self.program(uid, f'prog/{code}', pc and pc.alive and pc.streaming)
+                if (uid in self.alone or pc and pc.alive) and any(c.path == f'live/{code}' for c in conns):
+                    conns.append(Conn('srt', f'read-{uid}', 'read', f'live/{code}', 'o1', False, 0, sent, rtt=12.0, resent=.1, wait=2000 if ch['mode'] == 'via' else 500))
+                conns += self.program(uid, f'prog/{code}', uid in self.alone or pc and pc.alive and pc.streaming)
             self.api.list = conns
             self.api.list = conns + self.writers()
             await asyncio.sleep(1)
@@ -163,7 +163,7 @@ class Stage(World):
         n, rx = self.back.setdefault(uid, [time.time(), 0])
         self.back[uid][1] += 4500 * 125
         self.api.track[path] = GOOD
-        return [Conn('srt', f'prog-{n}', 'publish', path, name, False, rx, 0, 60.0, (0, 0, rx // 1316))]
+        return [Conn('srt', f'prog-{n}', 'publish', path, name, False, rx, 0, 60.0, (0, 0, rx // 1316), wait=2000)]
 
     async def report(self):
         """後端寫的錯誤印出來，測試程式會看。"""
@@ -301,12 +301,23 @@ class Stage(World):
         if not mine:
             name = self.store.core.val("SELECT name FROM keys WHERE user_id=? AND kind='publish' AND bundle='' AND revoked_at IS NULL ORDER BY id DESC", who)
             mine = Phone(self, SimpleNamespace(code=code, device=name))
-        mine.kbps, mine.nets, mine.moves = kbps, nets, moves
+        mine.kbps, mine.nets, mine.moves, mine.wait = kbps, nets, moves, 3000
         self.api.track[mine.path] = {t: (1920, 1080) if t.startswith('H') else None for t in tracks} if tracks else GOOD
 
     async def do_computer(self, who, sends):
         """電腦的網路壞了或好了。壞的時候，OBS 還說自己在串流，畫面卻送不回來。"""
         (self.cut.discard if sends else self.cut.add)(who)
+
+    async def do_alone(self, who, on=True):
+        """OBS 好好的，還在播，只是控制頁不見了：來源被刪掉，或電腦連不到 Cloudflare。"""
+        (self.alone.add if on else self.alone.discard)(who)
+
+    async def do_crowd(self, n):
+        """一下子來了 n 個只註冊的人。0：讓他們都離開。"""
+        with self.store.core.tx():
+            self.store.core.run("DELETE FROM users WHERE login LIKE 'crowd%'")
+            for i in range(n):
+                self.store.core.run("INSERT INTO users(login,nick,state,created_at,seen_at) VALUES(?,'x','guest',?,?)", f'crowd{i}', int(time.time()), int(time.time()) + i)
 
     async def do_drops(self, who, times):
         """電腦剛剛斷線過幾次，每分鐘一次。"""

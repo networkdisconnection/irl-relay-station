@@ -136,6 +136,7 @@ await test('繁體和簡體的文字一一對應', () => {
   let n = 0;
   (function same(a, b, at) {
     if (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b)) return wrong.push(`${at}：種類不同`);
+    if (!['string', 'object'].includes(typeof a)) return wrong.push(`${at}：只能放字。數字到了網頁上會變成物件（text.js 的 worded）`);
     if (typeof a === 'string') {
       n++;
       if (holes(a) !== holes(b) || !a !== !b) wrong.push(`${at}：{…} 不同`);
@@ -191,7 +192,7 @@ await test('後端每一個錯誤代號和事件都有文字', () => {
 
 // ── 直播頁的每一種狀態 ──
 
-const { look, checks, happened } = await load('model.js'), { worded } = await load('text.js');
+const { behind, look, checks, happened } = await load('model.js'), { worded } = await load('text.js');
 const said = Object.fromEntries([['tw', tw], ['cn', cn]].map(([k, raw]) => [k, Object.fromEntries(['ios', 'and'].map(ph => [ph, worded(raw, raw.phone[ph])]))]));      // 換成那種手機的說法，跟網頁一樣
 const PHONE = { kind: 'srt', kbps: 5000, wait: 3000, rtt: 40, loss: .4, lost: 3, size: [1920, 1080], tracks: ['H264', 'MPEG-4 Audio'], ok: true, wrong: null };
 const base = { t: 'state', at: 10_000, state: 'ok', mode: 'relay', air: 'on', since: 6000, auto: true, tried: true, hold: false, gone: null, left: null, phone: PHONE, prog: null, refused: null, obs: null, pc: true,
@@ -225,7 +226,10 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['暫離', { ...base, state: 'away' }, '暫離中', 'rest', 'back* stop'],
     ['Twitch 收不到', { ...base, state: 'twitch', out: 'error' }, '無法連到 Twitch', 'stop', 'stop*'],
     ['選了 OBS，但還沒設定電腦', { ...OBS, air: 'off', state: 'obs0', agent: null, pc: false, phone: null }, '還沒有設定電腦', 'idle', 'setobs* relay'],
-    ['OBS 還沒連上', { ...OBS, air: 'off', state: 'obs0', agent: null }, 'OBS 還沒連上', 'idle', 'setobs* start-'],
+    ['OBS 還沒連上', { ...OBS, air: 'off', state: 'obs0', agent: null, obs: null }, 'OBS 還沒連上', 'idle', 'setobs* start-'],
+    ['手機連上了，OBS 還沒連上：不能說 OBS 也連上了', { ...OBS, air: 'off', state: 'ready', agent: null, obs: null }, 'OBS 還沒連上', 'idle', 'setobs* start-'],
+    ['OBS 收得到手機的畫面，只有控制頁沒連上', { ...OBS, air: 'off', state: 'ready', agent: null }, '控制頁沒有連上', 'idle', 'mend* start-'],
+    ['控制頁沒連上，手機也沒有聲音：先說聲音', { ...OBS, air: 'off', state: 'ready', agent: null, phone: { ...PHONE, tracks: ['H264'], ok: false, wrong: 'mute' } }, '沒有收到聲音', 'care', 'start*-'],
     ['OBS 準備好了', { ...OBS, air: 'off', state: 'ready', agent: { ...AGENT, scene: 'open' } }, '準備好了', 'idle', 'start*'],
     ['手機送 H.265，有 OBS 可以重新編碼', { ...OBS, air: 'off', state: 'ready', phone: { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'] }, agent: { ...AGENT, scene: 'open' } }, '準備好了', 'idle', 'start*'],
     ['手機送 H.265，只用手機播', { ...base, air: 'off', state: 'ready', phone: { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'], ok: false, wrong: 'codec' } }, '影像格式不符', 'care', 'start*-'],
@@ -235,7 +239,8 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['OBS 還在開場畫面', { ...OBS, agent: { ...AGENT, scene: 'open' } }, '直播順暢', 'go', 'scene* stop'],
     ['手機回來了，OBS 還在接', { ...OBS, state: 'join', agent: { ...AGENT, scene: 'brb' }, obs: null }, 'OBS 正在接收畫面', 'care', 'away* stop'],
     ['OBS 一直接不到畫面', { ...OBS, state: 'nopull', agent: { ...AGENT, scene: 'brb' }, obs: null }, 'OBS 收不到畫面', 'stop', 'solo* stop'],
-    ['看不到 OBS', { ...OBS, state: 'noobs', agent: null }, 'OBS 沒有回應', 'care', 'solo* stop-'],
+    ['看不到 OBS', { ...OBS, state: 'noobs', agent: null, obs: null }, 'OBS 沒有回應', 'care', 'solo* stop-'],
+    ['看不到 OBS 的狀態，但是它還在收手機的畫面', { ...OBS, state: 'noobs', agent: null }, '控制頁沒有連上', 'care', 'mend* solo stop-'],
     ['電腦打不開 Twitch：還沒設定', { ...VIA, ...REST, pc: false, agent: null, state: 'obs0' }, '還沒有設定電腦', 'idle', 'setobs* relay'],
     ['電腦打不開 Twitch：連著的是以前的設定，沒有送回來用的網址', { ...VIA, ...REST, pc: false }, '還沒有設定電腦', 'idle', 'setobs* relay'],
     ['電腦打不開 Twitch：還沒試播', { ...VIA, ...REST, tried: false, phone: null, agent: null, state: 'obs0' }, '先試播一次', 'idle', 'trial*'],
@@ -243,7 +248,7 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['電腦打不開 Twitch：試播，OBS 的網址貼錯', { ...VIA, ...REST, air: 'trial', state: 'trial', refused: 'badcode' }, '有裝置連不上', 'care', 'tried*- untrial'],
     ['電腦打不開 Twitch：試播，還在測線路', { ...VIA, air: 'trial', state: 'trial', prog: { ...PROG, line: { ...GOOD, secs: 20 } } }, '試播中', 'rest', 'tried* untrial'],
     ['電腦打不開 Twitch：試播，都通了', { ...VIA, air: 'trial', state: 'trial', line: GOOD, prog: { ...PROG, line: GOOD } }, '試播成功', 'go', 'tried* untrial'],
-    ['電腦打不開 Twitch：控制頁連不上，試播還是可以完成', { ...VIA, air: 'trial', state: 'trial', agent: null }, '試播中', 'rest', 'tried* untrial'],
+    ['電腦打不開 Twitch：控制頁連不上，試播還是可以完成', { ...VIA, air: 'trial', state: 'trial', agent: null }, '試播中', 'rest', 'tried* mend untrial'],
     ['電腦打不開 Twitch：準備好了', { ...VIA, ...REST }, '準備好了', 'idle', 'start*'],
     ['電腦打不開 Twitch：手機還沒連上', { ...VIA, ...REST, phone: null, state: 'nophone' }, '手機還沒連上', 'idle', 'setph* start-'],
     ['電腦打不開 Twitch：OBS 開始送了，馬上自動開播', { ...VIA, ...REST, prog: PROG, agent: AGENT, phone: null, state: 'nophone' }, '直播即將開始', 'go', 'start*-'],
@@ -251,7 +256,10 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['電腦打不開 Twitch：OBS 說在串流，這裡沒收到', { ...VIA, ...REST, agent: AGENT, state: 'astray' }, '收不到 OBS 的畫面', 'care', 'setobs* start-'],
     ['電腦打不開 Twitch：不能從這裡開始', { ...VIA, ...REST, agent: { ...AGENT, streaming: false, full: false } }, '請從電腦開始', 'idle', 'start*-'],
     ['電腦打不開 Twitch：直播順暢', VIA, '直播順暢', 'go', 'away* stop'],
-    ['電腦打不開 Twitch：看不到控制頁，直播沒事', { ...VIA, agent: null }, '直播順暢', 'go', 'away* stop'],
+    ['電腦打不開 Twitch：看不到控制頁，直播沒事', { ...VIA, agent: null }, '控制頁沒有連上', 'care', 'away* mend stop'],
+    ['電腦打不開 Twitch：看不到控制頁，人正在暫離', { ...VIA, state: 'away', agent: null }, '暫離中', 'rest', 'back* mend stop'],
+    ['電腦打不開 Twitch：看不到控制頁，手機斷線了', { ...VIA, state: 'lost', phone: null, gone: 12, agent: null }, '手機斷線', 'stop', 'away* stop'],
+    ['電腦打不開 Twitch：還沒開播，看不到控制頁', { ...VIA, ...REST, agent: null, state: 'obs0' }, '控制頁沒有連上', 'idle', 'mend* start-'],
     ['電腦一直斷線，現在是通的', { ...VIA, drops: 3 }, 'OBS 一直斷線', 'care', 'away* solo stop'],
     ['電腦一直斷線，OBS 自己送到 Twitch 的也一樣', { ...OBS, drops: 28 }, 'OBS 一直斷線', 'care', 'away* solo stop'],
     ['電腦一直斷線，正在重新接收畫面', { ...VIA, state: 'join', drops: 5, agent: { ...AGENT, scene: 'brb' }, obs: null }, 'OBS 正在接收畫面', 'care', 'away* solo stop'],
@@ -286,12 +294,27 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   // 路線：每一站和每一段的狀態（站 | 段）。現場只看圖就要知道是哪裡出問題
   const road = (s, stale) => { const m = look(s, said.tw.ios, stale); return `${m.stops.map(x => x.s).join(' ')} | ${m.legs.join(' ')}`; };
   for (const [name, s, want] of [
-    ['還沒開始', { ...OBS, ...REST, agent: null, phone: null, state: 'obs0' }, 'off ok off off | off off off'], ['直播順暢', base, 'ok ok ok | ok ok'], ['訊號變弱', { ...base, state: 'low' }, 'weak weak ok | weak ok'],
+    ['還沒開始', { ...OBS, ...REST, agent: null, phone: null, obs: null, state: 'obs0' }, 'off ok off off | off off off'], ['直播順暢', base, 'ok ok ok | ok ok'], ['訊號變弱', { ...base, state: 'low' }, 'weak weak ok | weak ok'],
     ['手機斷線，觀眾看到馬上回來', { ...base, state: 'lost', phone: null, gone: 12 }, 'down ok ok | down ok'], ['Twitch 收不到', { ...base, state: 'twitch', out: 'error' }, 'ok ok down | ok down'],
-    ['OBS 沒有回應，可能還在播', { ...OBS, state: 'noobs', agent: null }, 'ok ok weak weak | ok weak weak'], ['手機連上了，還沒開始', { ...base, air: 'off', state: 'ready', out: 'idle' }, 'ok ok off | ok off'],
+    ['OBS 沒有回應，可能還在播', { ...OBS, state: 'noobs', agent: null, obs: null }, 'ok ok weak weak | ok weak weak'], ['控制頁沒連上，OBS 還在收畫面', { ...OBS, state: 'noobs', agent: null }, 'ok ok weak weak | ok ok weak'], ['送回中繼站，控制頁沒連上', { ...VIA, agent: null }, 'ok ok weak ok ok | ok ok ok ok'], ['手機連上了，還沒開始', { ...base, air: 'off', state: 'ready', out: 'idle' }, 'ok ok off | ok off'],
     ['送回中繼站，都正常', VIA, 'ok ok ok ok ok | ok ok ok ok'], ['送回中繼站，電腦一直斷線', { ...VIA, drops: 3 }, 'ok ok weak weak ok | ok weak weak ok'], ['OBS 自己送到 Twitch，電腦一直斷線', { ...OBS, drops: 3 }, 'ok ok weak ok | ok weak ok'], ['送回中繼站，OBS 斷線', { ...VIA, state: 'noprog', prog: null }, 'ok ok ok ok ok | ok ok down ok'],
     ['試播送出去了', { ...base, air: 'trial', state: 'trial' }, 'ok ok ok | ok ok'], ['試播還沒連上', { ...base, air: 'trial', state: 'trial', phone: null, out: 'idle' }, 'off ok off | off off']]) assert.equal(road(s), want, name);
   assert.equal(road(base, 42), 'weak weak weak | weak weak');          // 很久沒有收到消息：都不能當作正常
+  // OBS 那一站：收得到畫面、只有控制頁沒連上的話，不能說 OBS 沒有回應（使用者會以為電腦出了問題）
+  const obs = s => look(s, said.tw.ios).stops[2].val;
+  assert.deepEqual([VIA, { ...VIA, agent: null }, { ...OBS, state: 'noobs', agent: null }, { ...OBS, state: 'noobs', agent: null, obs: null }, { ...OBS, air: 'off', state: 'obs0', agent: null, obs: null }].map(obs), ['實況畫面', '狀態不明', '狀態不明', '沒有回應', '尚未連線']);
+  const box = s => checks({ ...VIA, air: 'trial', state: 'trial', ...s }, said.tw.ios).find(c => c.id === 'obs');
+  assert.deepEqual([box({}), box({ agent: null }), box({ agent: null, obs: null, prog: null })].map(c => [c.mark, c.title, c.loose]), [['ok', 'OBS 已連上', true], ['bad', '控制頁沒有連上', true], ['', 'OBS', true]]);
+  // 暫離：觀眾看到的是 OBS 的「暫離」場景，還是中繼站的圖片
+  const rest = s => look({ ...VIA, state: 'away', ...s }, said.tw.ios).sub;
+  assert.deepEqual([rest({ agent: { ...AGENT, scene: 'away' } }), rest({ agent: null }).includes('控制頁沒有連上'), rest({}).includes('場景名稱')], [tw.via.away[1], true, true]);
+  // 晚幾秒看到。3＋1.5＋1.5 秒是 12/27 一位使用者真的在用的，同一時間觀眾看到的畫面晚 10 秒
+  const REAL = { ...VIA, obs: { ...VIA.obs, wait: 1500 }, prog: { ...PROG, wait: 1500 } }, sub = s => look(s, said.tw.ios).sub;
+  assert.deepEqual(behind(REAL), { secs: 10, parts: [['phone', 3], ['obs', 1.5], ['prog', 1.5], ['seen', 4]] });
+  assert.deepEqual([behind(base).secs, behind({ ...OBS, obs: { ...OBS.obs, wait: 500 } }).secs, behind({ ...REAL, phone: { ...PHONE, wait: 1000 } }).secs], [7, 8, 8]);
+  for (const s of [{ ...REAL, air: 'off' }, { ...REAL, phone: null }, { ...REAL, obs: null }, { ...REAL, prog: null }, { ...base, phone: { ...PHONE, kind: 'rtmps', wait: null } }]) assert.equal(behind(s), null);      // 缺了哪一段，就不亂猜
+  assert.ok([[REAL, 10], [{ ...REAL, agent: null }, 10], [base, 7]].every(([s, n]) => sub(s).endsWith(`。畫面大約比現場晚 ${n} 秒。`)));
+  assert.ok(![{ ...REAL, state: 'low' }, { ...REAL, state: 'away' }, { ...REAL, drops: 9 }, { ...REAL, phone: { ...PHONE, wait: null } }].some(s => sub(s).includes('比現場晚')));
   const prog = s => checks({ ...VIA, air: 'trial', state: 'trial', ...s }, said.tw.ios).find(c => c.id === 'prog');
   assert.deepEqual([prog({ prog: null, agent: { ...AGENT, streaming: false } }).sub, prog({ prog: null }).sub.startsWith('OBS 已經開始串流')], ['請到電腦的 OBS 按「開始串流」', true]);
   assert.equal(prog({ prog: { ...PROG, line: { secs: 60, good: false, slow: true, kbps: 1500 } } }).sub, '速度只有 1.5 Mbps。請改用網路線，或在 OBS 把位元率調低到 2,500 Kbps，再測試一次。');
@@ -355,6 +378,10 @@ await test('時間軸的每一種事', () => {
     }
   }
   assert.equal(happened({ at: 100, to: 100, kind: 'order', n: 1, secs: 0, info: { word: '!start', why: 'nophone' } }, tw, 1000).what, '聊天室輸入了 !start，但是沒有執行：手機還沒連上');
+  const said1 = (kind, info) => happened({ at: 100, to: 100, kind, n: 1, secs: 0, info }, tw, 1000).what;
+  assert.deepEqual(['chat', 'me', undefined].map(by => said1('rewire', { by })), ['聊天室輸入了 !f，重新連接畫面', '你重新連接了畫面', '你重新連接了畫面']);      // 以前的紀錄沒有寫是誰
+  assert.equal(said1('away', { by: 'chat' }), '聊天室輸入了 !brb，暫時離開');
+  assert.ok(said1('away', { by: 'chat', card: 'noobs' }).startsWith('聊天室輸入了 !brb，暫時離開。OBS 沒有切換場景：控制頁沒有連上，'));
   assert.deepEqual(happened({ at: 100, to: 175, kind: 'weak', n: 4, secs: 80, info: {} }, tw, 180), { what: '訊號不穩 4 次，共 1 分 20 秒', ago: '剛剛' });
 });
 

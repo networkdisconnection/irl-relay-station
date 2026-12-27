@@ -199,6 +199,12 @@ class Feeding(unittest.TestCase):
         pull(on, 30)
         pull([], 20, None)                        # 手機按了停止
         self.assertEqual(a.live.lately(a.t), 2)
+        a.live.rewired = a.t                      # 有人按了「重新連接畫面」：是我們踢的，等再久才接上都不算
+        pull([], 12)
+        pull(on, 30)
+        self.assertEqual(a.live.lately(a.t), 2)
+        pull([], 3)                               # 之後真的斷線，還是要算
+        self.assertEqual(a.live.lately(a.t), 3)
         self.assertEqual(a.live.lately(a.t + 600), 0)
 
     def test_reader_traffic(self):

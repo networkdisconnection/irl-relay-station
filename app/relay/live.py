@@ -22,6 +22,7 @@ LAG = 2                      # 電腦連不上 Twitch 的走法，OBS 拉畫面�
 ARRIVE = 15                  # 叫 OBS 開始送之後，最多等這麼久
 BACK = {1: 'obs', 2: 'via'}  # channels.solo：這一場先只用手機播，下播之後回到哪一種
 LATELY, ONCE = 600, 20       # 秒。「最近斷線幾次」看多久以前的；隔不到這麼久的，算同一次
+REWIRE = 30                  # 秒。聊天室的 !f 隔這麼久才能再做一次。連著做的話，觀眾會一直看到「馬上回來」
 HUMAN = 'me', 'chat'         # 人說要做的：在網頁上按，或是在聊天室下指令
 TRIED = {'relay': 1, 'obs': 1, 'via': 2}      # channels.tried：手機的畫面和 OBS 送回來的，分開試播
 TWITCH = {'H264'}            # Twitch 收的影像格式
@@ -54,6 +55,7 @@ class Live:
         self.missed = False                       # 直播中 OBS 的畫面不見了，時間軸上已經記過
         self.drops = deque(maxlen=99)             # 這一場直播裡，電腦那一段斷線的時間
         self.unsure = False                       # OBS 剛剛沒有在拉畫面了，還不知道算不算斷線
+        self.rewired = -1e9                       # 上次是什麼時候叫 OBS 重新連接畫面
         self.writer = ''                          # 現在是誰在寫 out：w-＝手機的畫面，b-＝OBS 的畫面
         self.block = None                         # 為什麼不能開播
         self._clear()
@@ -188,7 +190,7 @@ class Live:
             self.tx += sum(max(0, n - self._read.get(i, 0)) for i, n in seen.items())
         self.readers, self._read = conns, seen
         if bool(conns) != self.pulled:
-            self.pulled, self.pulled_at, self.unsure = bool(conns), t, not conns
+            self.pulled, self.pulled_at, self.unsure = bool(conns), t, not conns and t - self.rewired > 5       # 叫它重新連接的，不算斷線
         if self.unsure and t - self.pulled_at >= 2:       # 等 2 秒再看：如果是換了場景，控制頁這時候已經說了
             self.unsure = False
             if shown and not self.silent(t):      # 手機好好的，OBS 卻沒有在拉畫面

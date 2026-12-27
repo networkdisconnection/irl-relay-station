@@ -8,8 +8,8 @@ from aiohttp import web
 
 from support import KEY, PASSWORD, Browser, User, World, mock
 from relay import accounts, keeper, store
-from relay.accounts import DAILY, GUESTS, NEARBY, PACE
-from relay.admin import SLOTS
+from relay.accounts import PACE
+from relay.admin import GUESTS, SLOTS
 from relay.mail import Codes
 from relay.store import Store
 from relay.web import Site
@@ -151,10 +151,12 @@ class Joining(Open):
         where = lambda n: {'CF_Connecting_IP': f'203.0.{n}.7', 'CF_IPCountry': 'TW'}  # noqa: E731
         self.assertEqual([await self.code('amy@example.com', **where(1)), await self.code('amy@example.com', **where(2))], ['', 'soon'])
         self.assertEqual(len(self.asked), 1)                             # 還不能寄的時候，不用去問 Cloudflare
-        for i in range(Codes.NEAR - 1):
-            self.assertEqual(await self.code(f'a{i}@example.com', **where(1)), '')
-        self.assertEqual([await self.code('b@example.com', **where(1)), await self.code('b@example.com', **where(2))], ['letters', ''])
-        self.assertEqual(len(self.post.letters), Codes.NEAR + 1)
+        with mock.patch.dict(Codes.NEAR, join=4):
+            for i in range(3):
+                self.assertEqual(await self.code(f'a{i}@example.com', **where(1)), '')
+            self.assertEqual([await self.code('b@example.com', **where(1)), await self.code('b@example.com', **where(2))], ['letters', ''])
+        self.assertEqual(len(self.post.letters), 5)
+        self.assertEqual((await self.state())['join']['letters'], [5, 500])
         self.assertEqual(await self.code('c@example.com', human='bad', **where(3)), 'robot')                      # 沒有通過驗證的，不算次數
         self.assertEqual(await self.code('c@example.com', **where(3)), '')
 
@@ -167,23 +169,23 @@ class Joining(Open):
         self.clock += 61
         self.assertEqual((await self.code('amy@example.com'), (await self.state())['mail']), ('', None))
 
-    async def test_limits(self):
+    async def test_as_many_as_want_to(self):
+        """註冊不限制人數：同一個網路一直有人來、一天來了很多人、已經有很多人，都一樣。管理頁列不完的時候會說。"""
         self.proxies.tunnel = {'127.0.0.1'}
-        where = lambda n: {'CF_Connecting_IP': f'203.0.{n}.7', 'CF_IPCountry': 'TW'}  # noqa: E731
-        for i in range(NEARBY):
-            self.assertIsInstance(await self.join(f'near{i}', **where(1)), Browser)
-        self.assertEqual(await self.join('near', **where(1)), 'crowd')
-        self.assertIsInstance(await self.join('far', **where(2)), Browser)                 # 別的網路不受影響
+        home = {'CF_Connecting_IP': '203.0.113.7', 'CF_IPCountry': 'TW'}
+        early = await self.join('early', **home)
+        self.assertEqual((await early.post('/api/me/ask', **ASK))[0], 200)
+        s = await self.state()
+        self.assertEqual(([g['login'] for g in s['guests']], s['more']), (['early'], 0))
         with self.store.core.tx():
-            for _ in range(DAILY - NEARBY - 1):
-                self.store.audit('u99', 'join', net='TW 198.51.100.0/24')
-        self.assertEqual(await self.join('late', **where(3)), 'crowd')
-        self.clock += 86401
-        self.assertIsInstance(await self.join('late', **where(3)), Browser)
-        with self.store.core.tx():
-            for i in range(GUESTS):
-                self.store.core.run("INSERT INTO users(login,nick,state,created_at,seen_at) VALUES(?,'x','guest',?,?)", f'g{i}', self.clock, self.clock)
-        self.assertEqual(await self.join('more', **where(4)), 'crowd')
+            for i in range(400):                                         # 都比 early 晚用過，也都是今天從同一個網路來的
+                uid = self.store.core.run("INSERT INTO users(login,nick,state,created_at,seen_at) VALUES(?,'x','guest',?,?)", f'g{i}', self.clock, self.clock + 1 + i).lastrowid
+                self.store.audit(f'u{uid}', 'join', net='TW 203.0.113.0/24')
+        for i in range(7):
+            self.assertIsInstance(await self.join(f'near{i}', **home), Browser)
+        s = await self.state()
+        self.assertEqual((len(s['guests']), s['more']), (GUESTS + 1, 408 - GUESTS - 1))
+        self.assertEqual((s['guests'][0]['login'], s['guests'][-1]['login']), ('g399', 'early'))               # 新的在上面。等審核的不管多久以前來的，一定列得出來
 
     async def test_gone_after_a_month(self):
         quiet, waiting, no, back = [await self.join(n) for n in ('quiet', 'waiting', 'nope', 'back')]

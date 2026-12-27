@@ -1,7 +1,7 @@
 // 直播頁：看板、按鈕、試播的檢查、上傳速度、聊天室、時間軸、詳細數據。
 import { ask, btn, el, keep, toast } from './dom.js';
 import { Chart } from './chart.js';
-import { checks, happened, look } from './model.js';
+import { behind, checks, happened, look } from './model.js';
 import { stops } from './route.js';
 import { call, load } from './session.js';
 import { clock, fill, gb, mbps, T } from './text.js';
@@ -14,7 +14,7 @@ const ASKS = {
     const [title, text] = s && s.mode === 'via' ? T.askVia : s && s.agent && s.agent.full ? T.askSwap : T.askSolo;
     return ask([title, text + (s && s.phone && s.phone.tracks.includes('H265') ? T.askHevc : '')], T.act.solo, T.cancel);
   } };
-const GOES = { setph: 'phone', setobs: 'pc', setkey: 'key' };            // 到懶人包的哪一步
+const GOES = { setph: 'phone', setobs: 'pc', setkey: 'key', mend: 'agent' };            // 到懶人包的哪一步
 
 /** 換直播方式：relay 只用手機，obs 搭配電腦，via 搭配打不開 Twitch 的電腦。 */
 export async function through(mode, feed) {
@@ -62,6 +62,12 @@ function numbers(s) {
     moved(x);
     if (x.size) row(D.video, `${x.size.join('×')}　${x.tracks.filter(t => t !== 'MPEG-4 Audio').join().replace('H26', 'H.26')}`);
   };
+  const late = behind(s);
+  if (late) {
+    head(D.late);
+    for (const [k, n] of late.parts) row(D[k], fill(k === 'seen' ? D.about : D.secs, { n }));
+    row(D.sum, fill(D.about, { n: late.secs }));
+  }
   if (p) came(D.phone, p);
   if (s.obs) {
     head(D.obs);

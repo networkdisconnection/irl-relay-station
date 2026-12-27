@@ -84,7 +84,7 @@ function draw() {
   $('pause').className = `btn small ${state.paused ? 'main' : 'soft'}`;
   review(guests.filter(g => g.ask && !g.ask.answer).sort((a, b) => a.ask.at - b.ask.at));
   signup(join, users.filter(u => u.state !== 'disabled' && u.barred == null).length);
-  idle(guests.filter(g => !g.ask || g.ask.answer));
+  idle(guests.filter(g => !g.ask || g.ask.answer), state.more);
   // line 是線路的速度，cap 是防火牆給使用者的上限。兩個都是單向，進和出分開算
   const mbps = sum(nodes, n => n.mbps), line = sum(nodes, n => n.line_mbps), cap = sum(nodes, n => n.cap_mbps), used = sum(users, u => u.used), quota = sum(users, u => u.quota_gb) * 1e9;
   const late = !backup || Date.now() / 1000 - backup > 26 * 3600, full = mbps >= cap * .9;
@@ -162,6 +162,11 @@ function places(value) {
   return s;
 }
 
+/** 註冊的人數不限制，但是驗證碼的信有上限：有人惡意一直註冊的話，寄信用的信箱才不會被停用。 */
+const letters = ([sent, most]) => (sent < most
+  ? el('p', 'note', `最近 24 小時寄出 ${sent} 封註冊用的驗證碼，最多可以寄 ${most} 封。`)
+  : el('p', 'wrong', `最近 24 小時已經寄出 ${sent} 封註冊用的驗證碼，達到上限了。暫時沒有人能註冊，過一段時間會自動恢復。`));
+
 /** 開不開放註冊、有幾個名額、別人怎麼聯絡管理員、有人申請時通知誰。 */
 function signup(join, taken) {
   const { mail } = state;
@@ -174,7 +179,8 @@ function signup(join, taken) {
     turn.disabled = !join.on && !!join.lack;
     return [
       el('div', '', el('p', '', ...light(open ? 'on' : '', open ? '目前開放註冊' : '目前沒有開放註冊')),
-        el('p', 'note', join.lack ? `${WORDS[join.lack]}。` : `${open ? '' : '開放之後，'}任何人都可以在首頁註冊，並用示範資料試用。能不能直播，還是由你決定。`),
+        el('p', 'note', join.lack ? `${WORDS[join.lack]}。` : `${open ? '' : '開放之後，'}任何人都可以在首頁註冊，並用示範資料試用，人數沒有限制。能不能直播，還是由你決定。`),
+        open && letters(join.letters),
         mail && el('p', 'wrong', `${when(mail.at)} 有一封信寄不出去（${mail.why}），之後也還沒有寄成功過。這時候沒有人能註冊或重設密碼，請確認寄信用的權杖還有效。`), turn),
       el('div', '', el('p', 'f', '首頁的網址'), el('p', 'url n', join.link), el('p', 'note', '打開就能看到介紹，也可以在這裡註冊和登入。'), btn('small', '複製網址', async () => { toast(await copy(join.link) ? '已複製' : '無法自動複製，請手動選取網址'); })),
       el('div', '', el('label', 'f', '最多讓幾位使用者直播', slots), el('p', 'note', `目前使用了 ${taken} 個名額，包含還沒接受邀請的人，不包含暫停直播的人。所有人一起分享線路，同時直播的人越多，每個人能用的速度越少。`)),
@@ -184,10 +190,12 @@ function signup(join, taken) {
   });
 }
 
-/** 只有註冊、沒有在等審核的人。又有人註冊的時候只換名單，展開的不會收起來。 */
-function idle(list) {
+/** 只有註冊、沒有在等審核的人，新的在上面。more：還有幾個人沒有列出來。又有人註冊的時候只換名單，展開的不會收起來。 */
+function idle(list, more) {
   $('others').hidden = !list.length;
-  $('others').firstElementChild.textContent = `只有註冊、還不能直播的人（${list.length}）`;
+  $('others').firstElementChild.textContent = `只有註冊、還不能直播的人（${list.length + more}）`;
+  $('rest').hidden = !more;
+  $('rest').textContent = `人數很多，所以這裡只列出最近使用過的 ${list.length} 位。沒有列出來的人申請直播時，一樣會出現在這一頁的最上面。`;
   keep($('guests'), list, () => list.map(g => row([['', two(g.login, country(g.country) || '不清楚在哪裡')], ['允許直播', allow(g), 'may'], ['狀態', g.ask ? '申請沒有通過' : '還沒申請'], ['上次使用', two(when(g.seen), `${when(g.at)} 註冊`), 'n'], ['', el('div', 'tools', btn('small', '管理', () => manage(g)))]])));
 }
 

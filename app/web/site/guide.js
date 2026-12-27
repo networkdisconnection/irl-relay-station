@@ -5,7 +5,7 @@ import { api, btn, copy, el, keep, toast } from './dom.js';
 import { reach } from './enter.js';
 import { act, checklist, through } from './live.js';
 import { checks, passable } from './model.js';
-import { copyable, input, open, outside, radios, scan } from './parts.js';
+import { commands, copyable, input, open, outside, radios, scan } from './parts.js';
 import { stops } from './route.js';
 import { call, load, me } from './session.js';
 import { target } from './settings.js';
@@ -51,11 +51,12 @@ const OWN = '{city} {conditions} {temperature}\n{speed}  {distance}\n{subtitles}
 
 export function guide(root, ctx) {
   const { feed, go } = ctx, pick = remembered();
-  if (ctx.spot === 'pc') pick.pc = me.mode === 'relay' ? 'out' : mine();   // 按了「設定 OBS」過來的：上次選的是別的，也要看得到電腦的步驟
+  if (['pc', 'agent'].includes(ctx.spot)) pick.pc = me.mode === 'relay' ? 'out' : mine();   // 按了「設定 OBS」過來的：上次選的是別的，也要看得到電腦的步驟
   if (ctx.spot === 'watch') pick.pc = 'no';
   const trial = me.guest, later = () => el('p', 'note', T.locked);         // 還不能直播的人：每一步都看得到，但是拿不到任何碼，也不要他們先貼金鑰
   if (trial && pick.pc === 'cn') pick.pc = 'no';
-  let phone = null, pc = null, eye = null, full = true, testing = null;    // 這次產生的碼，只在這一頁的記憶體裡
+  let phone = null, pc = null, eye = null, hand = null, full = true, testing = null;       // 這次產生的碼，只在這一頁的記憶體裡
+  let mending = ctx.spot === 'agent';                                      // 修復步驟打開了嗎。場景檔晚一點才拿到，那時候會整個重畫，不能自己收起來
 
   const pickers = el('section', 'pickers'), way = el('section', 'path'), steps = el('ol', 'steps'), faq = el('section', 'faq'), jump = el('button', 'quiet', T.faq);
   jump.type = 'button';
@@ -133,6 +134,21 @@ export function guide(root, ctx) {
     return li;
   }
 
+  /** 「直播」頁說控制頁沒有連上的時候，怎麼修。只補控制頁的網址，其他設定都不動，所以直播中也可以。 */
+  function mendBox() {
+    const [title, does] = T.mend, box = el('details', '', el('summary', '', title), el('ol', 'do', ...does.map(x => el('li', '', x))));
+    box.open = mending;
+    box.ontoggle = () => { mending = box.open; };
+    box.append(...(hand ? [copyable([[T.field.agent, hand.agent]]), el('p', 'note', T.mendOnce)] : [btn('small', T.mendDo, async () => { hand = await call('/api/me/obs', { label: T.pcName, agent: true }); draw(); })]));
+    return box;
+  }
+
+  /** OBS 的每個場景什麼時候會出現、誰決定。第一個是自動的，跟它一樣的都標出來。 */
+  function sceneStep() {
+    const [title, note, more] = T.g.scenes;
+    step([title, note], el('ul', 'when', ...T.scenes.map(([name, who, when], i, [[, auto]]) => el('li', '', el('b', '', name), el('span', who === auto ? 'tag on' : 'tag', who), el('p', '', when)))), el('ul', 'do', ...more.map(x => el('li', '', x))));
+  }
+
   /** 電腦打不開 Twitch：OBS 的畫面送回中繼站，要改「串流」和「輸出」。 */
   function backStep(q) {
     step(T.g.push, ...(pc && pc.push ? [copyable([[T.field.push, paced(pc.push, WAITS[pick.lat][1])]]), el('p', 'note', T.pushOnce)] : [el('p', 'note', T.pushWait)]));
@@ -188,7 +204,7 @@ export function guide(root, ctx) {
     was = now;
     now = { stops: new Set(), legs: new Set(), steps: new Set() };
     steps.replaceChildren();
-    faq.replaceChildren(el('h2', '', T.faq), ...T.qa.filter(([, , only]) => !only || !trial).map(([q, a]) => el('details', '', el('summary', '', q), el('p', 'note', a))), me.contact ? reach(T.report[1], me.contact) : '');
+    faq.replaceChildren(el('h2', '', T.faq), ...T.qa.filter(([, , only]) => only !== 'cn' || !trial).map(([q, a, only]) => el('details', '', el('summary', '', q), el('p', 'note', a), only === 'cmds' ? commands(pcs) : '')), me.contact ? reach(T.report[1], me.contact) : '');
     const names = [...(cam === 'none' ? [] : [[cam === 'dji' ? 'DJI' : 'GoPro', 'RTMP']]), [T.pick.ph[1][pick.ph], two ? 'SRTLA' : 'SRT'], [T.stop3.relay, pcs ? 'SRT' : 'RTMPS'],
       ...(pcs ? [['OBS', via ? 'SRT' : 'RTMPS']] : []), ...(via ? [[T.stop3.relay, 'RTMPS']] : []), ['Twitch']];
     // 網路和延遲改過才寫。不換行的空格：一項不會被拆成兩行，點也不會跑到行首
@@ -217,13 +233,15 @@ export function guide(root, ctx) {
     if (two) step(T.g[ios ? 'neti' : 'neta'], cam === 'none' ? null : el('p', 'note', T.netCam));
     if (cam !== 'none') step(T.g[cam + (ios ? 'i' : 'a')]);
     if (pcs) at.pc = pcStep(template, via);
+    if (pcs && !trial) at.pc.append(at.agent = mendBox());
     if (via) backStep(q);
     if (obs && q.fps === '60') step(T.g.obs60);
     if (ios) step(worded(T.g.pre, q));
     testStep();
     if (obs) at.key = step(T.g.key2, trial ? later() : target(draw));
     step(via ? T.g.howv : obs ? T.g.howo : ios ? T.g.how : T.g.howa);
-    if (!pcs) step(T.g.brb);
+    if (pcs) sceneStep();
+    else step(T.g.brb);
     step(me.follow ? T.g.more : T.g.more0, btn('small', T.toFeat, () => go('feat')), ios && !pcs && el('details', '', el('summary', '', T.own[0]), el('p', 'note', T.own[1]), copyable([[T.own[2], OWN]])));
     if (!pcs) at.watch = watchStep();
     testing();

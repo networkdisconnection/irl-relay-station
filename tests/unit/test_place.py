@@ -474,6 +474,19 @@ class Outside(World):
         r = self.store.user(f.uid).one("SELECT info FROM events WHERE kind='order'")
         self.assertEqual(json.loads(r['info']), {'word': '!start', 'why': 'nophone'})
 
+    async def test_order_to_connect_again(self):
+        """!f 和 !fix 是同一個指令。只用手機直播的話，畫面沒有經過 OBS，所以不做，並寫出原因。有 OBS 的在 test_obs.py。"""
+        chat, f = self.extras.chat, await self.user()
+        await f.post('/api/me/settings', twitch='amy_tw', orders=True)
+        Phone(self, f)
+        await self.seconds(8)
+        for text in 'f', '!f 1', '!fixed', '!F', '！fix':
+            await chat._heard(f.uid, Room('amy_tw'), None, f'@room-id=1;user-id=1 :amy!amy@amy.tmi.twitch.tv PRIVMSG #amy_tw :{text}')
+        await asyncio.sleep(.1)
+        rows = self.store.user(f.uid).all("SELECT info FROM events WHERE kind='order' ORDER BY id")
+        self.assertEqual([json.loads(r['info']) for r in rows], [{'word': w, 'why': 'norewire'} for w in ('!f', '!fix')])
+        self.assertEqual(self.api.kicked, [])
+
     async def test_listens_for_start_only_while_the_phone_is_on(self):
         chat, f = self.extras.chat, await self.user()
         await f.post('/api/me/settings', twitch='amy_tw', auto=False)

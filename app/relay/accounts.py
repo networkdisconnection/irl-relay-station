@@ -18,8 +18,6 @@ LOGIN = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{2,31}')
 HOUR, DAY = 3600, 86400
 SESSION = 30 * DAY
 FRESH = 15 * 60          # 產生碼、設平台金鑰：超過這麼久沒輸入密碼，就要再輸入一次
-# 自己註冊的。擋程式的是 Cloudflare 的驗證，這幾個是它擋不住時的上限
-GUESTS, DAILY, NEARBY = 300, 50, 5       # 只註冊、還不能直播的最多幾個人；一天最多幾個人註冊；同一個網段一天最多幾個
 ASKS, PACE = 5, 30       # 一個人一天最多送出幾次申請、一小時最多做幾個動作
 PREFIX = {'publish': 'p', 'read': 'o', 'agent': 'a', 'overlay': 'v', 'loc': 'g'}
 
@@ -83,15 +81,11 @@ class Accounts:
 
     # ── 自己註冊、申請直播 ──
 
-    def joinable(self, net):
-        """人數還沒滿，才可以註冊。"""
-        count, day = self.core.val, now() - DAY
-        if (count("SELECT count(*) FROM users WHERE state='guest'") >= GUESTS or count("SELECT count(*) FROM audit_log WHERE action='join' AND at>?", day) >= DAILY
-                or count("SELECT count(*) FROM audit_log WHERE action='join' AND at>? AND net=?", day, net) >= NEARBY):
-            raise Refused('crowd', 429)
-
     async def join(self, login, password, email):
-        """自己註冊的人只能看看：沒有頻道，沒有連線碼，也沒有自己的檔案。email 要先確認過是本人的。回傳 uid。"""
+        """自己註冊的人只能看看：沒有頻道，沒有連線碼，也沒有自己的檔案。email 要先確認過是本人的。回傳 uid。
+
+        不限制人數：每個人都要先通過 Cloudflare 的驗證，再收一封信，所以只限制寄信（mail.py 的 Codes）。
+        """
         self._free(login)                         # 算雜湊很花力氣，已經有人用的名稱就不用算了
         hashed = await self._new_password(password, login)
         with self.core.tx():

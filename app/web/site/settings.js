@@ -1,7 +1,7 @@
 // 設定頁：播出方式、金鑰、聊天室、各個設備的碼、密碼。電腦上分成左右兩欄。
 import { ask, btn, el, meter, Problem, toast } from './dom.js';
 import { change, kept, mailPart, reach } from './enter.js';
-import { choose, input, radios, room as named, toggle } from './parts.js';
+import { choose, commands, input, radios, room as named, toggle } from './parts.js';
 import { card } from './picture.js';
 import { call, load, me, secret } from './session.js';
 import { called, day, fill, gb, T } from './text.js';
@@ -83,7 +83,7 @@ export function settings(root, ctx) {
             throw new Problem('noroom');
           }
           await save({ orders });
-        })),
+        }), commands(me.mode !== 'relay')),
       el('section', '', part(T.keys, T.keysNote, list)),
       el('section', '', toggle(T.china, T.chinaNote, me.settings.china, china => save({ china })),
         (me.email || me.mail) && el('div', 'part', el('h2', '', T.email), ...mailPart(reload)),

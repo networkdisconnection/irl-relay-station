@@ -497,6 +497,8 @@ await test('自己註冊：先試用，再申請，管理員同意之後變成�
   await a.gone('要先設定寄信用的信箱');
   await a.click('開放註冊');
   await a.see('目前開放註冊');
+  await a.see('人數沒有限制');
+  await a.see('封註冊用的驗證碼，最多可以寄 500 封');
   const reach = async words => {
     await a.gone('已儲存');
     await a.fill('你的聯絡方式', words);
@@ -1032,11 +1034,16 @@ await test('字體大小、聊天室指令、容易填錯的開場文字', async
   const on = () => t.until('聊天室指令打開了', "() => { const s = [...document.querySelectorAll('.hd')].find(s => s.textContent.startsWith('聊天室指令')); return s && s.querySelector('input:checked:not(:disabled)'); }");
   await on();
   await t.shot('orders');
+  const cmds = () => t.run("() => Object.fromEntries([...document.querySelectorAll('.set .cmds dt')].map(e => [e.textContent, e.nextElementSibling.textContent]))"), alone = await cmds();
+  assert.deepEqual([Object.keys(alone), alone['!brb']], [['!start', '!brb', '!back', '!stop'], '暫離，觀眾會看到「馬上回來」的畫面。']);          // 只用手機直播：沒有 OBS 可以重新連接
   await t.click('手機搭配電腦的 OBS', 'label');
   await t.until('換成有電腦的', "() => document.querySelector('.set input[type=radio]:checked')?.closest('label').querySelector('b').textContent === '手機搭配電腦的 OBS'");
   assert.deepEqual(await t.run("() => [...document.querySelectorAll('.set .cards small')].map(x => x.textContent.match(/填在(.*)。/)[1])"), ['這個網站', ' OBS 裡', '這個網站']);      // 選錯的話，會以為 OBS 填過金鑰就可以了
   await t.goto(`${LIVE}/?again#set`);
   await on();                                                          // 重新打開這一頁，還是開著的
+  const both = await cmds();
+  assert.deepEqual([Object.keys(both), both['!brb'].includes('不是「馬上回來」')], [['!start', '!brb', '!back', '!f', '!stop'], true]);
+  assert.deepEqual(await audit(t, '聊天室指令'), []);
   await t.tab('功能');
   await t.inside('開場、暫離和收播畫面', 'summary');
   await t.fill('開場畫面的文字', '!start');
@@ -1226,6 +1233,102 @@ await test('電腦的 OBS：控制頁、自動切場景、中繼站不見了、�
   plain.clean();
 });
 
+await test('控制頁沒有連上：說清楚是哪裡，直播中就能補一個', async () => {
+  const f = await stage('user', { name: 'gwen', nick: '阿古' }), t = await Tab.open({ cookie: f.cookie, width: 1280, height: 900 }), found = [], live = `${OBS}; Object.assign(fake, { streaming: true, scene: '實況' });`;
+  const look = async name => { found.push(...await audit(t, name)); await t.size(390, 844); await t.shot(name); await t.size(1280, 900); };
+  const table = () => t.run("() => { const all = [...document.querySelectorAll('dl.data dt')], at = all.findIndex(e => e.textContent === '觀眾看到的延遲'); return at < 0 ? null : all.slice(at + 1, at + 5).map(e => [e.textContent, e.nextElementSibling.textContent].join(' ')); }");
+  await t.goto(`${LIVE}/#help`);
+  await t.click('要，用電腦的 OBS', '.pick label');
+  await t.see('OBS 什麼時候會切換場景？');
+  assert.deepEqual(await t.run("() => [...document.querySelectorAll('.when li')].map(e => [...e.children].slice(0, 2).map(x => x.textContent + (x.matches('.on') ? '（亮）' : '')).join(' '))"),
+    ['實況 自動（亮）', '低碼率 自動（亮）', '馬上回來 自動（亮）', '暫離 你決定', '開場、收播 你決定']);
+  await look('help-scenes');
+  await t.click('產生電腦設定');
+  const agent = await given(t, 1);
+  let o = await Tab.open({ width: 800, height: 600, inject: OBS });
+  await o.goto(agent);
+  await o.see('已連上中繼站');
+  await stage('phone', { who: f.who });
+  await t.tab('直播');
+  await t.see('手機和 OBS 都連上了');
+  await stage('alone', { who: f.who });                                // 還沒開播，控制頁就不見了：不能說 OBS 也連上了，也不能從這裡開始
+  await o.close();
+  await sign(t, '控制頁沒有連上');
+  await t.see('所以不能從這裡開始直播');
+  assert.deepEqual(await t.run("() => [...document.querySelectorAll('.acts .btn')].map(b => [b.textContent, b.disabled])"), [['修復步驟', false], ['開始直播', true]]);
+  await look('ready-blind');
+  o = await Tab.open({ width: 800, height: 600, inject: OBS });
+  await o.goto(agent);
+  await t.see('手機和 OBS 都連上了', 20_000);
+  await t.click('開始直播');
+  await sign(t, '直播順暢');
+  await t.see('畫面大約比現場晚 8 秒。');                               // 手機 3 秒、OBS 0.5 秒、Twitch 大約 4 秒
+  await t.click('詳細數據');
+  assert.deepEqual(await table(), ['手機到中繼站 3 秒', '中繼站到 OBS 0.5 秒', 'Twitch 到觀眾（估計） 大約 4 秒', '合計 大約 8 秒']);
+  await look('live-late');
+
+  const { air_at } = await stage('channel', { who: f.who });
+  await o.close();                                                     // 控制頁又不見了，OBS 還在播
+  await sign(t, '控制頁沒有連上');
+  await t.see('OBS 還在接收手機的畫面，所以直播應該沒有中斷');
+  assert.deepEqual(await t.run("() => [...document.querySelectorAll('.acts .btn')].map(b => [b.textContent, b.disabled])"), [['修復步驟', false], ['改用手機直播', false], ['結束直播', true]]);
+  assert.equal(await t.run("() => document.querySelectorAll('.sign .route .n')[2]?.closest('li, .stop, div').textContent.includes('狀態不明')"), true);
+  await look('live-blind');
+  await t.click('修復步驟');
+  await t.see('控制頁是 OBS 裡的一個瀏覽器來源');                       // 直接打開那一段，不用自己找
+  await t.click('產生控制頁的網址');
+  const hand = await given(t);
+  assert.ok(hand.startsWith(`${LIVE}/agent#`) && hand !== agent);
+  await look('help-mend');
+  o = await Tab.open({ width: 800, height: 600, inject: live });
+  await o.goto(hand);
+  await o.see('已連上中繼站');
+  await t.tab('直播');
+  await sign(t, '直播順暢');
+  await t.see('產生了新的控制頁網址');
+  assert.deepEqual([(await stage('channel', { who: f.who })).air_at, await fake(o, 'f => [f.scene, f.did.includes("stop")]')], [air_at, ['實況', false]], '直播沒有中斷');
+
+  await t.tab('設定');                                                 // 聊天室指令：!f 重新連接畫面，!brb 切到「暫離」
+  await t.see('OBS 控制頁');                                           // 補的那一個，可以在這裡移除
+  await t.fill('Twitch 頻道名稱', 'gwen_tw');
+  await t.inside('Twitch 頻道名稱', 'button');
+  await t.see('已儲存');
+  await t.inside('聊天室指令', 'input.sw');
+  await t.until('打開了', "() => [...document.querySelectorAll('.hd')].find(s => s.textContent.startsWith('聊天室指令'))?.querySelector('input:checked:not(:disabled)')");
+  await t.tab('直播');
+  await t.see('今天去哪裡？');                                          // 聊天室連上了
+  const say = text => stage('said', { line: `@display-name=阿古;room-id=1;user-id=1 :gwen!gwen@gwen.tmi.twitch.tv PRIVMSG #gwen_tw :${text}` });
+  await say('!f');
+  await t.see('聊天室輸入了 !f，重新連接畫面');
+  await say('!fix');
+  await t.see('聊天室輸入了 !fix，但是沒有執行：30 秒內只能重新連接一次');
+  await say('!brb');
+  await o.until('切到暫離', "() => fake.scene === '暫離'");
+  await sign(t, '暫離中');
+  await t.see('聊天室輸入了 !brb，暫時離開');
+  await say('!back');
+  await sign(t, '直播順暢');
+  await stage('alone', { who: f.who, on: false });
+  assert.deepEqual(found, []);
+  t.clean();
+
+  const cn = await Tab.open({ cookie: f.cookie, dark: true, inject: remember('cn') });      // 簡體、深色
+  await stage('alone', { who: f.who });
+  await o.close();
+  await cn.goto(`${LIVE}/#live`);
+  await cn.see('控制页没有连上', 30_000);
+  assert.deepEqual(await audit(cn, '簡體 控制頁'), []);
+  await cn.shot('cn-live-blind');
+  await cn.click('修复步骤');
+  await cn.see('控制页是 OBS 里的一个浏览器源');
+  await cn.click('生成控制页的网址');
+  await given(cn);
+  assert.deepEqual(await audit(cn, '簡體 修復步驟'), []);
+  await cn.shot('cn-help-mend');
+  await stage('alone', { who: f.who, on: false });
+  cn.clean();
+});
+
 await test('OBS 控制頁：網路斷了又好，馬上接回去', async () => {
   const f = await stage('user', { name: 'gina', nick: '小金' }), t = await Tab.open({ cookie: f.cookie }), o = await Tab.open({ width: 800, height: 600, inject: OBS });
   await t.goto(`${LIVE}/#help`);
@@ -1294,7 +1397,7 @@ await test('電腦打不開 Twitch：設定、試播、直播、電腦斷線、�
   const agent = await given(t, 1), push = await given(t, 3);
   assert.match(push, /^srt:\/\/[^?]+\?streamid=publish:prog\/[^&]+&passphrase=[^&]+&latency=2000000$/);
   await look('help-via');
-  const o = await Tab.open({ width: 800, height: 600, inject: OBS });
+  let o = await Tab.open({ width: 800, height: 600, inject: OBS });
   await o.goto(agent);
   await o.see('已連上中繼站');
   await t.click('開始試播');
@@ -1312,11 +1415,30 @@ await test('電腦打不開 Twitch：設定、試播、直播、電腦斷線、�
   await t.see('直播順暢', 30_000);
   assert.deepEqual(await fake(o, 'f => [f.streaming, f.scene]'), [true, '實況']);
   assert.deepEqual(await t.run("() => [...document.querySelectorAll('.sign .route b')].map(e => e.textContent)"), ['手機', '中繼站', 'OBS', '中繼站', 'Twitch']);
+  await t.see('畫面大約比現場晚 11 秒。');                              // 手機 3 秒、電腦來回各 2 秒、Twitch 大約 4 秒
   await look('live-via');
   await t.click('暫離');
   await o.until('切到暫離', "() => fake.scene === '暫離'");
   await t.click('我回來了');
   await t.see('直播順暢');
+
+  await stage('alone', { who: f.who });                                // 只有控制頁不見了：直播沒事，但是要說，手機斷線時不會切場景
+  await o.close();
+  await sign(t, '控制頁沒有連上');
+  await t.see('直播正常，觀眾看到的是你在 OBS 選擇的畫面');
+  await t.see('畫面大約比現場晚 11 秒。');
+  assert.deepEqual(await t.run("() => [...document.querySelectorAll('.acts .btn')].map(b => b.textContent)"), ['暫離', '修復步驟', '結束直播']);
+  await look('live-via-blind');
+  await t.click('暫離');                                               // 觀眾看到的是中繼站的圖片，不是 OBS 的「暫離」場景：要說清楚
+  await sign(t, '暫離中');
+  await t.see('控制頁沒有連上，所以 OBS 沒有切換到「暫離」的場景');
+  await t.see('你暫時離開。OBS 沒有切換場景：控制頁沒有連上');
+  await look('live-via-away');
+  await t.click('我回來了');
+  o = await Tab.open({ width: 800, height: 600, inject: `${OBS}; Object.assign(fake, { streaming: true, scene: '實況' });` });
+  await o.goto(agent);
+  await stage('alone', { who: f.who, on: false });
+  await sign(t, '直播順暢');
 
   const since = (await stage('channel', { who: f.who })).air_at, starts = () => fake(o, 'f => f.did.filter(x => x === "start").length'), n = await starts();
   await o.run('() => { fake.slow = true; fake.quit(); }');              // OBS 自己停了，不是人按的。叫它重新開始，它連了很久
@@ -1454,6 +1576,19 @@ await test('管理頁', async () => {
   await t.see('補上來的人');
   const after = await names();
   assert.deepEqual([after.map(([, n]) => Number(n)), after[at][0], after.at(-1)[0]], [before.map((_, i) => i + 1), '新使用者', '補上來的人']);
+
+  // 註冊不限制人數：人很多的時候，只列出最近用過的，並說還有別人
+  await stage('crowd', { n: 230 });
+  await t.see('只有註冊、還不能直播的人（230）');
+  await t.click('只有註冊、還不能直播的人（230）');
+  await t.see('這裡只列出最近使用過的 200 位');
+  assert.deepEqual(await t.run("() => [document.querySelectorAll('#guests tr').length, document.querySelector('#guests tr').textContent.includes('crowd229')]"), [200, true]);
+  assert.deepEqual(await audit(t, '管理頁，註冊的人很多'), []);
+  await stage('crowd', { n: 3 });
+  await t.see('只有註冊、還不能直播的人（3）');
+  await t.gone('這裡只列出最近使用過的');
+  await stage('crowd', { n: 0 });
+  await t.gone('只有註冊、還不能直播的人');
   t.clean();
 });
 
