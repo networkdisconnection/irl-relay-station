@@ -357,6 +357,13 @@ class FakeTwitch:
                                'followed_at': '2020-01-01T00:00:00Z'})
 
 
+async def finished(tasks):
+    """等到名單上一個都不剩。不能一直 gather：剛做完、還沒移出名單的話，它馬上就回來，不會讓別人做事，會永遠轉下去（Python 3.12 起）。"""
+    while tasks:
+        for t in (await asyncio.wait(tasks))[0]:
+            t.result()
+
+
 class World(unittest.IsolatedAsyncioTestCase):
     """一整套後端，跑在暫存資料夾裡。時間由 self.clock 決定，不用真的等。"""
 
@@ -447,8 +454,7 @@ class World(unittest.IsolatedAsyncioTestCase):
 
     async def delivered(self):
         """等背景寄的信都寄完。"""
-        while going := list(self.accounts.mail._going):
-            await asyncio.gather(*going)
+        await finished(self.accounts.mail._going)
 
     # ── 常用的動作 ──
 
@@ -515,8 +521,7 @@ class World(unittest.IsolatedAsyncioTestCase):
             await self.engine.sample()
             await self.engine.look()
             self.engine.act()
-            while self.engine._tasks:
-                await asyncio.gather(*self.engine._tasks)
+            await finished(self.engine._tasks)
             if int(self.clock) % 5 == 0:
                 self.engine.chart()
 

@@ -15,6 +15,7 @@ from collections import deque
 from contextlib import suppress
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
+from weakref import WeakValueDictionary
 
 from .errors import Refused
 from .store import now
@@ -144,7 +145,7 @@ def trouble(conf, secret, to=None):
 class Mail:
     def __init__(self, conf):
         self.conf, self.bad = conf, None          # bad：上一封沒有寄出去的話，是什麼時候、為什麼。寄出去就清掉
-        self._line, self._going = asyncio.Semaphore(2), set()
+        self._line, self._each, self._going = asyncio.Semaphore(2), WeakValueDictionary(), set()      # 最多同時寄兩封；每個人自己的隊伍；背景正在寄的
 
     def _secret(self):
         try:
@@ -160,7 +161,8 @@ class Mail:
         """寄一封信，寄出去了才回來。"""
         if not self.ready:
             raise Refused('mail', 503)
-        async with self._line:
+        one = self._each.setdefault(to, asyncio.Lock())             # 同一個人的信照順序寄。剛暫停又恢復的話，兩封同時寄，最後收到的可能是「暫停」
+        async with one, self._line:
             try:
                 await asyncio.to_thread(post, self.conf, self._secret(), to, letter(lang, what, **v))
             except OSError as e:                  # smtplib 的錯誤也是這一種

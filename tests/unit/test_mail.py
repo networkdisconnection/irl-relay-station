@@ -103,8 +103,23 @@ class Sending(World):
             mail.time.sleep(.05)
             now -= 1
         with mock.patch.object(mail, 'post', slow):
-            await asyncio.gather(*[self.mail.send(AMY, 'tw', 'join', code='042917') for _ in range(6)])
+            await asyncio.gather(*[self.mail.send(f'{n}@example.com', 'tw', 'join', code='042917') for n in range(6)])
         self.assertEqual(most, 2)
+
+    async def test_in_order(self):
+        """寄給同一個人的照順序到：剛暫停又恢復，最後收到的不能是「暫停」。別人的信不用等。"""
+        came, hold = [], [.3]                                       # 只有第一封特別慢
+
+        def slow(conf, secret, to, letter):
+            mail.time.sleep(hold.pop() if hold else 0)
+            came.append((to, letter[1].partition('：')[2]))
+        with mock.patch.object(mail, 'post', slow):
+            for to, what in (AMY, 'stop'), (AMY, 'yes'), ('bob@example.com', 'yes'), (AMY, 'stop'):
+                self.mail.soon(to, 'tw', what, login='x', reason=None, link='https://live.irl.test/')
+            await self.delivered()
+        self.assertEqual([x for to, x in came if to == AMY], ['你的直播已經暫停', '你可以開始直播了', '你的直播已經暫停'])
+        self.assertEqual(came[0][0], 'bob@example.com')
+        self.assertEqual(len(self.mail._each), 0)                    # 寄完就不留
 
     async def test_before_the_token_is_kept(self):
         """ctl mail：登入得進去，而且真的寄得出去，才存起來。"""
