@@ -5,6 +5,7 @@ import json
 import unittest
 
 from support import FakeTwitch, World, mock
+from relay.twitch import Gone
 
 
 class Follow(World):
@@ -130,6 +131,23 @@ class Follow(World):
         with mock.patch('relay.twitch.asyncio.sleep', lambda s: real(min(s, .02))):
             await self.until(lambda: len(self.fake.sockets) > 1)         # 說好每秒會有消息，過了 1.5 秒都沒有：重連，再訂一次
         await self.until(lambda: len(self.fake.subs) > 1)
+
+    async def test_waiting_starts_over_after_a_long_talk(self):
+        """一直連不上才越等越久。聽了很久才斷的，每一次都馬上再連，不然播得越久，沒有通知的時間就越長。"""
+        lasted, waits, clock = [3600] * 3 + [0] * 7 + [3600, 0], [], [0.0]
+
+        async def listen(uid):
+            if not lasted:
+                raise Gone
+            clock[0] += lasted.pop(0)
+            raise ConnectionError
+
+        async def sleep(seconds):
+            waits.append(seconds)
+            self.assertLess(len(waits), 50)
+        with mock.patch.object(self.twitch, '_listen', listen), mock.patch('relay.twitch.mono', lambda: clock[0]), mock.patch('relay.twitch.asyncio.sleep', sleep):
+            await self.twitch._watch(1)
+        self.assertEqual(waits, [5, 5, 5, 10, 20, 40, 80, 160, 300, 300, 5, 10])
 
     async def test_expired_token_is_exchanged(self):
         f, ws = await self.connected()

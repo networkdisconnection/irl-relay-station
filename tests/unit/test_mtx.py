@@ -100,6 +100,21 @@ class Config(World):
         status, r = await f.post('/api/me/revoke', name=f.device)
         self.assertEqual((status, r['error']), (503, 'notlive'))
 
+    async def test_revoked_but_applied_later(self):
+        """作廢的時候，新的設定檔沒有換上去：碼已經不能用了，正在用的那條連線卻還在。換好之後要踢掉它。"""
+        f = await self.user()
+        phone = Phone(self, f)
+        await self.seconds(8)
+        kicked = lambda: [c.id for c in self.api.kicked]  # noqa: E731
+        self.applier._seen = lambda ver: asyncio.sleep(0, False)
+        self.assertEqual((await f.post('/api/me/revoke', name=f.device))[1]['error'], 'notlive')
+        await asyncio.sleep(.2)                                          # 試了好幾次都還沒換上去：先不踢，它會用舊的碼連回來
+        self.assertNotIn(phone.id, kicked())
+        del self.applier._seen
+        await self.until(lambda: phone.id in kicked())
+        await f.me()
+        self.assertEqual((await f.get('/api/me/state'))[1]['events'][0]['kind'], 'revoke')
+
     async def test_start_that_fails_ends_off_air(self):
         f = await self.user()
         Phone(self, f)
@@ -129,7 +144,8 @@ class Networks(unittest.IsolatedAsyncioTestCase):
 
     async def conns(self, request):
         self.asked.append(request.headers.get('Authorization'))
-        return web.json_response({'items': self.items})
+        most = int(request.query.get('itemsPerPage', 100))               # 跟真的一樣：沒有說要幾條，就只給前 100 條
+        return web.json_response({'itemCount': len(self.items), 'pageCount': -(-len(self.items) // most), 'items': self.items[:most]})
 
     async def bond(self, request):
         self.asked.append(request.headers.get('Authorization'))
@@ -165,6 +181,11 @@ class Networks(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(aiohttp.ClientError):
             await self.api.bonded()
         self.assertEqual(len(await self.api.conns()), 3)
+
+    async def test_more_than_a_hundred_connections(self):
+        """有人一直來敲門的時候，最後才連上的那支手機也要看得到。"""
+        self.items = [{'id': f'knock-{i}', 'state': 'idle', 'remoteAddr': f'198.51.100.7:{i + 1024}'} for i in range(150)] + self.items
+        self.assertEqual([c.id for c in await self.api.conns() if c.state == 'publish'], ['a', 'b', 'c'])
 
     async def test_the_password_goes_to_mediamtx_only(self):
         await self.api.conns()

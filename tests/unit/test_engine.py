@@ -1,4 +1,5 @@
 """一場直播從頭到尾：手機、設定檔、狀態。用假的時鐘，不用真的等。"""
+import asyncio
 import time
 import unittest
 
@@ -150,6 +151,28 @@ class OnePhone(World):
         s = (await f.post('/api/me/live', do='back'))[1]
         self.assertEqual(s['state'], 'ok')
         self.assertIn(f'action: publish, path: out/{f.code}', self.config())
+
+    async def test_away_that_is_applied_later(self):
+        """按暫離的時候，新的設定檔沒有換上去：觀眾還看得到鏡頭，就不能說已經暫離。換好之後，要自己把畫面拿掉。"""
+        f = await self.user()
+        Phone(self, f)
+        await self.seconds(8)
+        picture = next(c for c in self.api.list if c.path == f'out/{f.code}')
+        self.writers = lambda: [] if picture in self.api.kicked else [picture]       # 跟真的一樣：已經接上的，沒有人踢就一直在
+        state = lambda: f.get('/api/me/state')  # noqa: E731
+        self.applier._seen = lambda ver: asyncio.sleep(0, False)
+        for _ in range(2):                                               # 再按一次也一樣，不能回答「已暫離」
+            status, r = await f.post('/api/me/live', do='away')
+            self.assertEqual((status, r['error']), (503, 'notlive'))
+            await self.seconds(3)
+            self.assertEqual((await state())[1]['state'], 'ok')
+        self.assertFalse(self.api.kicked)
+        del self.applier._seen
+        await self.until(lambda: self.applier.ok)
+        await self.seconds(2)
+        self.assertEqual((self.api.kicked, (await state())[1]['state']), ([picture], 'away'))
+        await self.seconds(5)
+        self.assertEqual(self.api.kicked, [picture])                     # 踢一次就好
 
     async def test_stop_by_hand_does_not_start_again(self):
         f = await self.user()

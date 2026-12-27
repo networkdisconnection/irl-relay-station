@@ -253,7 +253,7 @@ function limit(u) {
 }
 
 $('invite').onclick = () => busy($('invite'), async () => {
-  const nick = Object.assign(el('input'), { type: 'text', maxLength: 40, autocomplete: 'off', placeholder: '不需要填寫本名' }), where = places('out');
+  const nick = Object.assign(el('input'), { type: 'text', maxLength: 24, autocomplete: 'off', placeholder: '不需要填寫本名' }), where = places('out');
   let link = '';
   await dialog('邀請使用者', [el('p', '', '接受邀請的人不用申請，設定好手機就能直播。'), el('label', 'f', '暱稱', nick), el('label', 'f', '對方主要在哪裡使用', where)], [
     ['產生邀請連結', async () => { ({ link } = await post('invite', { nick: nick.value, region: where.value })); return true; }, 'main'], ['取消', false]]);

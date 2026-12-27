@@ -371,6 +371,15 @@ class Computer(World):
         for odd in 'true', 1, None:                                      # 不是剛好 true 的，就是要加整台電腦：直播中還是不行
             self.assertEqual((await f.post('/api/me/obs', label='電腦', agent=odd))[1]['error'], 'onair')
 
+    async def test_a_control_page_alone_is_not_a_computer(self):
+        """只補了一個控制頁，沒有拉畫面的碼：還是要說電腦沒有設定好，不能說 OBS 沒有連上。"""
+        f = await self.user()
+        await f.post('/api/me/settings', mode='obs')
+        self.assertEqual((await f.post('/api/me/obs', label='電腦', agent=True))[0], 200)
+        self.assertFalse((await self.state(f))['pc'])
+        self.assertEqual((await f.post('/api/me/obs', label='電腦'))[0], 200)
+        self.assertTrue((await self.state(f))['pc'])
+
     async def test_solo_needs_a_twitch_key_and_a_phone(self):
         f = await self.user(key=None)
         await self.computer(f)

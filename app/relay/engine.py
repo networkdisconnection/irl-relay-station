@@ -18,7 +18,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from .errors import Refused
-from .live import ARRIVE, BACK, HUMAN, LAG, REWIRE, SILENT, TRIED, TWITCH, Live, decide, here, left, source, takes, tried, vanished
+from .live import ARRIVE, BACK, HUMAN, LAG, REWIRE, SILENT, TRIED, TWITCH, Live, covered, decide, here, left, source, takes, tried, vanished
 from .loop import every, where
 from .mtx import NotApplied
 from .obs import AUTO, DOWN, FULL, SWITCH
@@ -136,6 +136,8 @@ class Engine:
                 self._happened_obs(ch, live.prog, kind)
             live.rx, live.prog.rx = live.rx + live.prog.rx, 0      # 流量算在一起
             live.writer = pushing[f'out/{code}'].user if f'out/{code}' in pushing else ''
+            if ch['away'] and live.writer and self.applier.ok and not live.lock.locked():
+                self.spawn(self._cover(code))     # 按暫離的時候，設定檔沒有馬上換上去。現在換好了，觀眾卻還看得到畫面
             live.lag = LAG if 'via' in (ch['mode'], BACK.get(ch['solo'])) else 0
             live.saw_readers(readers.get(f'live/{code}', []), t, not obs or obs.scene in AUTO)
             if self.listeners.get(uid):
@@ -224,7 +226,7 @@ class Engine:
         rates = list(live.rates)
         kbps = round(sum(rates) / len(rates)) if rates else 0
         c = live.conn
-        nothing = ch['away'] or live.silent(t) or (ch['mode'] == 'via' and prog.silent(t))
+        nothing = covered(ch, live) or live.silent(t) or (ch['mode'] == 'via' and prog.silent(t))
         mark = 'card' if on and nothing else 'weak' if live.weak else ''
         p = {'at': now(), 'kbps': kbps, 'low': round(min(rates)) if rates else 0, 'rtt': c and c.rtt, 'loss': c and live.loss,
              'lost': live.lost, 'mark': mark, 'phone': phone}
@@ -470,7 +472,7 @@ class Engine:
 
     async def _away(self, ch, live, by):
         """有 OBS：切到暫離的場景。只用手機：先拿掉轉聲音程式的權限，再踢掉它，觀眾馬上看到離線卡，手機的連線不受影響。"""
-        if ch['air'] != 'on' or ch['away']:
+        if ch['air'] != 'on' or covered(ch, live):
             return
         obs = self.obs.get(ch['user_id'])
         # OBS 的畫面會經過中繼站的話，就算控制頁不在，也可以由這裡換成離線卡
@@ -480,17 +482,21 @@ class Engine:
             if was != 'away':                     # 在聊天室連打兩次，只記一次
                 self.note(ch['user_id'], 'away', by=by)
             return
-        out = f"out/{ch['code']}"
         await self._switch(ch['user_id'], {'away': 1})
         for _ in range(5):                        # 要確認真的沒有畫面在送，才能說「已暫離」
-            if not await self.api.kick(lambda c: c.path == out and c.state == 'publish'):
+            if not await self._cover(ch['code']):
                 break
             await asyncio.sleep(.2)
         else:
             raise Refused('notlive', 503)
+        live.writer = ''
         # OBS 會送回來，卻切不了它的場景：寫出原因，不然對方只覺得「進不了暫離」
         why = {} if ch['mode'] != 'via' else {'card': 'noobs' if not here(obs) else 'obslevel' if obs.level < SWITCH else 'noscene'}
         self.note(ch['user_id'], 'away', by=by, **why)
+
+    async def _cover(self, code):
+        """踢掉轉聲音的程式，觀眾馬上看到離線卡。回傳踢了幾條。"""
+        return await self.api.kick(lambda c: c.path == f'out/{code}' and c.state == 'publish')
 
     async def _back(self, ch, live, by):
         if ch['away']:
@@ -533,6 +539,16 @@ class Engine:
         await asyncio.sleep(5)
         await self.api.kick(lambda c: c.user == name)
 
+    async def kick_later(self, names):
+        """作廢了，設定檔卻沒有馬上換上去。applier 會一直試，等到成功了再踢，不然正在用的那條連線會一直留著。"""
+        while True:
+            try:
+                await self.applier.apply()
+                break
+            except NotApplied:
+                pass
+        await asyncio.gather(*map(self.kick_key, names))
+
     async def kick_channel(self, code):
         await self.api.kick(lambda c: c.path in (f'live/{code}', f'prog/{code}', f'out/{code}'))
 
@@ -555,7 +571,7 @@ class Engine:
             return 'noobs'
         if not ch['mode'] == 'obs' and live.forward == 'error' and t - live.forward_since > 5:
             return 'twitch'
-        if ch['away'] or (obs and not relay and obs.scene == 'away'):
+        if covered(ch, live) or (obs and not relay and obs.scene == 'away'):
             return 'away'
         stuck = via and obs and obs.end in DOWN and obs.level < FULL         # OBS 停了，這裡又不能叫它開始：請人去電腦上按
         if ch['mode'] != 'obs' and src.since is None and (stuck or vanished(ch, live, self.obs.get(ch['user_id'])) == 'stop'):
@@ -620,8 +636,8 @@ class Engine:
             'ok': x.format_ok(video), 'wrong': x.wrong(video)}
 
     def _ready_pc(self, uid, mode):
-        """要用 OBS 的話，電腦設定過了沒有。要送回中繼站的，還要有送畫面用的那一把碼。"""
-        need = {'obs': "kind='agent'", 'via': "kind='publish' AND bundle!=''"}.get(mode)
+        """要用 OBS 的話，電腦設定過了沒有。要送回中繼站的，還要有送畫面用的那一把碼。只補了一個控制頁的不算：那台電腦拉不到畫面。"""
+        need = {'obs': "kind='agent' AND bundle!=''", 'via': "kind='publish' AND bundle!=''"}.get(mode)
         return not need or self.core.val(f'SELECT 1 FROM keys WHERE user_id=? AND {need} AND revoked_at IS NULL', uid) is not None
 
     def _session(self, uid, live):

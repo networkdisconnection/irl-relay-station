@@ -614,16 +614,20 @@ class Site:
         """作廢：資料庫 → 設定檔生效 → 踢線。全部做完才回答「已作廢」。"""
         name = str(d.get('name', ''))
         gone = self.accounts.revoke(s['uid'], name)
+        if gone[name] == 'loc':                   # 停止分享的意思：手邊的位置也馬上丟掉
+            self.extras.places.of(s['uid']).clear()
+        self.engine.close(s['uid'])               # 那支手機的網頁也登出了
+        self.engine.note(s['uid'], 'revoke', kind=gone[name])
         streaming = [n for n, kind in gone.items() if kind in ('publish', 'read')]
         if streaming:
-            await self.engine.applier.apply()
+            try:
+                await self.engine.applier.apply()
+            except NotApplied:                    # 碼已經作廢，只是還沒生效。之後會在背景踢線
+                self.engine.spawn(self.engine.kick_later(streaming))
+                raise
         for n in streaming:
             await self.engine.api.kick(lambda c, n=n: c.user == n)
             self.engine.spawn(self.engine.kick_key(n))
-        if gone[name] == 'loc':                   # 停止分享的意思：手邊的位置也馬上丟掉
-            self.extras.places.of(s['uid']).clear()
-        self.engine.close(s['uid'])
-        self.engine.note(s['uid'], 'revoke', kind=gone[name])
 
     async def obs(self, request, s, d):
         """加一台電腦：拉畫面的網址、控制頁、浮層。瀏覽器拿這幾個值填進場景檔，碼只在這個回應裡出現一次。

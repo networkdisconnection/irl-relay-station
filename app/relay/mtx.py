@@ -74,7 +74,7 @@ class Api:
     async def conns(self):
         out = []
         for kind in ('srt', 'rtmps') if self._rtmps else ('srt',):
-            for x in (await self._call('GET', f'/v3/{kind}/conns/list') or {}).get('items') or []:
+            for x in (await self._call('GET', f'/v3/{kind}/conns/list?itemsPerPage=1000') or {}).get('items') or []:       # 沒有寫的話，一次只給 100 條
                 sent = x.get('packetsSent') or 0
                 # packetsReceivedDrop 不是「沒補回來的」：它數的是重複的和太晚到的，訊號差時有好幾百個，其實都補回來了
                 gaps, again, useless, got = (x.get(f'packetsReceived{k}') or 0 for k in ('Loss', 'Retrans', 'Drop', 'Unique'))

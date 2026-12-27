@@ -35,6 +35,7 @@ class Twitch:
     IDLE = 600                       # 沒人看、也沒在播，這麼久之後就離開
     PACE = 5                         # 等使用者按同意時，幾秒問一次。Twitch 也會說，取比較久的
     SLACK = 10                       # 說好多久會有消息，再多等幾秒還沒有，就當作斷線
+    STEADY = 60                      # 至少聽了這麼久才斷的，不是連不上，馬上就可以再連
 
     def __init__(self, conf, store, vault, engine, chat):
         self.conf, self.store, self.vault, self.engine, self.chat, self._http = conf, store, vault, engine, chat, None
@@ -216,18 +217,20 @@ class Twitch:
                 self._watching.pop(uid).cancel()
 
     async def _watch(self, uid):
-        """斷了就重連，越久越慢。授權沒有了就停。"""
+        """斷了就重連。一直連不上的話，越等越久。授權沒有了就停。"""
         wait = 5
         while True:
+            began = mono()
             try:
-                await self._listen(uid)
-                wait = 5
+                await self._listen(uid)               # 不會自己回來，斷線的時候會丟出錯誤
             except Gone:
                 log.info('Twitch 的授權沒有了，等使用者再連接一次')
                 self._watching.pop(uid, None)
                 return
             except Exception as e:                    # 不管出什麼錯都要再連，不然以後都沒有通知
                 log.info('聽追隨的連線斷了：%s', where(e))
+            if mono() - began >= self.STEADY:
+                wait = 5
             await asyncio.sleep(wait)
             wait = min(wait * 2, 300)
 

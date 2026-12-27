@@ -1,5 +1,5 @@
 # IRL 中繼站。所有狀態都在 data/ 和 secrets/，正式環境的檔案一個都不碰。
-# 平常加起來最多 3 核、1.5 GB，換圖片的那幾秒多 0.5 核、256 MB，開了直連的話再多 0.2 核、128 MB。CPU 或記憶體不夠時，先讓正式環境用。
+# 平常加起來最多 3.9 核、1.5 GB，換圖片的那幾秒多 0.5 核、256 MB，開了直連的話再多 0.2 核、128 MB。CPU 或記憶體不夠時，先讓正式環境用。
 name: ${PROJECT:-irl-relay}
 
 x-safe: &safe
@@ -35,7 +35,7 @@ services:
       - ./scripts:/scripts:ro
       - logs:/logs
     tmpfs: ["/tmp:size=16m,mode=1777"]
-    cpus: 1.2
+    cpus: 2                    # 照頻寬的上限算的，見 docs/decisions.md「頻寬」
     mem_limit: 768m
     healthcheck: {test: [CMD, /scripts/guard.sh, stop], interval: 60s, timeout: 15s, retries: 1, start_period: 20s, start_interval: 3s}
 
@@ -75,7 +75,7 @@ services:
     image: *app
     command: [python, -m, relay.out]
     volumes: ["./data/mtx:/conf:ro"]        # 金鑰還在不在設定檔裡：不在就是真的下播
-    cpus: 0.2
+    cpus: 0.3
     mem_limit: 128m
     healthcheck: {test: [CMD, nc, -z, 127.0.0.1, "1935"], interval: 5m, timeout: 5s, retries: 3, start_period: 90s, start_interval: 2s}
 

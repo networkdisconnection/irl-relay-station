@@ -231,6 +231,11 @@ def source(mode, live):
     return live.prog if mode == 'via' else live
 
 
+def covered(ch, live):
+    """按了暫離，而且真的沒有畫面在送：觀眾看到的是離線卡。"""
+    return bool(ch['away']) and not live.writer
+
+
 def takes(mode):
     """手機可以送哪些影像格式。搭配 OBS 時，OBS 會重新編碼，所以 H.265 也可以。"""
     return TWITCH if mode == 'relay' else TWITCH | {'H265'}

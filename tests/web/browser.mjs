@@ -1530,6 +1530,8 @@ await test('管理頁', async () => {
   await t.see('所有使用者合計最多 42 Mbps');
   assert.match(await t.run("() => document.getElementById('version').textContent"), /^v\d+\.\d+\.\d+$/);
   await t.click('邀請使用者');
+  await t.fill('暱稱', '太長的暱稱'.repeat(6));                       // 伺服器只收 24 個字，所以欄位也只能輸入這麼多，不能按了才說太長
+  assert.equal(await t.run("() => document.querySelector('dialog input').value.length"), 24);
   await t.fill('暱稱', '新使用者');
   await t.click('產生邀請連結');
   const url = await t.until('連結', "() => (document.querySelector('dialog .url') || {}).textContent", []);

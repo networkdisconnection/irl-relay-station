@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 
-from rig import FFMPEG, MEDIA, User, admin, check, ctl, done, flaws, frames, goodbye, holes, lost, must, relay, run, running, section, seen, spawn, stop, twitch, wait
+from rig import FFMPEG, MEDIA, ROOT, User, admin, check, ctl, done, flaws, frames, goodbye, holes, lost, must, relay, run, running, section, seen, spawn, stop, twitch, wait
 
 # 照實際的速度餵影片：播 12 秒，停 8 秒，再繼續
 STALL = """
@@ -252,6 +252,39 @@ t = time.time()
 f.post('/api/me/revoke', name=f.device)
 gone = wait(lambda: not f.conn(), 10)
 check('10 秒內踢線', gone is not None and time.time() - t < 10, f'{time.time() - t:.1f} 秒')
+lost(phone)
+phone = f.phone()
+time.sleep(4)
+check('舊的碼連不上', not f.conn())
+lost(phone)
+f.leave()
+
+section('新的設定暫時換不上去（例如硬碟滿了）')
+f = User()
+phone = f.phone()
+wait(f.on_twitch)
+wait(lambda: f.online('out'))
+time.sleep(4)
+line, c, conf = f.on_twitch(), f.conn(), ROOT / 'data/mtx'
+usual = conf.stat().st_mode & 0o777
+conf.chmod(0o500)                         # 後端不能在這裡放新的設定檔了，MediaMTX 照舊的跑
+status, r = f.call('POST', '/api/me/live', {'do': 'away'})
+time.sleep(2)
+check('按暫離：說還沒完成。觀眾還看得到，就不能說已經暫離', (status, r.get('error'), f.state(), f.online('out')) == (503, 'notlive', 'ok', True), (status, f.state()))
+conf.chmod(usual)
+ok = wait(lambda: not f.online('out'), 30)
+time.sleep(3)
+check('換得上去之後，觀眾就看不到了。手機沒斷，Twitch 同一條', ok is not None and not f.online('out') and f.state() == 'away' and f.conn() == c and f.on_twitch() == line, f'{ok} 秒')
+f.do('back')
+check('回來', wait(lambda: f.online('out')) is not None and f.conn() == c and f.on_twitch() == line)
+time.sleep(3)
+conf.chmod(0o500)
+status, r = f.call('POST', '/api/me/revoke', {'name': f.device})
+time.sleep(2)
+check('作廢手機：說還沒完成，手機還連著', (status, r.get('error'), f.conn()) == (503, 'notlive', c), status)
+conf.chmod(usual)
+gone = wait(lambda: not f.conn(), 30)
+check('換得上去之後，手機就被踢掉', gone is not None, f'{gone} 秒')
 lost(phone)
 phone = f.phone()
 time.sleep(4)
