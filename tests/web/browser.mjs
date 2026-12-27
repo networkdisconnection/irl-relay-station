@@ -1191,6 +1191,7 @@ await test('聊天室：更新最近動態的時候剛好有人留言，那一�
   await t.send('Fetch.disable');
   await t.until('剛才那一份送到了', "() => document.querySelector('.log')?.textContent.includes('手機已連上')");
   assert.deepEqual(await t.run("() => [...document.querySelectorAll('.chat li')].map(e => e.textContent)"), ['路人甲今天去哪裡？', 'Mei<img src=x onerror=alert(1)>', '阿寬這條街看起來好好吃', '阿寬剛好現在說的']);
+  await stage('phone', { who: f.who, gone: true });      // 不然後面的管理頁會說頻寬快滿了
   t.clean();
 });
 
@@ -1869,7 +1870,9 @@ await test('換頁和換語言：畫面不空白、不左右晃，內容一次�
   await t.goto(`${LIVE}/#live`);
   await t.until('直播頁', "() => document.querySelector('.sign')");
   await t.shot('swap');                                                // 先拍一張：沒有人在看的瀏覽器，拍過之後才會一直重畫
-  await sleep(600);
+  await t.until('天氣拿到了', "() => fetch('/api/me/features').then(r => r.json()).then(d => d.items.some(i => i.name === 'weather'))");      // 後端要另外去問，剛登入的前幾秒還沒有
+  await t.until('拍照的時候收起來的捲軸回來了', `() => { const at = Math.round(document.querySelector('#tabs button').getBoundingClientRect().left * 10) / 10;
+    return innerWidth > document.documentElement.clientWidth && seen.length > 10 && seen.slice(-10).every(x => x.left === at); }`);
   /** 做一件會換畫面的事，回傳那段時間的每一格。same：換過去之後，字數不會再變。 */
   const watch = async (what, does, same = true) => {
     const was = await t.run('() => { seen.splice(0, seen.length - 1); return seen[0].n; }');
