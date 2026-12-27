@@ -103,6 +103,15 @@ class Browser {
   }
 }
 
+/** 懶人包的選項：最上面那一行跟著變，往下捲也留在頁籤下面、沒有被蓋住；兩個選項一人一半。 */
+const PICKED = `() => {
+  const sum = document.querySelector('.sum'), r = sum.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), wide = e => e.getBoundingClientRect().width;
+  return {
+    now: sum.textContent.includes('60'),
+    stays: sum.contains(top) && r.top >= document.querySelector('#tabs').getBoundingClientRect().bottom - 2 && r.bottom < 150,
+    halves: [...document.querySelectorAll('.seg')].every(s => s.children.length !== 2 || Math.abs(wide(s.children[0]) - wide(s.children[1])) < 1) };
+}`;
+
 async function walk(name, b) {
   const f = await stage('user', { name: name.toLowerCase(), nick: `用 ${name} 的` }), guest = `${name.toLowerCase()}-guest`;
   await b.size(430, 900);
@@ -139,6 +148,11 @@ async function walk(name, b) {
 
   await b.tab('懶人包');
   await b.see('選好你要用的設備');
+  await b.click('更多選項');
+  await b.click('60', '.pick label');
+  assert.deepEqual(await b.run(PICKED), { now: true, stays: true, halves: true });
+  await sleep(500);
+  await b.shot(`${name}-pick`);
   await b.click('產生手機設定');
   await b.until('QR code', "() => document.querySelector('svg.qr path, svg.qr rect') && true");
   await b.until('Moblin 的連結', `() => Boolean(document.querySelector('a[href^="moblin://?"]'))`);
