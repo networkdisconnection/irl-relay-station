@@ -4,7 +4,7 @@ import subprocess
 import time
 
 from desk import GRAY, SHOTS, USER, Obs, Viewer, cable, desk, window
-from rig import FFMPEG, User, check, done, flashes, flaws, lost, relay, router, run, running, section, stop, swap, wait
+from rig import FFMPEG, ROAM, User, check, done, flashes, flaws, lost, relay, router, run, running, section, stop, swap, wait
 
 
 def state():
@@ -256,7 +256,8 @@ check('不會又自己播出去', not f.on_twitch() and state()['air'] == 'off')
 section('電腦重新開機，在 OBS 按「開始串流」')
 obs.quit()
 router()                                                    # OBS 關了才拿掉。早一點的話，等於它說「我要停了」的時候又換了一次，中繼站聽不到
-run('nft', 'flush', 'set', 'inet', 'irl_relay', 'moved')
+if not ROAM:                                                # 全部經過 roam 的那一輪，名單要一直在
+    run('nft', 'flush', 'set', 'inet', 'irl_relay', 'moved')
 t = time.time()
 obs.start('--startstreaming')
 ok = wait(f.on_twitch, 40)

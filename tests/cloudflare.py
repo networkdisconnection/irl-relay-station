@@ -18,6 +18,7 @@ import aiohttp
 
 from relay import cards, outside
 from relay.conf import Conf
+from relay.web import Files
 
 conf = Conf.load()
 SITE = f'https://{conf.live_host}'
@@ -73,10 +74,11 @@ async def files(http):
     root = conf.web / 'site'
     async with http.get(SITE + '/') as r:
         base = re.search(r'/s/\w+/', await r.text())[0]                # 程式和樣式的網址裡有版本
-    for path, name, keep in ('/', 'index.html', 'no-cache'), (base + 'app.js', 'app.js', 'immutable'), ('/sw.js', 'sw.js', 'no-cache'):
+    for path, name, keep in ('/', 'index.html', 'no-cache'), (base + 'app.js', 'app.js', 'immutable'), ('/sw.js', 'sw.js', 'no-cache'), ('/share.png', 'share.png', 'no-cache'):
         async with http.get(SITE + path) as r:
             data, h = await r.read(), r.headers
-        same = data.replace(f'"{base}'.encode(), b'"/s/') == (root / name).read_bytes() and keep in h.get('Cache-Control', '') and "default-src 'none'" in h.get('Content-Security-Policy', '')
+        sent = Files._bare(name, (root / name).read_bytes()).replace(b'//live.example.com/', f'//{conf.live_host}/'.encode())      # 註解不送出去，預覽圖的網址換成自己的
+        same = data.replace(f'"{base}'.encode(), b'"/s/') == sent and keep in h.get('Cache-Control', '') and "default-src 'none'" in h.get('Content-Security-Policy', '')
         tag = h.get('ETag', '')
         async with http.get(SITE + path, headers={'If-None-Match': tag}) as r:
             check(f'{path}：內容沒被改過；沒有變的時候不重送', same and r.status == 304,
