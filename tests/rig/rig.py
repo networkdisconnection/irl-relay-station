@@ -13,6 +13,7 @@ import signal
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 if os.stat('/proc/self/ns/net').st_ino != os.stat('/var/run/netns/vps').st_ino:
@@ -194,22 +195,36 @@ def flaws(user):
         raise SystemExit('還沒下播，錄影還沒寫完')
     time.sleep(1)
     files = sorted((WORK / 'twitch/app' / user.key).glob('*.ts'))
-    return len(files), [f'第 {i} 個檔案，{x}' for i, file in enumerate(files, 1) for x in broken(file)]
+    out = []
+    for i, file in enumerate(files, 1):
+        bad = broken(file)
+        out += [f'第 {i} 個檔案，{"?" if t is None else t} 秒：{what}' for t, what in bad]
+        if bad and (keep := os.environ.get('CI_OUT')):        # 壞掉的前後幾秒跟結果一起留下來。跟原本的影片比，就知道少了哪幾個封包
+            t = bad[0][0]
+            run(*FFMPEG, '-y', *(('-t', 60) if t is None else ('-ss', max(0, t - 3), '-t', 6)), '-i', file, '-c', 'copy', f'{keep}/broken-{file.stem}.ts')
+    return len(files), out
 
 
 def broken(file):
-    """這個檔案解不開的地方，大約在第幾秒。"""
-    def ask(*how):
-        return [x for x in run('ffmpeg', '-hide_banner', *how, '-f', 'null', '-')[1].splitlines() if re.match(r'\[(h264|aac|Parsed_showinfo)', x)]
-    if not ask('-loglevel', 'error', '-i', file):
+    """這個檔案解不開的地方：[(第幾秒, 錯誤)]。整格都解不開的，不知道是第幾秒，寫 None。
+
+    換畫面之前的最後一格不算：連線斷在一格的中間時，MediaMTX 會把收到的那半格照樣送出去（docs/decisions.md）。
+    """
+    def said(text): return [f'{a} {b}' for a, b in re.findall(r'^\[(h264|aac) @ \w+\] (.*)', text, re.M)]
+    bad = Counter(said(run('ffmpeg', '-hide_banner', '-loglevel', 'error', '-i', file, '-f', 'null', '-')[1]))
+    if not bad:
         return []
-    at, out = '0', []
-    for x in ask('-i', file, '-vf', 'showinfo=checksum=0'):       # 有錯才再解一遍，讓它把每一格的時間也印出來
-        if x[1] == 'P':
-            at = next(iter(re.findall(r'pts_time:([\d.]+)', x)), at)
-        else:
-            out.append(f'{at} 秒：{x}')
-    return out
+    frames = json.loads(subprocess.run(['ffprobe', '-v', 'quiet', '-threads', '1', '-show_frames', '-show_log', '16', '-show_entries',   # 逐格看比較慢，有錯才看
+        'frame=media_type,pts_time,key_frame:log=message', '-of', 'json', file], capture_output=True, text=True).stdout)['frames']
+    video = [x for x in frames if x['media_type'] == 'video']
+    last, at = {id(a) for a, b in zip(video, video[1:]) if b['key_frame']}, {}
+    for x in frames:
+        for what in said('\n'.join(y['message'] for y in x.get('logs', ()))):
+            if id(x) in last:
+                bad[what] -= 1
+            else:
+                at[what] = float(x.get('pts_time', 0))
+    return [(at.get(what), what) for what in bad.elements()]
 
 
 def holes(key):

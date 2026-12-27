@@ -229,6 +229,7 @@ rig)
 	step '建 app 的映像' build
 	step '架假的正式 VPS' rig_up
 	if [ $bad = 0 ]; then
+		export CI_OUT=$OUT
 		rig_test 1 '跟正式環境放在同一台'
 		rig_test 2 '一支手機'
 		rig_test 3 '反覆切換' 6
