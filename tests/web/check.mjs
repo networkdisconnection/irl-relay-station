@@ -295,6 +295,8 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   const prog = s => checks({ ...VIA, air: 'trial', state: 'trial', ...s }, said.tw.ios).find(c => c.id === 'prog');
   assert.deepEqual([prog({ prog: null, agent: { ...AGENT, streaming: false } }).sub, prog({ prog: null }).sub.startsWith('OBS 已經開始串流')], ['請到電腦的 OBS 按「開始串流」', true]);
   assert.equal(prog({ prog: { ...PROG, line: { secs: 60, good: false, slow: true, kbps: 1500 } } }).sub, '速度只有 1.5 Mbps。請改用網路線，或在 OBS 把位元率調低到 2,500 Kbps，再測試一次。');
+  const nokey = s => look({ ...s, ...REST, block: 'notarget' }, said.tw.ios).sub.includes('請到「設定」改成「手機搭配電腦的 OBS」');
+  assert.deepEqual([nokey(VIA), nokey(base)], [true, false]);            // 電腦打得開 Twitch 的人選錯了，要知道怎麼改
   const untold = { ...base, air: 'off', state: 'ready', phone: null }, wrongly = { ...base, state: 'codec', phone: { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'], ok: false, wrong: 'codec' } };
   assert.equal(look(untold, said.tw.ios).sub, '到 Moblin 按「開實況」，過幾秒觀眾就能看到你的畫面。');
   assert.equal(look(untold, said.tw.and).sub, '到直播 App 按下開始，過幾秒觀眾就能看到你的畫面。');

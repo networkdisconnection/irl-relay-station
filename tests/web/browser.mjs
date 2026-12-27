@@ -1033,7 +1033,8 @@ await test('字體大小、聊天室指令、容易填錯的開場文字', async
   await on();
   await t.shot('orders');
   await t.click('手機搭配電腦的 OBS', 'label');
-  await t.until('換成有電腦的', "() => document.querySelector('.set input[type=radio]:checked')?.closest('label').textContent === '手機搭配電腦的 OBS'");
+  await t.until('換成有電腦的', "() => document.querySelector('.set input[type=radio]:checked')?.closest('label').querySelector('b').textContent === '手機搭配電腦的 OBS'");
+  assert.deepEqual(await t.run("() => [...document.querySelectorAll('.set .cards small')].map(x => x.textContent.match(/填在(.*)。/)[1])"), ['這個網站', ' OBS 裡', '這個網站']);      // 選錯的話，會以為 OBS 填過金鑰就可以了
   await t.goto(`${LIVE}/?again#set`);
   await on();                                                          // 重新打開這一頁，還是開著的
   await t.tab('功能');
