@@ -297,8 +297,10 @@ for at, ms in flashes(viewer.tape()):
         got.append([])
     got[-1].append(ms)
     last = at
-# OBS 每次重新連上都會重新對時間，差多少每次不一樣：聲音早 0 到 0.1 秒。要抓的是愈差愈多，那會是好幾秒
-check('聲音和畫面差不到 0.15 秒', None not in back and len(got) == 2 and all(len(x) >= 5 and max(map(abs, x)) <= 150 for x in got), f'{back} 秒後切回實況；每次連回來一組（毫秒，正數是聲音晚）：{got}')
+# OBS 每次重新連上都會重新對時間，差多少每次不一樣：聲音早 0 到 0.1 秒。要抓的是愈差愈多，那會是好幾秒。
+# 每組頭尾那一下不看：剛好在切場景或斷線，聲音可能還沒有到
+good = [len(x) >= 7 and None not in x[1:-1] and max(map(abs, x[1:-1])) <= 150 for x in got]
+check('每次閃光都有嗶聲，聲音和畫面差不到 0.15 秒', None not in back and good == [True, True], f'{back} 秒後切回實況；每次連回來一組（毫秒，正數是聲音晚，None 是沒有聲音）：{got}')
 check('影像和聲音每一格都是好的', n > 1 and not bad, f'{n} 個檔案，{len(bad)} 個錯誤 {bad[:3]}')
 run(*FFMPEG, '-y', '-i', viewer.tape(), '-vf', 'fps=1,scale=320:-1,tile=6x4', '-frames:v', '1', SHOTS / 'via-start-tape.png')
 f.leave()

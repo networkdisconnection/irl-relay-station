@@ -234,22 +234,25 @@ def seen(key):
 
 def offsets(file):
     """白畫面和嗶聲的時間差，毫秒，正數是聲音晚。"""
-    return [ms for _, ms in flashes(file)]
+    return [ms for _, ms in flashes(file) if ms is not None]
 
 
 def flashes(file):
-    """每次閃白：(第幾秒, 嗶聲晚了幾毫秒)。"""
+    """每次閃白：(第幾秒, 嗶聲晚了幾毫秒)。前後半秒都沒有嗶聲的話，第二個是 None。"""
     def probe(*args):
         return subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-copyts', '-i', file, *args, '-f', 'null', '-'], capture_output=True, text=True).stdout
 
-    def rises(text, value, low, high):
+    def starts(text, value, loud):
+        """超過 loud 的每一次，從什麼時候開始。安靜 0.1 秒以上才算新的一次，不能只比前後兩格（docs/decisions.md「聽嗶聲」）。"""
         t = [float(x) for x in re.findall(r'pts_time:([\d.]+)', text)]
         v = [-200.0 if 'inf' in x else float(x) for x in re.findall(value, text)]
-        return [t[i] for i in range(1, min(len(t), len(v))) if v[i] > high and v[i - 1] < low]
-    flash = rises(probe('-an', '-vf', 'signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-'), r'YAVG=([\d.]+)', 100, 150)
-    beep = rises(probe('-vn', '-ac', '1', '-ar', '48000', '-af', 'asetnsamples=48,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.Peak_level:file=-'),
-                 r'Peak_level=(-?[\w.]+)', -30, -20)
-    return [(f, round(min(((b - f) * 1000 for b in beep if abs(b - f) < .5), key=abs))) for f in flash if any(abs(b - f) < .5 for b in beep)]
+        up = [a for a, b in zip(t, v) if b > loud]
+        return [b for a, b in zip(t[:1] + up, up) if b - a > .1]
+    flash = starts(probe('-an', '-vf', 'signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-'), r'YAVG=([\d.]+)', 150)
+    beep = starts(probe('-vn', '-ac', '1', '-ar', '48000', '-af', 'asetnsamples=48,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.Peak_level:file=-'),
+                  r'Peak_level=(-?[\w.]+)', -20)
+    near = [[(b - f) * 1000 for b in beep if abs(b - f) < .5] for f in flash]
+    return [(f, round(min(x, key=abs)) if x else None) for f, x in zip(flash, near, strict=True)]
 
 
 def firewall():
@@ -434,8 +437,8 @@ class User:
         return f'srt://{at}?' + '&'.join(f'{k}={v}' for k, v in p.items() if v) + f'&pkt_size=1316&latency={latency * 1000}'
 
     def phone(self, file='stereo.ts', codec=('-c', 'copy'), **change):
-        """手機開始推流。"""
-        return spawn(*FFMPEG, '-re', '-stream_loop', '-1', '-i', MEDIA / file, *codec, '-f', 'mpegts', self.srt(**change))
+        """手機開始推流。聲音一格包一包，跟真的 App 一樣，不然 ffmpeg 會 17 格包一包（docs/decisions.md「聽嗶聲」）。"""
+        return spawn(*FFMPEG, '-re', '-stream_loop', '-1', '-i', MEDIA / file, *codec, '-muxdelay', '0', '-muxpreload', '0', '-f', 'mpegts', self.srt(**change))
 
     def leave(self):
         """測完就刪掉：最多只能有 3 位。"""
