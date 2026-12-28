@@ -480,7 +480,7 @@ await test('功能的選項跟後端一致', () => {
 });
 
 await test('四個 App 的匯入連結', async () => {
-  const { importing: made, paced, quality, WAITS } = await load('apps.js'), { qr } = await load('qr.js'), importing = (app, given, q, two = false, names = tw.streams) => made(app, given, q, two, names);
+  const { importing: made, paced, quality, WAITS } = await load('apps.js'), { qr } = await load('qr.js'), importing = (app, given, q, two = false, names = tw.streams, own = false) => made(app, given, q, two, names, own);
   const srt = { url: 'srt://ab12cd34.in.example.test:8891', streamid: 'publish:live/ab12cd34:p1234567:' + 'x'.repeat(32), passphrase: 'a+b&c=d e'.padEnd(32, '-'), latency: 3000 };
   const read = link => Object.fromEntries(link.slice(link.indexOf('?') + 1).split('&').map(x => x.split('=')).map(([k, v]) => [k, decodeURIComponent(v)]));
   const conn = { 'conn[][url]': srt.url, 'conn[][name]': 'IRL', 'conn[][overwrite]': 'on', 'conn[][mode]': 'va', 'conn[][srtmode]': 'c', 'conn[][srtlatency]': '3000', 'conn[][srtpass]': srt.passphrase, 'conn[][srtstreamid]': srt.streamid };
@@ -499,6 +499,8 @@ await test('四個 App 的匯入連結', async () => {
   assert.deepEqual(moblin({}, usual), {
     streams: [{ name: '我的直播', selected: true, backgroundStreaming: true, url: at(srt.url), video, audio, srt: { latency: 3000, implementation: 'Official', adaptiveBitrateEnabled: true } }],
     webBrowser: { home: given.web }, quickButtons: { buttons: [{ type: 'Browser', enabled: true, page: 1 }, { type: 'Lock screen', enabled: true, page: 1 }] } });
+  // Moblin 裡已經有自己的設定：只加上串流。不切換過去，也不動瀏覽器首頁和快捷按鈕
+  assert.deepEqual(moblin({}, usual, false, tw.streams, true), JSON.parse(JSON.stringify({ streams: [{ ...moblin({}, usual).streams[0], selected: undefined }] })));
   const other = moblin({ backup: 'rtmps://hk1.example.test:1936/live/ab12cd34?user=p1&pass=x' }, most, true).streams, fast = { ...video, codec: 'H.265/HEVC', fps: 60, bitrate: 4200000 };
   assert.deepEqual(other.map(s => [s.url, s.video, s.audio]), [[at(given.bond), fast, audio], ['rtmps://hk1.example.test:1936/live/ab12cd34?user=p1&pass=x', fast, audio]]);
   const slow = { ...given, backup: 'rtmps://b', srt: { ...srt, latency: 1000 } }, spoken = JSON.parse(decodeURIComponent(importing('ios', slow, usual, false, cn.streams).slice('moblin://?'.length))).streams;      // 延遲改低、用簡體的人

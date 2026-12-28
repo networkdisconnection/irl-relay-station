@@ -345,6 +345,15 @@ await test('新使用者：邀請、設定手機、試播、開播、暫離、�
   await t.until('QR code', "() => Boolean(document.querySelector('svg.qr'))");
   await t.gone('金鑰已儲存');                                          // 提示會蓋在上面
   assert.equal(scan(await t.shot('qr', await box(t, 'svg.qr'))), moblin);
+  const keep = () => t.press('保留自己的設定', "() => [...document.querySelectorAll('.steps .tick input')].find(i => i.parentElement.textContent.startsWith('Moblin'))", []);
+  await keep();
+  await t.see('只會加上「我的直播」');
+  const kept = JSON.parse(decodeURIComponent((await link(t, 'moblin://?')).slice('moblin://?'.length)));
+  assert.deepEqual([Object.keys(kept), 'selected' in kept.streams[0], kept.streams[0].url], [['streams'], false, setup.streams[0].url]);
+  await t.see(`輸入 ${new URL(LIVE).host}`);                             // 首頁沒有換，要說怎麼在 Moblin 裡打開這個網站
+  await keep();
+  await t.see('匯入後會切換到「我的直播」');
+  assert.equal(await link(t, 'moblin://?'), moblin);
   const own = await t.run("() => [...document.querySelectorAll('.copyable code')].map(c => c.textContent)");
   assert.deepEqual(own, ['{city} {conditions} {temperature}\n{speed}  {distance}\n{subtitles}']);          // 不經過中繼站的走法
 

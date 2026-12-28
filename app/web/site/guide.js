@@ -20,6 +20,7 @@ function remembered() {
   try {
     const saved = JSON.parse(localStorage.getItem('pick') || '{}');
     for (const k in pick) if (Object.hasOwn(T.pick[k][1], saved[k])) pick[k] = saved[k];
+    pick.own = saved.own === true;                                         // Moblin 裡已經有自己的設定，要保留
   } catch { /* 沒存過，或不給存 */ }
   return pick;
 }
@@ -65,10 +66,11 @@ export function guide(root, ctx, asked, got) {
   root.className = 'guide';
   root.append(el('div', 'lead', el('h2', '', T.help), el('p', '', T.helpNote[0], jump, T.helpNote[1])), pickers, way, steps, faq);
 
+  const store = () => { try { localStorage.setItem('pick', JSON.stringify(pick)); } catch { /* 不給存就算了 */ } };
   const offered = (k, { cn, ...rest }) => (k === 'pc' && !trial ? { ...rest, cn } : rest);      // 電腦打不開 Twitch 的走法，不給還沒審核過的人看
   const asks = Object.fromEntries(Object.entries(T.pick).map(([k, [label, values]]) => [k, radios(label, offered(k, values), pick[k], v => {
     pick[k] = v;
-    try { localStorage.setItem('pick', JSON.stringify(pick)); } catch { /* 不給存就算了 */ }
+    store();
     if (k === 'ph') suit(v);
     draw();
   }, LOOK[k])]));
@@ -102,7 +104,18 @@ export function guide(root, ctx, asked, got) {
       li.append(...named(T.phoneName, T.make, async label => { phone = await call('/api/me/device', { label }); }));
       return li;
     }
-    const { bond } = phone, srt = { ...phone.srt, latency: WAITS[pick.lat][0] }, link = importing(app, { ...phone, srt }, q, two, T.streams), here = ios ? /iphone/i : /android/i;
+    const { bond } = phone, srt = { ...phone.srt, latency: WAITS[pick.lat][0] }, link = importing(app, { ...phone, srt }, q, two, T.streams, pick.own), here = ios ? /iphone/i : /android/i;
+    if (ios) {
+      const box = input('checkbox');
+      box.checked = pick.own;
+      box.onchange = () => {
+        pick.own = box.checked;
+        store();
+        draw();
+        steps.querySelector('.tick input').focus({ preventScroll: true });     // 整個重畫了，用鍵盤的人要留在原處
+      };
+      li.append(el('label', 'tick', box, T.keep[0]), el('p', 'note', T.keep[pick.own ? 2 : 1]));
+    }
     li.append(open(fill(T.openApp, { name: APPS[app][0] }), link));
     if (!ios) li.append(btn('small', T.copyLink, async () => { if (await copy(link)) toast(T.copied); }), el('p', 'note', T.paste[app]));
     li.append(el('p', 'note', T.once), scan(T.scan, link, !here.test(navigator.userAgent)));
@@ -241,7 +254,7 @@ export function guide(root, ctx, asked, got) {
     if (ios) step(worded(T.g.pre, q));
     testStep();
     if (obs) at.key = step(T.g.key2, trial ? later() : target(draw));
-    step(via ? T.g.howv : obs ? T.g.howo : ios ? T.g.how : T.g.howa);
+    step(worded(via ? T.g.howv : obs ? T.g.howo : ios ? T.g.how : T.g.howa, { panel: fill(T.panel[ios && pick.own ? 1 : 0], { host: location.host }) }));
     if (pcs) sceneStep();
     else step(T.g.brb);
     step(me.follow ? T.g.more : T.g.more0, btn('small', T.toFeat, () => go('feat')), ios && !pcs && el('details', '', el('summary', '', T.own[0]), el('p', 'note', T.own[1]), copyable([[T.own[2], OWN]])));

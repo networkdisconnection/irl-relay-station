@@ -349,6 +349,7 @@ IRL Pro 和 Larix 的影片設定，能用連結帶的都帶了，使用者不�
 | Bitrate mode | 帶不了，懶人包請對方改成 Constant bitrate | 用變動位元率時，拍靜止的東西流量會掉很多，中繼站會以為訊號變弱 |
 | 防手震、降噪、H.264 profile、Adaptive frame rate | 不動 | 預設就好。手機很燙時可以關防手震，寫在常見問題 |
 
+- Moblin 匯入前固定會問「確定要匯入設定嗎？這將取代目前的設定。」，其實只會動連結裡有寫的欄位（`ModelSettingsUrl.swift`，41.1.0）。串流是加上去的，同名才會問要「合併」還是「建立新項目」；場景和小工具不會動。真的會換掉的是瀏覽器首頁、兩個快捷按鈕，還有 `selected` 會把使用中的串流切過去。已經在用 Moblin 的人可以勾「請保留」，連結裡就只剩串流。
 - 要同時用兩個網路（聚合）的話，Android 只有 IRLwhatever 可以，匯入 `srtla://` 的設定就會用。它的程式會把 passphrase 一起帶著，但是還沒有用真的手機試過。IRL Pro 不會送出 passphrase（見「聚合」），Larix 沒有這個功能，所以選了「雙網聚合」就不問要用哪一個 App，跟接 DJI、GoPro 的時候一樣。
 - Brix（F-Droid 有）沒有 SRT 加密，連不上這裡。
 - 第三方下載站也有 IRL Pro 和 IRLwhatever，但不是官方來源，懶人包不寫。
