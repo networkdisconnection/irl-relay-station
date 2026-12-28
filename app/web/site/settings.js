@@ -74,7 +74,8 @@ export function settings(root, ctx, first) {
       radios(T.mode, T.modeOpt, me.mode, async mode => { try { await save({ mode }); } finally { await reload(); } }, 'cards', busy),
       me.mode === 'obs' ? null : toggle(me.mode === 'via' ? T.autoVia : T.auto, T.autoNote, me.auto, auto => save({ auto })),
       choose(T.offair, T.offairOpt, me.offair, v => save({ offair: Number(v) })),
-      me.mode === 'obs' ? null : card(busy, save))))),
+      me.mode === 'obs' ? null : card(busy, save)))),
+      el('section', '', part(T.keys, T.keysNote, list))),
     el('div', 'half',
       el('section', '', part(T.key, '', key),
         part(T.room, T.roomNote, el('div', '', room, btn('small', T.save, () => save({ twitch: named(room.value) })))),
@@ -85,7 +86,6 @@ export function settings(root, ctx, first) {
           }
           await save({ orders });
         }), commands(me.mode !== 'relay')),
-      el('section', '', part(T.keys, T.keysNote, list)),
       el('section', '', toggle(T.china, T.chinaNote, me.settings.china, china => save({ china })),
         (me.email || me.mail) && el('div', 'part', el('h2', '', T.email), ...mailPart(reload)),
         part(T.pass, '', btn('small', T.changePass, change)),

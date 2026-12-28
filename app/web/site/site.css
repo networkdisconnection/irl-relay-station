@@ -86,8 +86,7 @@ dl.data{display:grid;grid-template-columns:1fr auto;padding-bottom:8px}
 dl.data dt,dl.data dd{padding:7px 0;border-top:1px solid var(--rule)}
 dl.data dd{text-align:right;font-weight:600}
 dl.data .g{grid-column:1/-1;border-top:0;padding:14px 0 6px;font-weight:700}
-.fix{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);padding:14px 0}
-.fix p{flex:1 1 13em}
+.fix{border-top:1px solid var(--rule);padding:14px 0}.fix .btn{margin:12px 0 0}
 .checks{margin-top:8px}
 .checks li{display:grid;grid-template-columns:30px 1fr;padding:11px 0;border-top:1px solid var(--rule)}
 .checks li:first-child{border-top:0}
@@ -280,7 +279,7 @@ details .cmds{margin-top:0;padding-bottom:14px}
 .feats .side div>h2{margin-top:22px}
 .feats .side div+.note{margin-top:10px}
 .feats .side .gap{margin:20px 0 8px}
-.side .btn{margin:12px 10px 0 0}.side .fix .btn{margin:0}
+.side .btn{margin:12px 10px 0 0}.side .fix .btn{margin-right:0}
 .side .pick+p,.side fieldset+p{margin-top:12px}
 .side p{margin-top:4px}
 

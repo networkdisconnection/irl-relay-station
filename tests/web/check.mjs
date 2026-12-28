@@ -370,9 +370,10 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   assert.equal(look(untold, said.tw.ios).sub, '到 Moblin 按「開實況」，過幾秒觀眾就能看到你的畫面。');
   assert.equal(look(untold, said.tw.and).sub, '到直播 App 按下開始，過幾秒觀眾就能看到你的畫面。');
   assert.equal(look(wrongly, said.tw.and).sub, '直播到 Twitch 需要使用 H.264。請先在直播 App 按下停止，到影片設定把格式（Format 或 Codec）改成 H.264，最後再按下開始。');
-  const away = refused => checks({ ...base, air: 'trial', state: 'trial', phone: null, refused }, said.tw.ios)[0];
+  const away = (refused, words = said.tw.ios) => checks({ ...base, air: 'trial', state: 'trial', phone: null, refused }, words)[0];
   assert.deepEqual([away(null).mark, away(null).sub, away('nopass').mark, away('nopass').title], ['', '等待手機連線', 'bad', '手機設定需要調整']);
-  assert.equal(away('nopass').sub, tw.both.nopass[1]);
+  assert.match(away('nopass').sub, /請把 Moblin 更新到最新版再匯入一次，或到「.*SRT\(LA\)」最下面，把「實作方式」改成「官方」。$/);      // 它自家的 SRT 不會送 passphrase
+  assert.match(away('nopass', said.tw.and).sub, /請重新匯入設定，或把 Passphrase 填到 App 裡。$/);
   const line = (kbps, good, phone = {}) => checks({ ...base, air: 'trial', state: 'trial', phone: { ...PHONE, ...phone }, line: { secs: 60, good, slow: kbps < 2250, kbps } }, said.tw.ios).find(c => c.id === 'line');
   assert.deepEqual(line(4900, true), { id: 'line', mark: 'ok', title: '網路穩定', sub: '網路延遲 40 毫秒，掉包 0.4%', loose: true });
   assert.deepEqual(line(2500, true), { id: 'line', mark: 'ok', title: '網路穩定', sub: '速度 2.5 Mbps，可以直播，但畫面不會太清楚', loose: true });
