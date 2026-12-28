@@ -12,6 +12,20 @@ const ENGINES = {
   WebKit: { port: 4444, driver: 'WebKitWebDriver', caps: { browserName: 'MiniBrowser', 'webkitgtk:browserOptions': { binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } },
   Firefox: { port: 4445, driver: 'geckodriver', caps: { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'], prefs: { 'intl.accept_languages': 'zh-TW' } } } } };
 
+/** 從頭捲到尾，「功能」頁的預覽蓋住了哪些按得到的東西 */
+const COVERED = `() => {
+  const bad = new Set(), back = scrollY, prev = document.querySelector('.prev');
+  for (let y = 0; y < document.documentElement.scrollHeight; y += 150) {
+    scrollTo({ top: y, behavior: 'instant' });
+    const p = prev.getBoundingClientRect();
+    for (const e of document.querySelectorAll('.feats :is(.sw, button, a, summary, select, input)')) {
+      const r = e.getBoundingClientRect();
+      if (r.width && p.left < r.right - 1 && r.left < p.right - 1 && p.top < r.bottom - 1 && r.top < p.bottom - 1) bad.add(e.closest('li')?.dataset.name || e.textContent.trim().slice(0, 12));
+    }
+  }
+  scrollTo({ top: back, behavior: 'instant' });
+  return [...bad];
+}`;
 const LISTEN = `() => {
   if (window.problems) return;
   window.problems = [], window.said = [];
@@ -173,10 +187,16 @@ async function walk(name, b) {
   await b.tab('功能');
   await b.see('28°C');
   for (const x of ['速度和里程', '地圖', '字幕']) await b.turnOn(x);
-  const [top, bottom, tall] = await b.run("() => { const r = document.querySelector('.prev').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; }");
-  assert.ok(top > 40 && bottom < tall, `捲到字幕的開關時，看不到預覽：${[top, bottom, tall].map(Math.round)}`);
+  assert.deepEqual(await b.run(COVERED), [], '手機：預覽蓋住了按得到的東西');
   await b.see('已儲存');                                                // 跳出來的提示不能擋住下面的按鈕
   assert.ok(await b.run("() => { const t = document.getElementById('toast'), r = t.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== t; }"), '提示擋住了下面的東西');
+  await b.size(1200, 900);                                              // 電腦：分成兩欄，預覽在右邊跟著捲
+  await b.until('分成兩欄', "() => innerWidth > 1000");
+  assert.deepEqual(await b.run(COVERED), [], '電腦：預覽蓋住了按得到的東西');
+  const at = await b.run("() => { [...document.querySelectorAll('.feat .sw')].at(-1).scrollIntoView({ block: 'center', behavior: 'instant' }); const r = document.querySelector('.prev').getBoundingClientRect(); return [r.top, r.bottom, innerHeight].map(Math.round); }");
+  assert.ok(at[0] > 40 && at[1] < at[2], `電腦：捲到最後一個開關時，看不到預覽：${at}`);
+  await b.size(430, 900);
+  await b.until('變回一欄', "() => innerWidth < 700");
   await b.click('連接手機定位');
   await b.see('還沒收到位置');
   await stage('walk', { who: f.who });
