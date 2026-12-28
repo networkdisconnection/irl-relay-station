@@ -118,14 +118,23 @@ kill $server
 
 echo '── 借一條臨時的 Cloudflare Tunnel，從外面繞回來'
 borrow() { # 用 compose.yml 的 tunnel，同一個映像、同樣的限制。借不到就等一下再試：同一個 IP 借太多次會被拒絕
-	local i
+	local i up
 	for i in 1 2 3; do
+		host='' up=''
 		docker rm -f quick >/dev/null 2>&1
 		docker compose run -d --no-deps --use-aliases --name quick tunnel tunnel --no-autoupdate --url http://app:8000 >/dev/null 2>&1
 		for _ in $(seq 30); do
-			host=$(docker logs quick 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | grep -v '//api\.' | head -n 1) && docker logs quick 2>&1 | grep -q 'Registered tunnel connection' && return
+			host=$(docker logs quick 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | grep -v '//api\.' | head -n 1) && docker logs quick 2>&1 | grep -q 'Registered tunnel connection' && up=1 && break
 			sleep 1
 		done
+		# 網址剛發下來時，DNS 可能還查不到。太早問的話，「沒有這個名字」會被記住一陣子，所以先等一下。一直查不到就換一條
+		if [ -n "$up" ]; then
+			sleep 5
+			for _ in $(seq 10); do
+				getent ahostsv4 "${host#https://}" >/dev/null && return
+				sleep 3
+			done
+		fi
 		sleep $((i * 20))
 	done
 	docker logs quick 2>&1 | tail -n 5
