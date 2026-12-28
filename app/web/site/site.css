@@ -230,23 +230,21 @@ details .cmds{margin-top:0;padding-bottom:14px}
 .faq h2{margin-bottom:8px}
 .faq summary{font-weight:600}
 
-/* 功能。預覽固定在上面，往下捲著開開關關，也看得到畫面變成什麼樣子；捲過清單就跟著離開。
-   寬一點分成兩欄，預覽在右邊，一直都在。它和下面那幾張卡片放在同一格，由卡片讓出位置，它才能一路固定到底 */
-.look{position:sticky;top:0;z-index:2;margin-top:-12px;padding-block:12px;background:var(--back)}
+/* 功能。寬一點分成兩欄，預覽在右邊跟著捲，開開關關都看得到。那一格只有它自己，捲過清單就跟著離開，所以不會蓋到別的東西。
+   手機上不固定：螢幕小，往下捲會擋住開關 */
+.look{margin-top:-12px;padding-block:12px}
 .look .prev{max-width:57vh;margin-inline:auto}
-.flist :is(input,select,summary,button,a){scroll-margin-top:calc(min(100vw - 24px,57vh)*.5625 + 80px)}
-.pair:has(input[type=text]:focus) .look{position:relative}      /* 打字的時候，鍵盤占了一半，預覽先讓開 */
-@media (min-height:500px){.look{top:48px}}
+.feats :is(input,select,summary,button,a,section){scroll-margin-top:80px}
 @media (min-width:700px){
   main>.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-  .feats .lead{grid-column:1/-1}
+  .feats .lead,.feats .side{grid-column:1/-1}
   .pair{display:contents}
-  .look,.feats .side{grid-area:2/2}
-  .look .prev{max-width:none}
-  .feats .side{margin-top:calc(56.25% + 12px)}
-  .feats .side section{scroll-margin-top:calc(min(50vw,580px)*.5625 + 80px)}
-  .pair:has(input[type=text]:focus) .look{position:sticky}
+  .look{grid-area:2/2;align-self:stretch}                      /* 跟清單一樣高，預覽只在這裡面跟著捲。直接固定這一格的話，Chrome 會讓它一直跟到頁面最下面 */
+  .look .prev{max-width:none;position:sticky;top:12px}
+  .feats .side{display:grid;grid-template-columns:inherit;align-items:start}
+  .feats .side>:only-child{grid-column:1/-1}
 }
+@media (min-width:700px) and (min-height:500px){.look .prev{top:60px}}
 .prev{word-break:normal;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#39434a;color:#fff;container-type:inline-size}
 .prev>span{position:absolute;inset:0;display:grid;place-items:center;padding:0 12px;text-align:center;color:#c3ccd1;font-size:.875rem}
 .prev div{position:absolute;display:flex;flex-direction:column;gap:1.4cqw}

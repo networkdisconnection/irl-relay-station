@@ -1828,37 +1828,40 @@ await test('功能頁：一邊開關，一邊看得到預覽', async () => {
   await t.goto(`${LIVE}/#feat`);
   await t.see('28°C');
   await t.turnOn('文字');
-  // 捲到每一個開關，預覽都要看得到，而且沒有蓋住開關。手機橫著拿的時候畫面很矮，捲到最上面會少看到預覽的下緣
-  const looks = () => t.run(`async () => {
-    const bad = [], prev = document.querySelector('.prev'), bar = document.querySelector('.bar'), all = [...document.querySelectorAll('.feat .sw')];
-    for (const s of all) {
-      s.scrollIntoView({ block: 'center', behavior: 'instant' });
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const p = prev.getBoundingClientRect(), b = s.getBoundingClientRect(), top = Math.max(0, bar.getBoundingClientRect().bottom);
-      if (p.top < top - 1 || p.bottom - innerHeight > (innerHeight < 500 ? p.height / 4 : 0)) bad.push(s.closest('li').dataset.name + '：看不到預覽 ' + [p.top, p.bottom, top].map(Math.round));
-      if (p.left < b.right && b.left < p.right && p.top < b.bottom && b.top < p.bottom) bad.push(s.closest('li').dataset.name + '：開關被預覽蓋住');
-      if (p.height > innerHeight * .6) bad.push('預覽太高 ' + Math.round(p.height));
+  // 從頭捲到尾，預覽不能蓋到任何按得到的東西。寬的時候，捲到每一個開關都還看得到它；手機上不固定，跟著頁面捲走
+  const looks = wide => t.run(`async wide => {
+    const bad = new Set(), prev = document.querySelector('.prev'), bar = document.querySelector('.bar'), drawn = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const all = [...document.querySelectorAll('.feat .sw')], press = [...document.querySelectorAll('.feats :is(.sw, button, a, summary, select, input)')];
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 150) {
+      scrollTo({ top: y, behavior: 'instant' });
+      await drawn();
+      const p = prev.getBoundingClientRect();
+      for (const e of press) {
+        const b = e.getBoundingClientRect();
+        if (b.width && p.left < b.right - 1 && b.left < p.right - 1 && p.top < b.bottom - 1 && b.top < p.bottom - 1) bad.add('蓋住「' + (e.closest('li')?.dataset.name || e.textContent.trim().slice(0, 12)) + '」');
+      }
     }
-    return all.length < 8 ? ['開關只有 ' + all.length + ' 個'] : bad;
-  }`);
-  for (const [w, h] of [[1280, 900], [1024, 768], [768, 1024], [844, 390], [600, 800], [390, 844], [360, 640]]) {
+    for (const s of wide ? all : []) {
+      s.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await drawn();
+      const p = prev.getBoundingClientRect(), top = Math.max(0, bar.getBoundingClientRect().bottom);
+      if (p.top < top - 1 || p.bottom - innerHeight > (innerHeight < 500 ? p.height / 4 : 0)) bad.add(s.closest('li').dataset.name + '：看不到預覽');
+    }
+    return all.length < 8 || press.length < 14 ? ['開關 ' + all.length + ' 個，按得到的 ' + press.length + ' 個'] : [...bad];
+  }`, wide);
+  for (const [w, h] of [[1640, 984], [1280, 900], [768, 1024], [844, 390], [600, 800], [390, 844], [360, 640]]) {
     await t.size(w, h);
     await sleep(200);
-    assert.deepEqual(await looks(), [], `${w} × ${h}`);
+    assert.deepEqual(await looks(w >= 700), [], `${w} × ${h}`);
   }
-  await t.size(390, 844);
-  await t.press('文字的內容', "() => document.querySelector('.feat input[type=text]')", []);       // 打字的時候讓開，不然鍵盤跳出來會被擋住
-  assert.equal(await t.run("() => getComputedStyle(document.querySelector('.look')).position"), 'relative');
-  await t.run("() => { document.activeElement.blur(); scrollTo({ top: 1e6, behavior: 'instant' }); }");
-  await t.until('捲過清單之後，預覽就離開', "() => document.querySelector('.prev').getBoundingClientRect().bottom < 200");
   await t.size(1280, 700);
   await t.run("() => scrollTo({ top: 0, behavior: 'instant' })");
   await t.turnOn('速度和里程');
-  await t.click('連接手機定位');                                         // 提醒裡的按鈕：捲到定位的卡片，不能被固定的預覽蓋住
+  await t.click('連接手機定位');                                         // 提醒裡的按鈕：捲到定位的卡片，不能被固定的頁籤蓋住
   await t.see('OwnTracks 會詢問是否套用設定');
   await sleep(900);
-  const [card, prev] = await t.run("() => ['.side section', '.prev'].map(c => document.querySelector(c).getBoundingClientRect()).map(r => [r.top, r.bottom])");
-  assert.ok(card[0] >= prev[1] - 1, `卡片從 ${card[0]} 開始，預覽到 ${prev[1]}`);
+  const [card, bar] = await t.run("() => ['.side section', '.bar'].map(c => document.querySelector(c).getBoundingClientRect()).map(r => [r.top, r.bottom])");
+  assert.ok(card[0] >= bar[1] - 1 && card[0] < 500, `卡片從 ${card[0]} 開始，頁籤到 ${bar[1]}`);
   t.clean();
 });
 
