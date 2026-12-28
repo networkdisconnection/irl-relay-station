@@ -1841,6 +1841,8 @@ await test('功能頁：一邊開關，一邊看得到預覽', async () => {
         if (b.width && p.left < b.right - 1 && b.left < p.right - 1 && p.top < b.bottom - 1 && b.top < p.bottom - 1) bad.add('蓋住「' + (e.closest('li')?.dataset.name || e.textContent.trim().slice(0, 12)) + '」');
       }
     }
+    const space = document.querySelector('.feats .side').getBoundingClientRect().top - document.querySelector('.flist').getBoundingClientRect().bottom;
+    if (space < 0 || space > 30) bad.add('清單和下面的卡片差 ' + Math.round(space) + ' px');
     for (const s of wide ? all : []) {
       s.scrollIntoView({ block: 'center', behavior: 'instant' });
       await drawn();

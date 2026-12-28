@@ -322,7 +322,7 @@ details .cmds{margin-top:0;padding-bottom:14px}
   .acts .btn{flex:0 1 200px}.acts .btn.main,.live[data-acts="3"] .main{flex:0 1 290px}
   .s-test{grid-area:test}.s-chart{grid-area:chart}.live>.side{grid-area:side}.s-more{padding-block:8px}
   .plot svg{height:240px}
-  .flist{padding-top:10px}.look{margin-top:-16px;padding-block:16px}.feats .side{margin-top:calc(56.25% + 16px)}
+  .flist{padding-top:10px}.look{margin-top:-16px;padding-block:16px}
   .live{row-gap:0}.live>:not(.side){margin-bottom:16px}      /* 沒有顯示的那幾塊，不要留下空隙 */
   /* 左邊選，右邊馬上看到要做的步驟 */
   .guide{display:grid;grid-template-columns:384px minmax(0,1fr);align-items:start;grid-template-areas:"lead lead" "pick path" "pick steps" "pick faq";grid-template-rows:auto auto auto 1fr}
