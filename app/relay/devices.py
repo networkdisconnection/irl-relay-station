@@ -9,6 +9,7 @@ import time
 from aiohttp import WSMsgType, web
 
 from .errors import Refused
+from .live import apart
 from .obs import AUTO, Obs
 
 CHECK = 5            # 控制頁：每幾秒確認一次這把碼還能用
@@ -75,10 +76,10 @@ class Devices:
                     if said.get('t') != 'busy':   # OBS 忙到沒有回答那一頁：當作沒有變。一直這樣的話，15 秒後會說看不到 OBS
                         obs.heard(said)
                     # 控制頁靠這個知道連線還活著。alone：連不到中繼站時，可不可以自己切到「馬上回來」。
-                    # OBS 的畫面會送回中繼站的話不可以：網站連不到，影像可能還是通的，切了反而讓觀眾看不到
+                    # OBS 的畫面會送回中繼站的話不可以：網站連不到，影像可能還是通的，切了反而讓觀眾看不到。這一場用不到中繼站的話也不可以
                     new = {} if obs.words == told else {'names': obs.words}       # 使用者改了哪個場景做什麼用，或換了場景群組
-                    told = obs.words
-                    await ws.send_json({'t': 'ok', 'alone': self.engine.channel(uid)['mode'] == 'obs', **new})
+                    told, ch = obs.words, self.engine.channel(uid)
+                    await ws.send_json({'t': 'ok', 'alone': ch['mode'] == 'obs' and not apart(self.engine.live(ch), obs), **new})
         except (ConnectionError, Refused):
             pass
         finally:

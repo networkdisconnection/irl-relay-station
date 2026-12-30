@@ -3,6 +3,7 @@ import asyncio
 import unittest
 
 from support import Phone, World
+from relay.engine import Engine
 from relay.errors import Refused
 from relay.obs import Obs
 
@@ -484,6 +485,71 @@ class Computer(World):
         await self.seconds(10)
         self.assertEqual((o.scene, o.orders), ('主畫面', []))
         self.assertEqual((await f.post('/api/me/live', do='back'))[1]['error'], 'noscene')
+
+    async def test_own_scenes_and_the_phone_never_came(self):
+        """照自己原本的方式直播，OBS 裡剛好開著控制頁：手機這一場沒有連過中繼站，就不動它的場景。連上之後才開始切。"""
+        f = await self.user()
+        o, phone = await self.computer(f, SCENES=['準備中', '主畫面', '斷線', '休息'], scene='主畫面'), None
+        o.mine = {'live': '主畫面', 'brb': '斷線', 'away': '休息'}
+        await f.post('/api/me/scenes', **o.mine)
+        points = self.engine.live(self.channel(f)).points
+        for show in 1, 2:                                                # 上一場連過的不算，每一場都從頭看
+            o.streaming, o.end, o.scene, o.orders, drawn = True, '', '主畫面', [], len(points)
+            await o.report()
+            await self.seconds(30)
+            await o.report()
+            s = await self.state(f)
+            self.assertEqual((s['state'], s['air'], s['agent']['scene'], o.orders), ('absent', 'on', 'live', []), show)
+            self.assertFalse(o.heard[-1]['alone'])                       # 連不到中繼站的時候，控制頁也不能自己切
+            self.assertEqual(len(points), drawn)                         # 圖上不能說觀眾看到「馬上回來」
+            self.assertEqual((await f.post('/api/me/live', do='away'))[1]['state'], 'away')          # 人按的還是照做
+            self.assertEqual(((await f.post('/api/me/live', do='back'))[1]['state'], o.scene), ('absent', '主畫面'))
+
+            if phone:
+                phone.connect()
+            else:
+                phone = Phone(self, f)
+            await self.seconds(12)
+            self.assertEqual((o.scene, (await self.state(f))['state']), ('主畫面', 'ok'))
+            phone.vanish()
+            await self.seconds(6)
+            await o.report()
+            self.assertEqual((o.scene, (await self.state(f))['state'], o.heard[-1]['alone']), ('斷線', 'lost', True))
+            await o.stops('asked')
+            await self.seconds(2)
+            self.assertEqual((await self.state(f))['air'], 'off')
+
+    async def test_template_before_the_phone_comes(self):
+        """用範本的話，「實況」裡一定是手機的畫面：還沒連手機就在電腦上開始，照樣先放「馬上回來」，連上了自己切過去。"""
+        f = await self.user()
+        o = await self.computer(f, scene='實況')
+        o.streaming = True
+        await o.report()
+        await self.seconds(4)
+        await o.report()
+        self.assertEqual((o.scene, (await self.state(f))['state'], o.heard[-1]['alone']), ('馬上回來', 'absent', True))
+        Phone(self, f)
+        await self.seconds(15)
+        self.assertEqual((o.scene, (await self.state(f))['state']), ('實況', 'ok'))
+
+    async def test_a_new_program_knows_whether_the_phone_came(self):
+        """中繼站的程式在直播中重開：看時間軸就知道手機這一場來過沒有。"""
+        def used():
+            return Engine(self.conf, self.store, self.api, self.applier).live(self.channel(f)).used
+        f, o, phone = await self.ready()
+        await f.post('/api/me/live', do='start')
+        phone.vanish()                                                   # 開播之前就連上了，直播中才斷線
+        await self.seconds(5)
+        self.assertTrue(used())
+        await f.post('/api/me/live', do='stop')
+        await self.seconds(2)
+        o.streaming, o.end = True, ''
+        await o.report()
+        await self.seconds(5)
+        self.assertEqual(((await self.state(f))['air'], used()), ('on', False))
+        phone.connect()
+        await self.seconds(2)
+        self.assertTrue(used())
 
     async def test_strange_reports(self):
         f, o, phone = await self.ready()

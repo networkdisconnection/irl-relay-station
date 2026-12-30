@@ -482,6 +482,19 @@ class Via(World):
         await self.seconds(2)
         self.assertEqual(((await self.state(f))['air'], again.orders), ('off', []))
 
+    async def test_own_scenes_without_the_phone(self):
+        """只送電腦的畫面，手機沒有連過：不動使用者自己的場景。"""
+        f = await self.user(tried=False)
+        o = await self.computer(f, via=True, SCENES=['主畫面', '斷線'], scene='主畫面')
+        o.mine = {'live': '主畫面', 'brb': '斷線'}
+        await f.post('/api/me/scenes', **o.mine)
+        self.engine.set(f.uid, tried=2)
+        o.streaming = True                                               # 在電腦上按「開始串流」，畫面一到就會自動開播
+        await o.report()
+        await self.seconds(30)
+        s = await self.state(f)
+        self.assertEqual((s['state'], s['air'], o.scene, o.orders), ('absent', 'on', '主畫面', []))
+
     async def test_restart_before_the_line_is_back(self):
         """按了「重新開始串流」，可是電腦的網路還沒好：不能因為這樣就下播。"""
         f, o, phone = await self.on_air()

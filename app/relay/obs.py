@@ -64,8 +64,10 @@ class Obs:
 
         指定的場景不在的話也照名稱找：換了場景群組，範本和自己的場景都還是能用。
         words：控制頁認場景用的，也用來說缺了哪些。names：用途對到的場景。scene：現在的場景是哪種用途。
+        own：「實況」是使用者自己的場景，裡面不一定有手機的畫面。
         """
         have = set(self.all)
+        self.own = self.mine.get('live') in have
         taken, self.words = have & set(self.mine.values()), {}
         for role, known in ROLES.items():
             own, by_name = self.mine.get(role), [n for n in known if n not in taken]

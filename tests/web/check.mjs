@@ -285,6 +285,7 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['OBS 還在開場畫面', { ...OBS, agent: { ...AGENT, scene: 'open' } }, '直播順暢', 'go', 'scene* stop'],
     ['手機回來了，OBS 還在接', { ...OBS, state: 'join', agent: { ...AGENT, scene: 'brb' }, obs: null }, 'OBS 正在接收畫面', 'care', 'away* stop'],
     ['OBS 一直接不到畫面', { ...OBS, state: 'nopull', agent: { ...AGENT, scene: 'brb' }, obs: null }, 'OBS 收不到畫面', 'stop', 'solo* stop'],
+    ['OBS 自己在播，手機這一場還沒連過', { ...OBS, state: 'absent', phone: null, obs: null, gone: 90_000 }, '手機還沒連上', 'rest', 'away* stop'],
     ['看不到 OBS', { ...OBS, state: 'noobs', agent: null, obs: null }, 'OBS 沒有回應', 'care', 'solo* stop-'],
     ['看不到 OBS 的狀態，但是它還在收手機的畫面', { ...OBS, state: 'noobs', agent: null }, '控制頁沒有連上', 'care', 'mend* solo stop-'],
     ['電腦打不開 Twitch：還沒設定', { ...VIA, ...REST, pc: false, agent: null, state: 'obs0' }, '還沒有設定電腦', 'idle', 'setobs* relay'],
@@ -314,6 +315,7 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['電腦斷過線，但現在是手機的訊號不好', { ...VIA, state: 'low', drops: 5 }, '訊號變弱', 'care', 'away* stop'],
     ['電腦斷過線，人正在暫離', { ...VIA, state: 'away', drops: 5 }, '暫離中', 'rest', 'back* stop'],
     ['電腦斷過線，已經改用手機', { ...base, solo: 'via', drops: 5 }, '直播順暢', 'go', 'away* stop'],
+    ['電腦打不開 Twitch：OBS 的畫面在播，手機還沒連過', { ...VIA, state: 'absent', phone: null, obs: null }, '手機還沒連上', 'rest', 'away* stop'],
     ['電腦打不開 Twitch：手機斷線', { ...VIA, state: 'lost', phone: null, gone: 12, agent: { ...AGENT, scene: 'brb' } }, '手機斷線', 'stop', 'away* stop'],
     ['電腦打不開 Twitch：OBS 斷線', { ...VIA, state: 'noprog', prog: null, left: 590 }, 'OBS 斷線', 'stop', 'solo* again stop'],
     ['電腦打不開 Twitch：整台不見了', { ...VIA, state: 'noprog', prog: null, agent: null, left: 590 }, 'OBS 斷線', 'stop', 'solo* stop'],
@@ -342,6 +344,7 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   for (const [name, s, want] of [
     ['還沒開始', { ...OBS, ...REST, agent: null, phone: null, obs: null, state: 'obs0' }, 'off ok off off | off off off'], ['直播順暢', base, 'ok ok ok | ok ok'], ['訊號變弱', { ...base, state: 'low' }, 'weak weak ok | weak ok'],
     ['手機斷線，觀眾看到馬上回來', { ...base, state: 'lost', phone: null, gone: 12 }, 'down ok ok | down ok'], ['Twitch 收不到', { ...base, state: 'twitch', out: 'error' }, 'ok ok down | ok down'],
+    ['手機還沒連上，OBS 自己在播', { ...OBS, state: 'absent', phone: null, obs: null }, 'off ok ok ok | off ok ok'],
     ['OBS 沒有回應，可能還在播', { ...OBS, state: 'noobs', agent: null, obs: null }, 'ok ok weak weak | ok weak weak'], ['控制頁沒連上，OBS 還在收畫面', { ...OBS, state: 'noobs', agent: null }, 'ok ok weak weak | ok ok weak'], ['送回中繼站，控制頁沒連上', { ...VIA, agent: null }, 'ok ok weak ok ok | ok ok ok ok'], ['手機連上了，還沒開始', { ...base, air: 'off', state: 'ready', out: 'idle' }, 'ok ok off | ok off'],
     ['送回中繼站，都正常', VIA, 'ok ok ok ok ok | ok ok ok ok'], ['送回中繼站，電腦一直斷線', { ...VIA, drops: 3 }, 'ok ok weak weak ok | ok weak weak ok'], ['OBS 自己送到 Twitch，電腦一直斷線', { ...OBS, drops: 3 }, 'ok ok weak ok | ok weak ok'], ['送回中繼站，OBS 斷線', { ...VIA, state: 'noprog', prog: null }, 'ok ok ok ok ok | ok ok down ok'],
     ['試播送出去了', { ...base, air: 'trial', state: 'trial' }, 'ok ok ok | ok ok'], ['試播還沒連上', { ...base, air: 'trial', state: 'trial', phone: null, out: 'idle' }, 'off ok off | off off']]) assert.equal(road(s), want, name);
@@ -394,7 +397,7 @@ await test('所有組合都有字、有按鈕，沒有漏填的空格', () => {
     const mode = pick(['relay', 'obs', 'via']), air = pick(mode === 'obs' ? ['off', 'on'] : ['off', 'trial', 'on']);
     const s = { ...base, mode, air, since: air === 'on' ? 6000 : null, auto: pick([true, false]), tried: pick([true, false]), hold: pick([true, false]), solo: mode === 'relay' ? pick([null, 'obs', 'via']) : null, backup: pick([true, false]),
       state: air === 'trial' ? 'trial' : air === 'off' ? pick({ relay: ['ready'], obs: ['ready', 'obs0', 'nophone'], via: ['ready', 'obs0', 'nophone', 'astray'] }[mode])
-        : pick(['ok', 'low', 'lost', 'away', 'codec', 'mute', 'frozen', ...{ relay: ['ending', 'twitch'], obs: ['noobs', 'join', 'nopull'], via: ['ending', 'twitch', 'join', 'nopull', 'noprog', 'badprog'] }[mode]]),
+        : pick(['ok', 'low', 'lost', 'away', 'codec', 'mute', 'frozen', ...{ relay: ['ending', 'twitch'], obs: ['noobs', 'join', 'nopull', 'absent'], via: ['ending', 'twitch', 'join', 'nopull', 'noprog', 'badprog', 'absent'] }[mode]]),
       phone: pick([null, PHONE, { ...PHONE, tracks: [], ok: false, size: null }, mode === 'relay' ? { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'], ok: false, wrong: 'codec' } : { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'] },
         { ...PHONE, tracks: ['H264'], ok: false, wrong: 'mute' }, { ...PHONE, kind: 'rtmps', rtt: null, loss: null, lost: null }, { ...PHONE, kbps: 300, rtt: 900, loss: 22 }]),
       drops: pick([undefined, 0, 2, 3, 28]), refused: pick([null, null, 'nopass', 'bonded', 'badcode']), reason: pick(['', '請先跟我聯絡']), pc: mode === 'relay' || pick([true, true, false]), gone: pick([null, 5, 4000]), left: pick([null, 0, 599]), out: mode === 'obs' ? null : pick(['idle', 'forwarding', 'error']), block: pick([null, null, null, 'paused', 'barred', 'quota', ...(mode === 'obs' ? [] : ['notarget'])]),

@@ -35,6 +35,7 @@ class Live:
         self.uid, self.code, self.lock = uid, code, asyncio.Lock()
         self.id = self.conn = None                # 手機現在那條連線
         self.since = None                         # 這次推流從什麼時候開始；None＝沒有手機
+        self.used = False                         # 手機這一場連上過沒有
         self.fresh = t                            # 最後一次收到新資料
         self.boot, self.gone, self.how = t, t, 'lost'         # 程式剛啟動時，不知道手機是怎麼不見的，當作斷訊
         self.total, self._t = None, t             # None＝程式剛啟動，手機先前傳的已經算過了
@@ -79,7 +80,7 @@ class Live:
             self.total = 0
             return did
         if self.since is None:
-            self.since, self.gone, self.lost = t, None, 0
+            self.since, self.gone, self.lost, self.used = t, None, 0, True
             did.append('on')
         if conn.id != self.id:                    # 換了一條連線，數字從頭算
             first = self.total is None
@@ -287,8 +288,18 @@ def decide(ch, live, obs, t, stop_s, lost_s):
     return scene(live, obs, t) if via else (None, '')
 
 
+def apart(live, obs):
+    """這一場用不到中繼站：場景是使用者自己的，手機也沒有連上過。
+
+    照自己原本的方式直播，OBS 裡剛好開著控制頁的時候就是這樣。不能動它的場景，會跟對方自己的 NOALBS 搶。
+    """
+    return obs.own and not live.used
+
+
 def scene(live, obs, t):
     """照手機的訊號，該不該叫 OBS 換場景。"""
+    if apart(live, obs):
+        return None, ''
     # 沒有「實況」可以切的話，什麼都不切：不然切到「馬上回來」之後就回不來了
     to = wanted(live, obs.scene, t) if here(obs) and obs.scene in AUTO and 'live' in obs.names and obs.level >= SWITCH else None
     return ('scene', to) if to and to in obs.names and to != obs.scene else (None, '')

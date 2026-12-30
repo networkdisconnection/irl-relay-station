@@ -1331,6 +1331,18 @@ await test('用自己原本的 OBS 場景：在網站選好，就會切換到那
     await t.shot(`help-own-${w}`);
   }
   await o.gone('找不到這些場景', 10_000);                               // 已經自己選過，沒選的就是不用
+  await o.run("() => { fake.did = []; fake.go(); }");                   // 照自己原本的方式直播，手機沒有連中繼站：不動它的場景
+  await t.tab('直播');
+  await t.see('OBS 正在直播，觀眾看到的是實況畫面。如果要用中繼站播出手機的畫面，請到 Moblin');
+  found.push(...await audit(t, 'live-absent'));
+  for (const [w, h] of [[390, 844], [1280, 900]]) {
+    await t.size(w, h);
+    await t.shot(`live-absent-${w}`);
+  }
+  await new Promise(done => setTimeout(done, 5000));
+  assert.deepEqual(await o.run('() => [fake.scene, fake.did]'), ['主畫面', []]);
+  await o.run("() => { obsstudio.stopStreaming(); }");
+  await t.see('連上之後這裡會自動更新');
   await stage('phone', { who: f.who });
   await t.tab('直播');
   await t.see('手機和 OBS 都連上了');

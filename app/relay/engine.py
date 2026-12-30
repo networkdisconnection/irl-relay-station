@@ -18,7 +18,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from .errors import Refused
-from .live import ARRIVE, BACK, HUMAN, LAG, REWIRE, SILENT, TRIED, TWITCH, Live, covered, decide, here, left, source, takes, tried, vanished
+from .live import ARRIVE, BACK, HUMAN, LAG, REWIRE, SILENT, TRIED, TWITCH, Live, apart, covered, decide, here, left, source, takes, tried, vanished
 from .loop import every, where
 from .mtx import NotApplied
 from .obs import AUTO, DOWN, FULL, SWITCH
@@ -80,6 +80,8 @@ class Engine:
         if uid not in self.lives:
             live = self.lives[uid] = Live(uid, ch['code'], mono())
             live.prog = Live(uid, ch['code'], mono())
+            # 直播中程式重開過：時間軸上，這一場有手機連上或斷線的紀錄，就是連上過
+            live.used = ch['air'] == 'on' and self.store.user(uid).val("SELECT 1 FROM events WHERE at>=? AND kind IN ('on','stop','lost')", ch['air_at']) is not None
         return self.lives[uid]
 
     def set(self, uid, **fields):
@@ -218,10 +220,10 @@ class Engine:
                 self.core.run('UPDATE keys SET used_at=? WHERE name=? AND user_id=? AND coalesce(used_at,0)<?', now(), name, ch['user_id'], now() - 3600)
 
     def _point(self, ch, live):
-        on, phone, prog, t = ch['air'] == 'on', live.since is not None, live.prog, mono()
+        on, phone, prog, t, obs = ch['air'] == 'on', live.since is not None, live.prog, mono(), self.obs.get(ch['user_id'])
         if prog.since is not None:                # OBS 送回來的只留在記憶體，試播時看線路夠不夠好
             prog.points.append({'at': now(), 'kbps': round(prog.kbps), 'rtt': prog.conn.rtt, 'loss': prog.loss, 'lost': prog.lost, 'phone': True})
-        if not on and not phone:
+        if not phone and (not on or (obs and apart(live, obs))):
             return
         rates = list(live.rates)
         kbps = round(sum(rates) / len(rates)) if rates else 0
@@ -337,7 +339,9 @@ class Engine:
     def _began(self, uid, mode, by):
         self.store.user(uid).run('INSERT INTO lives(started_at,mode) VALUES(?,?)', now(), mode)
         self.note(uid, 'start', by=by)
-        self.lives[uid].drops.clear()
+        live = self.lives[uid]
+        live.drops.clear()
+        live.used = live.since is not None
         for listen in self.on_start:
             listen(uid)
 
@@ -369,7 +373,7 @@ class Engine:
 
     def _best(self, live, obs):
         """人說要播手機的畫面。OBS 還沒拉到的話是一片黑，先放馬上回來，拉到了會自動切過去。"""
-        return 'live' if live.in_obs(mono()) or 'brb' not in obs.names or 'live' not in obs.names else 'brb'
+        return 'live' if live.in_obs(mono()) or 'brb' not in obs.names or 'live' not in obs.names or apart(live, obs) else 'brb'
 
     async def _scene(self, ch, live, to):
         """自動切場景。這段時間裡，人可能已經自己切走了，所以再看一次。"""
@@ -581,7 +585,7 @@ class Engine:
         if via and src.wrong():
             return 'badprog'
         if live.silent(t):
-            return 'lost'
+            return 'lost' if relay or live.used else 'absent'
         if live.wrong(takes(ch['mode'])):
             return live.wrong(takes(ch['mode']))
         if obs and not relay and (obs.scene == 'brb' or (obs.scene in AUTO and live.in_obs(t) is False)):

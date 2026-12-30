@@ -9,7 +9,7 @@ import subprocess
 import time
 import uuid
 
-from rig import (EXT, FFMPEG, PUBLIC, WORK, User, card_seen, check, ctl, detail, done, frames, goodbye, owner, must, net, numbers, quality, relay, road, run, running,
+from rig import (EXT, FFMPEG, PUBLIC, WORK, User, card_seen, check, ctl, detail, done, frames, goodbye, limit, owner, must, net, numbers, quality, relay, road, run, running,
                  section, setting, spawn, start, sweep, twitch, unfilled, used, wait)
 
 MOBILE, WIFI = '198.51.100.50', '198.51.100.51'
@@ -147,7 +147,8 @@ check('九條連線都沒有換過，也沒有停頓', len(first) == 9 and {k: v
       '，'.join(f'{k} {(last[k][1] - first[k][1]) * 8 / spent / 1e6:.1f} Mbps' for k in first))
 short = [unfilled(x) for x in (detail(g), detail(h), detail(h, 'prog'), owner())]
 check('沒有沒補回來的封包', short == [0, 0, 0, 0], short)
-for s, cap in ('mediamtx', 1.2), ('app', .4), ('out', .2):
+for s in before:
+    cap = limit(s)
     cpu, held = ((b - a) / spent for a, b in zip(before[s], used(s)))
     check(f'{s} 的 CPU 離上限還很遠', cpu < .5 * cap and held < .02, f'平均 {cpu:.2f} 核，上限 {cap} 核，被擋住的時間 {held:.1%}')
 print('  ', must(run('docker', 'stats', '--no-stream', '--format', '{{.Name}} {{.CPUPerc}} {{.MemUsage}}', 'irl-relay-app-1', 'irl-relay-mediamtx-1', 'irl-relay-out-1')).replace('\n', '\n   '))

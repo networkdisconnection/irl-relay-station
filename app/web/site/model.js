@@ -5,7 +5,7 @@ import { dur, fill, mbps } from './text.js';
 const OFTEN = 3;                                     // 十分鐘裡斷線這麼多次，就算現在是通的，也要說
 const LAST = 4;                                      // 秒。Twitch 收到之後，多久才到觀眾那裡。這裡量不到，用的是低延遲模式量到的一般值
 const TONE = { ok: 'go', drops: 'care', blind: 'care', low: 'care', frozen: 'care', noobs: 'care', join: 'care', codec: 'care', mute: 'care', nopass: 'care', bonded: 'care', badcode: 'care', astray: 'care', badprog: 'stop', noprog: 'stop',
-  nopull: 'stop', lost: 'stop', silent: 'stop', twitch: 'stop', away: 'rest', ending: 'rest', trying: 'rest', trial: 'rest', passed: 'go', soon: 'go' };
+  nopull: 'stop', lost: 'stop', silent: 'stop', twitch: 'stop', away: 'rest', absent: 'rest', ending: 'rest', trying: 'rest', trial: 'rest', passed: 'go', soon: 'go' };
 
 /** 這種走法該說的話。via 只寫了跟 obs 不一樣的那幾句。 */
 const said = (T, mode, k) => (mode === 'via' && T.via[k]) || T[mode === 'relay' ? 'relay' : 'obs'][k] || T.both[k];

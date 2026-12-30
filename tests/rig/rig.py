@@ -287,6 +287,12 @@ def used(service):
     return int(rows['usage_usec']) / 1e6, int(rows.get('throttled_usec', 0)) / 1e6
 
 
+def limit(service):
+    """這個容器最多可以用幾核。看真正套用的，不用跟 compose.yml 各寫一份。"""
+    most, period = must(run('docker', 'compose', 'exec', '-T', service, 'cat', '/sys/fs/cgroup/cpu.max')).split()
+    return int(most) / int(period)
+
+
 # ── 在外面走動的手機 ──
 
 def net(ns, *cmd):
