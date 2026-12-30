@@ -289,7 +289,8 @@ def decide(ch, live, obs, t, stop_s, lost_s):
 
 def scene(live, obs, t):
     """照手機的訊號，該不該叫 OBS 換場景。"""
-    to = wanted(live, obs.scene, t) if here(obs) and obs.scene in AUTO and obs.level >= SWITCH else None
+    # 沒有「實況」可以切的話，什麼都不切：不然切到「馬上回來」之後就回不來了
+    to = wanted(live, obs.scene, t) if here(obs) and obs.scene in AUTO and 'live' in obs.names and obs.level >= SWITCH else None
     return ('scene', to) if to and to in obs.names and to != obs.scene else (None, '')
 
 

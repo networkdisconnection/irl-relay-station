@@ -209,6 +209,7 @@ ol.do{list-style:decimal;padding-left:1.5em}
 .tag{justify-self:start;border:1px solid var(--edge);border-radius:6px;padding:0 8px;font-size:.875rem;color:var(--ink2)}
 .tag.on{border-color:var(--fill);background:var(--fill);color:var(--ink)}
 @media (min-width:600px){.when li{grid-template-columns:5.5em 4.5em 1fr;align-items:baseline}.when p{grid-column:3}}
+.uses{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 16px;margin-bottom:14px}
 .cmds{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:10px;font-size:.9375rem;color:var(--ink2)}
 .cmds dt{font-weight:600;color:var(--ink)}
 .cmds dd{text-wrap:pretty}

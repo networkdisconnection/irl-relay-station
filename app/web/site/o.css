@@ -53,6 +53,13 @@ h1,p{margin:0}
 @keyframes ring{from{transform:scale(.02);opacity:.2}to{transform:scale(1);opacity:0}}
 
 /* 控制頁：平常沒有人看，設定的時候才會打開 */
+/* 測延遲的時鐘。在 OBS 裡只有時間，貼在左上角 */
+.clock{display:grid;place-content:center;justify-items:center;gap:6vh;padding:4vw;overflow:auto;background:#000}
+.clock time{font-size:min(17vw,46vh);line-height:1;white-space:nowrap}
+.clock div{display:grid;gap:12px;max-width:42em;font-size:clamp(15px,1.3vw,20px);font-weight:400;line-height:1.7;color:#c9d0d4}
+.clock ol{margin:0;padding-left:1.4em}
+.clock.obs{place-content:start;padding:0;overflow:hidden;background:transparent}
+.clock.obs time{padding:.1em .16em;background:#000}
 .agent{padding:28px;background:#171a1c;color:#f2f4f4;font-size:20px;line-height:1.6}
 .agent h1{font-size:28px}
 .agent p{margin-top:12px;font-weight:400;max-width:34em}

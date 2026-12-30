@@ -68,7 +68,10 @@ function take(m) {
     told = 0;
   }
   why = 'on';
-  if (m.t === 'ok') may = m.alone;
+  if (m.t === 'ok') {
+    may = m.alone;
+    if (m.names) hello.names = m.names;              // 在網站上改了哪個場景做什麼用
+  }
   if (m.t === 'do') obey(m);
   show();
 }
@@ -100,7 +103,7 @@ function show() {
   $('state').textContent = W[why];
   if (why !== 'on') return $('level').textContent = $('missing').textContent = '';
   $('level').textContent = W[state.level >= 5 ? 5 : state.level === 4 ? 4 : 0];
-  const lang = hello.lang === 'cn' ? 1 : 0, missing = Object.values(hello.names).filter(names => !names.some(n => state.scenes.includes(n))).map(names => names[lang] || names[0]);
+  const lang = hello.lang === 'cn' ? 1 : 0, missing = Object.values(hello.names).filter(names => names.length && !names.some(n => state.scenes.includes(n))).map(names => names[lang] || names[0]);
   $('missing').textContent = missing.length && state.level > 1 ? W.missing + missing.join('、') : '';
 }
 

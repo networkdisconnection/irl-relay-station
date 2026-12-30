@@ -1218,8 +1218,8 @@ await test('電腦的 OBS：控制頁、自動切場景、中繼站不見了、�
   for (let i = 0; !existsSync(file); i++) { assert.ok(i < 50, '沒有下載到場景檔'); await sleep(100); }
   const text = readFileSync(file, 'utf8'), source = name => JSON.parse(text).sources.find(s => s.name === name).settings;
   assert.deepEqual([source('手機的畫面').input, source('控制頁').url, source('控制頁').webpage_control_level, source('畫面資訊').url, text.includes('{{')], [await given(t, 0), agent, 5, overlay, false]);
-  await t.click('不用場景檔');
-  await t.see('場景名稱要和以下完全相同');
+  await t.click('已經有自己的場景，或不想用場景檔');
+  await t.see('原本的場景都可以繼續用，不用改名');
   await t.shot('help-obs');
 
   const plain = await Tab.open();                                      // 一般瀏覽器打開控制頁：不能把 OBS 擠掉
@@ -1295,6 +1295,82 @@ await test('電腦的 OBS：控制頁、自動切場景、中繼站不見了、�
   assert.deepEqual([(await stage('channel', { who: f.who })).mode, (await stage('channel', { who: f.who })).air], ['relay', 'on']);
   t.clean();
   plain.clean();
+});
+
+await test('用自己原本的 OBS 場景：在網站選好，就會切換到那些場景', async () => {
+  const f = await stage('user', { name: 'rita', nick: '阿如' }), t = await Tab.open({ cookie: f.cookie, width: 1280, height: 900 }), found = [];
+  const picked = () => t.run("() => [...document.querySelectorAll('.uses select')].map(s => s.selectedOptions[0].textContent)");
+  const pick = (i, name) => t.run("(i, name) => { const s = document.querySelectorAll('.uses select')[i]; s.value = name; s.dispatchEvent(new Event('change')); }", i, name);
+  const chosen = (...all) => t.until(`選了 ${all}`, "all => [...document.querySelectorAll('.uses select')].map(s => s.value).join() === all", [all.join()]);
+  await t.goto(`${LIVE}/#help`);
+  await t.click('要，用電腦的 OBS', '.pick label');
+  await t.click('想用自己原本的場景嗎？', 'summary');
+  await t.see('控制頁連上之後，這裡會列出你的場景');
+  await t.click('產生電腦設定');
+  const agent = await given(t, 1), o = await Tab.open({ width: 800, height: 600, inject: `${OBS}; Object.assign(fake, { scene: '主畫面', scenes: ['準備中', '主畫面', '斷線', '休息'] });` });
+  await o.goto(agent);
+  await o.see('找不到這些場景，所以無法切換：開場、實況');
+  await t.until('列出 OBS 的場景', "() => document.querySelectorAll('.uses select').length === 6");        // 不用重新整理
+  assert.deepEqual(await picked(), Array(6).fill('不切換'));
+  await t.see('要選「實況畫面」，中繼站才會自動切換場景');
+  await pick(0, '主畫面');
+  await chosen('主畫面', '', '', '', '', '');
+  await t.gone('要選「實況畫面」');
+  assert.equal(await t.run("() => [...document.querySelectorAll('.uses select')].indexOf(document.activeElement)"), 0);
+  await pick(2, '斷線');
+  await chosen('主畫面', '', '斷線', '', '', '');
+  await pick(3, '斷線');                                                // 一個場景只有一種用途
+  await chosen('主畫面', '', '', '斷線', '', '');
+  await pick(3, '休息');
+  await pick(2, '斷線');
+  await chosen('主畫面', '', '斷線', '休息', '', '');
+  found.push(...await audit(t, 'help-own'));
+  for (const [w, h] of [[390, 844], [1280, 900]]) {
+    await t.size(w, h);
+    await t.run("() => document.querySelector('.uses').scrollIntoView({ block: 'center' })");
+    await t.shot(`help-own-${w}`);
+  }
+  await o.gone('找不到這些場景', 10_000);                               // 已經自己選過，沒選的就是不用
+  await stage('phone', { who: f.who });
+  await t.tab('直播');
+  await t.see('手機和 OBS 都連上了');
+  await t.click('開始直播');
+  await sign(t, '直播順暢');
+  await stage('phone', { who: f.who, gone: true });
+  await o.until('切到自己的場景', "() => fake.scene === '斷線'", [], 30_000);
+  await stage('phone', { who: f.who });
+  await o.until('切回來', "() => fake.scene === '主畫面'", [], 40_000);
+  await o.run("() => { fake.scenes = ['準備中', '主畫面 2', '斷線', '休息']; fake.scene = '主畫面 2'; dispatchEvent(new CustomEvent('obsSceneListChanged')); }");
+  await o.see('找不到這些場景，所以無法切換：主畫面');                  // 改了名稱：兩邊都說得出來是哪一個
+  await t.goto(`${LIVE}/#live`);
+  await t.tab('懶人包');
+  await t.click('想用自己原本的場景嗎？', 'summary');
+  await t.until('說找不到', "() => document.querySelector('.uses select')?.selectedOptions[0].textContent === '主畫面（OBS 裡找不到）'");
+  assert.deepEqual(found, []);
+  t.clean();
+  o.clean();
+});
+
+await test('測延遲的時鐘：電腦自己的時間不準也沒關係，放在 OBS 裡只有時間', async () => {
+  const off = "() => { const [h, m, s] = document.getElementById('time').textContent.split(':').map(Number), d = new Date(), is = h * 3600 + m * 60 + s - d.getHours() * 3600 - d.getMinutes() * 60 - d.getSeconds() - d.getMilliseconds() / 1000; return Math.abs(is); }";
+  const t = await Tab.open({ width: 1280, height: 720, inject: 'const real = performance.now.bind(performance); performance.now = () => real() + 5_400_000;' }), found = [];       // 快了一個半小時
+  await t.goto(`${LIVE}/clock`);
+  await t.see('已經跟中繼站對好時間');
+  await t.send('Page.bringToFront');                                    // 分頁在後面的話，瀏覽器不會更新畫面
+  await t.until('時間是對的', `() => (${off})() < 1.5`);
+  found.push(...await audit(t, 'clock'));
+  for (const [w, h] of [[1280, 720], [390, 844]]) {
+    await t.size(w, h);
+    await t.shot(`clock-${w}`);
+  }
+  const o = await Tab.open({ width: 800, height: 600, inject: OBS });
+  await o.goto(`${LIVE}/clock`);
+  await o.send('Page.bringToFront');
+  await o.until('時間在走', "() => /^\\d\\d:\\d\\d:\\d\\d\\.\\d$/.test(document.body.innerText.trim())");
+  await o.shot('clock-obs');
+  assert.deepEqual(found, []);
+  t.clean();
+  o.clean();
 });
 
 await test('控制頁沒有連上：說清楚是哪裡，直播中就能補一個', async () => {
@@ -1817,10 +1893,10 @@ await test('懶人包：讓使用者自己選延遲', async () => {
   await t.click('要，但電腦打不開 Twitch', '.pick label');
   await t.see('手機和電腦的設定都要重新產生並匯入');
   await t.click('產生電腦設定');
-  await t.click('不用場景檔，自己加入來源');
+  await t.click('已經有自己的場景，或不想用場景檔');
   assert.deepEqual(await pc(), ['1500000', '1500000']);
   await t.click('1 秒', '.pick label');
-  await t.click('不用場景檔，自己加入來源');
+  await t.click('已經有自己的場景，或不想用場景檔');
   assert.deepEqual([await pc(), await phone()], [['1000000', '1000000'], [1000, 'srt:']]);
   const found = await audit(t, '延遲');
   await t.size(1280, 900);

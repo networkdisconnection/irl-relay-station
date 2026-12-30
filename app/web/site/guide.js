@@ -5,13 +5,14 @@ import { btn, copy, el, keep, toast } from './dom.js';
 import { reach } from './enter.js';
 import { act, checklist, through } from './live.js';
 import { checks, passable } from './model.js';
-import { commands, copyable, input, open, outside, radios, scan } from './parts.js';
+import { choose, commands, copyable, input, open, outside, radios, scan } from './parts.js';
 import { stops } from './route.js';
 import { call, load, me } from './session.js';
 import { target } from './settings.js';
 import { fill, lang, phone as handset, suit, T, worded } from './text.js';
 
 const MODES = { no: 'relay', out: 'obs', cn: 'via' }, LOOK = { pc: 'cards', app: 'cards' };      // 沒寫的都是一條分成幾格
+const USES = ['live', 'low', 'brb', 'away', 'open', 'end'];          // 場景的用途，見 relay/obs.py 的 ROLES
 const mine = () => Object.keys(MODES).find(k => MODES[k] === me.mode);
 
 /** 上次選的走法，只記在這個瀏覽器。 */
@@ -58,6 +59,7 @@ export function guide(root, ctx, asked, got) {
   const trial = me.guest, later = () => el('p', 'note', T.locked);         // 還不能直播的人：每一步都看得到，但是拿不到任何碼，也不要他們先貼金鑰
   if (trial && pick.pc === 'cn') pick.pc = 'no';
   let phone = null, pc = null, eye = null, hand = null, full = true, testing = null;       // 這次產生的碼，只在這一頁的記憶體裡
+  let sorting = false, sorted = null;                                       // 「想用自己原本的場景嗎？」打開了沒有，和重新整理它的方法
   let mending = ctx.spot === 'agent';                                      // 修復步驟打開了嗎。場景檔晚一點才拿到，那時候會整個重畫，不能自己收起來
 
   const pickers = el('section', 'pickers'), way = el('section', 'path'), steps = el('ol', 'steps'), faq = el('section', 'faq'), jump = el('button', 'quiet', T.faq);
@@ -160,7 +162,30 @@ export function guide(root, ctx, asked, got) {
   /** OBS 的每個場景什麼時候會出現、誰決定。第一個是自動的，跟它一樣的都標出來。 */
   function sceneStep() {
     const [title, note, more] = T.g.scenes;
-    step([title, note], el('ul', 'when', ...T.scenes.map(([name, who, when], i, [[, auto]]) => el('li', '', el('b', '', name), el('span', who === auto ? 'tag on' : 'tag', who), el('p', '', when)))), el('ul', 'do', ...more.map(x => el('li', '', x))));
+    step([title, note], el('ul', 'when', ...T.scenes.map(([name, who, when], i, [[, auto]]) => el('li', '', el('b', '', name), el('span', who === auto ? 'tag on' : 'tag', who), el('p', '', when)))), el('ul', 'do', ...more.map(x => el('li', '', x))), ownScenes());
+  }
+
+  /** 用自己原本的場景：每一種情況要切到哪一個。OBS 連上之後，才知道有哪些場景。 */
+  function ownScenes() {
+    const M = T.mine, body = el('div'), box = el('details', '', el('summary', '', M.title), el('p', 'note', M.note), trial ? later() : body, el('p', 'note', M.both));
+    const show = ({ all, now, mine: own }) => body.replaceChildren(...(!all ? [el('p', 'note', M.wait)] : [el('div', 'uses', ...USES.map((use, i) => {
+      const lost = now[use] ? '' : own[use] || '';                 // 選過，可是 OBS 裡找不到了
+      return choose(T.scene[use], [['', M.off], ...(lost && [[lost, fill(M.lost, { name: lost })]]), ...all.map(name => [name, name])], now[use] || lost, async name => {
+        show(await call('/api/me/scenes', { [use]: name }));
+        body.querySelectorAll('select')[i].focus({ preventScroll: true });       // 整個重畫了，用鍵盤的人要留在原處
+        toast(T.saved);
+      });
+    })), ...(now.live ? [] : [el('p', 'note', fill(M.need, { live: T.scene.live }))])]));
+    let last = null;
+    sorted = async () => {
+      const on = Boolean(feed.state && feed.state.agent);
+      if (trial || !box.open || on === last) return;
+      last = on;
+      try { show(await call('/api/me/scenes')); } catch { last = null; }     // 剛好連不到的話，下次有消息時再問
+    };
+    box.open = sorting;
+    box.ontoggle = () => { sorting = box.open; last = null; sorted(); };
+    return box;
   }
 
   /** 電腦打不開 Twitch：OBS 的畫面送回中繼站，要改「串流」和「輸出」。 */
@@ -218,7 +243,7 @@ export function guide(root, ctx, asked, got) {
     was = now;
     now = { stops: new Set(), legs: new Set(), steps: new Set() };
     steps.replaceChildren();
-    faq.replaceChildren(el('h2', '', T.faq), ...T.qa.filter(([, , only]) => only !== 'cn' || !trial).map(([q, a, only]) => el('details', '', el('summary', '', q), el('p', 'note', a), only === 'cmds' ? commands(pcs) : '')), me.contact ? reach(T.report[1], me.contact) : '');
+    faq.replaceChildren(el('h2', '', T.faq), ...T.qa.filter(([, , only]) => only !== 'cn' || !trial).map(([q, a, only]) => el('details', '', el('summary', '', q), el('p', 'note', a), only === 'cmds' ? commands(pcs) : only === 'clock' ? outside(T.clock.open, '/clock') : '')), me.contact ? reach(T.report[1], me.contact) : '');
     const names = [...(cam === 'none' ? [] : [[cam === 'dji' ? 'DJI' : 'GoPro', 'RTMP']]), [T.pick.ph[1][pick.ph], two ? 'SRTLA' : 'SRT'], [T.stop3.relay, pcs ? 'SRT' : 'RTMPS'],
       ...(pcs ? [['OBS', via ? 'SRT' : 'RTMPS']] : []), ...(via ? [[T.stop3.relay, 'RTMPS']] : []), ['Twitch']];
     // 網路和延遲改過才寫
@@ -267,6 +292,6 @@ export function guide(root, ctx, asked, got) {
   draw();
   // 拿不到場景檔的範本時，改成列出三個網址讓人自己加
   if (asked && !got) asked.then(t => { template = JSON.stringify(t); if (pick.pc !== 'no' && !pc) { now = null; draw(); } }).catch(() => {});
-  const off = feed.listen(() => testing());
+  const off = feed.listen(() => { testing(); if (sorted) sorted(); });
   return off;
 }

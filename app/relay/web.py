@@ -26,11 +26,13 @@ from . import features
 from .accounts import FRESH, SESSION
 from .cards import BYTES, SIZES, unpack
 from .chat import NAME
+from .devices import clock
 from .errors import Refused
 from .live import tried
 from .loop import where
 from .mail import address
 from .mtx import NotApplied
+from .obs import ROLES
 from .store import now
 from .timeline import timeline
 from .turnstile import CLOUDFLARE, Turnstile
@@ -38,7 +40,7 @@ from .turnstile import CLOUDFLARE, Turnstile
 log = logging.getLogger('web')
 COOKIE = '__Host-sid'
 TWITCH_KEY = re.compile(r'live_[A-Za-z0-9_]{10,100}')
-PAGES = {'/': 'index.html', '/join': 'index.html', '/forgot': 'index.html', '/i': 'index.html', '/r': 'index.html', '/m': 'index.html', '/o': 'o.html', '/agent': 'agent.html',
+PAGES = {'/': 'index.html', '/join': 'index.html', '/forgot': 'index.html', '/i': 'index.html', '/r': 'index.html', '/m': 'index.html', '/o': 'o.html', '/agent': 'agent.html', '/clock': 'clock.html',
          '/sw.js': 'sw.js',                                        # 要放在最上層，才管得到 /o 和 /agent
          '/share.png': 'share.png'}                                # 貼網址時的預覽圖。聊天軟體會記住網址，所以更新之後也不能變
 MOST = {'publish': 5, 'read': 3, 'agent': 3, 'overlay': 6, 'loc': 5}       # 一個人每種碼最多幾把
@@ -216,6 +218,7 @@ class Site:
         app.on_response_prepare.append(self._add_headers)
         r = app.router
         r.add_get('/healthz', self.healthz)
+        r.add_get('/api/now', self.what_time)
         r.add_get('/ws', self.socket)
         for path, fn in {
             '/api/login': self.login, '/api/join/code': self.join_code, '/api/join': self.join, '/api/forgot/code': self.forgot_code, '/api/forgot': self.forgot,
@@ -225,6 +228,7 @@ class Site:
         r.add_get('/api/me', self.me(self.profile, 'phone', guest=self.visitor))
         r.add_get('/api/me/state', self.me(self.everything, 'phone'))
         r.add_get('/api/me/keys', self.me(self.keys))
+        r.add_get('/api/me/scenes', self.me(self.scenes))
         r.add_get('/api/me/features', self.me(self.features, guest=self.samples))
         r.add_get('/api/me/card', self.me(self.card))
         r.add_post('/api/me/card', self.me(self.new_card, read=None))
@@ -239,7 +243,7 @@ class Site:
         r.add_post('/api/me/ask', self.me(None, guest=self.ask))
         r.add_post('/api/me/leave', self.me(None, fresh=True, guest=self.leave))
         for path, fn, scope, fresh in (
-            ('live', self.live, 'phone', False), ('settings', self.settings, 'full', False),
+            ('live', self.live, 'phone', False), ('settings', self.settings, 'full', False), ('scenes', self.scenes, 'full', False),
             ('target', self.target, 'full', True),
             ('device', self.device, 'full', True), ('revoke', self.revoke, 'full', False), ('obs', self.obs, 'full', True),
             ('feature', self.feature, 'full', False), ('alert', self.alert, 'full', False), ('follow', self.follow, 'full', False), ('overlay', self.overlay, 'full', True), ('loc', self.loc, 'full', True),
@@ -250,7 +254,7 @@ class Site:
         return app
 
     async def _add_headers(self, request, response):
-        for k, v in (self.overlay_headers if request.path in ('/o', '/agent') else self.headers).items():
+        for k, v in (self.overlay_headers if request.path in ('/o', '/agent', '/clock') else self.headers).items():
             response.headers.setdefault(k, v)
         response.headers.pop('Server', None)
 
@@ -332,6 +336,10 @@ class Site:
             if await self.engine.api.alive():
                 return answer({'name': 'irl'})
         return answer({}, 503)
+
+    async def what_time(self, request):
+        """給測延遲的時鐘對時。"""
+        return answer({'now': clock()})
 
     async def login(self, request, d):
         before, device, login = self.accounts.session(request.cookies.get(COOKIE)), '', str(d.get('login', ''))
@@ -518,6 +526,21 @@ class Site:
         self.engine.set(uid, tried=0)             # 換了金鑰要重新試播，不然貼錯也會自動開播
         self.engine.note(uid, 'target')
         return {'target': key[-4:]}
+
+    async def scenes(self, request, s, d):
+        """OBS 的哪個場景做什麼用。沒有選過的照名稱找；空的是不要切過去。"""
+        uid, mine = s['uid'], self.store.setting(s['uid'], 'scenes', {})
+        obs = self.engine.obs.get(uid)
+        if d:
+            if not all(role in ROLES and isinstance(name, str) and len(name) <= 200 for role, name in d.items()):
+                raise Refused('value')
+            # 一個場景只能有一種用途：選給別的用途，原本的就不算了
+            mine = {role: name for role, name in {**mine, **d}.items() if role in d or not name or name not in d.values()}
+            self.store.keep(uid, 'scenes', mine)
+            if obs:
+                obs.choose(mine)
+        seen = obs and obs.alive and obs.known
+        return {'all': obs.all if seen else None, 'now': obs.names if seen else {}, 'mine': mine}
 
     def _settings(self, uid):
         """只有這四項給前端。隱私區的圓心也存在同一張表，不能整張回傳。"""

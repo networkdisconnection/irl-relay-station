@@ -369,7 +369,7 @@ class Engine:
 
     def _best(self, live, obs):
         """人說要播手機的畫面。OBS 還沒拉到的話是一片黑，先放馬上回來，拉到了會自動切過去。"""
-        return 'live' if live.in_obs(mono()) or 'brb' not in obs.names else 'brb'
+        return 'live' if live.in_obs(mono()) or 'brb' not in obs.names or 'live' not in obs.names else 'brb'
 
     async def _scene(self, ch, live, to):
         """自動切場景。這段時間裡，人可能已經自己切走了，所以再看一次。"""

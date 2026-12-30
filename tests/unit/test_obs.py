@@ -4,6 +4,7 @@ import unittest
 
 from support import Phone, World
 from relay.errors import Refused
+from relay.obs import Obs
 
 
 class Computer(World):
@@ -422,6 +423,67 @@ class Computer(World):
         await ws.send_json({'t': 'obs', 'level': 5, 'scenes': ['實況'], 'scene': '實況', 'streaming': False})
         self.assertEqual(await ws.receive_json(timeout=5), {'t': 'ok', 'alone': True})
         self.assertEqual((await self.state(f))['agent'], {'scene': 'live', 'streaming': False, 'full': True})
+        await f.post('/api/me/scenes', brb='實況')                       # 在網站上改了：控制頁馬上知道，只說一次
+        for new in {'names': {'open': [], 'live': [], 'low': [], 'brb': ['實況'], 'away': [], 'end': []}}, {}:
+            await ws.send_json({'t': 'obs', 'level': 5, 'scenes': ['實況'], 'scene': '實況', 'streaming': False})
+            self.assertEqual(await ws.receive_json(timeout=5), {'t': 'ok', 'alone': True, **new})
+
+    async def test_own_scenes(self):
+        """用自己原本的場景，名稱都不一樣：在網站選好哪個場景做什麼用，就跟範本一樣會自動切換。"""
+        f = await self.user()
+        self.assertEqual((await f.get('/api/me/scenes'))[1], {'all': None, 'now': {}, 'mine': {}})        # OBS 還沒連上
+        own = ['等一下就開始', '主畫面', '電腦遊戲', '斷線', '休息']
+        o, phone = await self.computer(f, SCENES=own, scene='主畫面'), Phone(self, f)
+        await self.seconds(8)
+        self.assertEqual((await f.get('/api/me/scenes'))[1], {'all': own, 'now': {}, 'mine': {}})
+        self.assertEqual((await self.state(f))['agent']['scene'], '')
+        o.mine = {'live': '主畫面', 'brb': '斷線', 'away': '休息'}
+        for use, name in o.mine.items():
+            status, r = await f.post('/api/me/scenes', **{use: name})
+        self.assertEqual((status, r), (200, {'all': own, 'now': o.mine, 'mine': o.mine}))
+
+        s = (await f.post('/api/me/live', do='start'))[1]
+        self.assertEqual((s['state'], s['agent']['scene'], o.scene), ('ok', 'live', '主畫面'))
+        phone.kbps = 0
+        await self.seconds(6)
+        self.assertEqual((o.scene, (await self.state(f))['state']), ('斷線', 'lost'))
+        phone.kbps = 5000
+        await self.seconds(20)
+        self.assertEqual((o.scene, (await self.state(f))['state']), ('主畫面', 'ok'))
+        await f.post('/api/me/live', do='away')
+        self.assertEqual((o.scene, (await self.state(f))['state']), ('休息', 'away'))
+        await f.post('/api/me/live', do='back')
+        self.assertEqual(o.scene, '主畫面')
+        phone.kbps, phone.rtt = 500, 400.0                               # 訊號變弱，可是沒有選這時候用的場景：留在原處
+        await self.seconds(8)
+        self.assertEqual((o.scene, (await self.state(f))['state']), ('主畫面', 'low'))
+        o.scene, phone.kbps = '電腦遊戲', 0                              # 人自己切到別的場景：手機斷線也不動
+        await o.report()
+        await self.seconds(10)
+        self.assertEqual(o.scene, '電腦遊戲')
+
+        # 一個場景只有一種用途。選給別的，原本的就空出來
+        r = (await f.post('/api/me/scenes', low='斷線'))[1]
+        self.assertEqual(r['now'], {'live': '主畫面', 'low': '斷線', 'away': '休息'})
+        self.assertEqual((await f.post('/api/me/scenes', low=''))[1]['now'], {'live': '主畫面', 'away': '休息'})
+        for bad in {'other': '主畫面'}, {'live': 5}, {'live': 'x' * 201}, {'live': None}:
+            self.assertEqual((await f.post('/api/me/scenes', **bad))[0], 400, bad)
+        self.assertEqual((await f.get('/api/me/scenes'))[1]['now'], {'live': '主畫面', 'away': '休息'})
+
+    async def test_own_scenes_without_a_live_one(self):
+        """沒有選「實況」：什麼都不自動切。切到「馬上回來」的話，就回不來了。"""
+        f = await self.user()
+        o, phone = await self.computer(f, SCENES=['主畫面', '斷線'], scene='主畫面'), Phone(self, f)
+        o.mine = {'low': '主畫面', 'brb': '斷線'}
+        await f.post('/api/me/scenes', **o.mine)
+        o.streaming = True
+        await o.report()
+        await self.seconds(8)
+        self.assertEqual(((await self.state(f))['agent']['scene'], (await self.state(f))['air']), ('low', 'on'))
+        phone.kbps, o.orders = 0, []
+        await self.seconds(10)
+        self.assertEqual((o.scene, o.orders), ('主畫面', []))
+        self.assertEqual((await f.post('/api/me/live', do='back'))[1]['error'], 'noscene')
 
     async def test_strange_reports(self):
         f, o, phone = await self.ready()
@@ -440,6 +502,41 @@ class Computer(World):
         await a.post('/api/me/live', do='start')
         self.assertEqual((oa.streaming, ob.streaming), (True, False))
         self.assertEqual((await self.state(b))['air'], 'off')
+
+
+class Scenes(unittest.TestCase):
+    ALL = ['開場', '實況', '低碼率', '馬上回來', '暫離', '收播']
+
+    def seen(self, mine, scenes, at=''):
+        o = Obs('k', None, mine)
+        o.heard({'scenes': scenes, 'scene': at})
+        return o
+
+    def test_by_name(self):
+        both = {'live': '實況', 'brb': '馬上回來'}
+        self.assertEqual(self.seen({}, self.ALL, '低碼率').names, dict(zip(('open', 'live', 'low', 'brb', 'away', 'end'), self.ALL)))
+        self.assertEqual(self.seen({}, self.ALL, '低碼率').scene, 'low')
+        self.assertEqual((self.seen({}, ['直播', '马上回来'], '直播').names, self.seen({}, ['直播', '马上回来'], '直播').scene), ({'live': '直播', 'brb': '马上回来'}, 'live'))
+        o = self.seen({}, ['實況', '馬上回來', '別的'], '別的')
+        self.assertEqual((o.names, o.scene, o.words['away']), (both, '', ['暫離', '暂离']))                # 沒有自己指定過：缺的要說
+
+    def test_chosen(self):
+        o = self.seen({'live': '主畫面', 'brb': '斷線'}, ['主畫面', '斷線', '實況', '暫離'], '實況')
+        self.assertEqual((o.names, o.scene), ({'live': '主畫面', 'brb': '斷線', 'away': '暫離'}, ''))       # 指定的優先，「實況」就不算了；沒指定的照名稱找
+        self.assertEqual((o.words['low'], o.words['end']), ([], []))                                     # 沒選的就是不用，不必說缺了
+        o = self.seen({'low': '實況'}, self.ALL, '實況')                                                  # 名稱是實況，可是選來當低碼率
+        self.assertEqual((o.scene, 'live' in o.names, o.names['low']), ('low', False, '實況'))
+        o = self.seen({'away': ''}, self.ALL, '暫離')                                                     # 不要切過去
+        self.assertEqual(('away' in o.names, o.scene, o.words['away']), (False, '', []))
+
+    def test_chosen_but_not_there(self):
+        mine = {'live': '主畫面', 'brb': '斷線'}
+        o = self.seen(mine, self.ALL, '實況')                                                             # 換成範本的場景群組：照名稱找
+        self.assertEqual((o.scene, o.names['brb']), ('live', '馬上回來'))
+        o = self.seen(mine, ['主畫面（新）', '斷線'], '主畫面（新）')                                       # 改過名稱：要說找不到
+        self.assertEqual((o.scene, o.names, o.words['live']), ('', {'brb': '斷線'}, ['主畫面']))
+        o.choose({**mine, 'live': '主畫面（新）'})
+        self.assertEqual((o.scene, o.names['live']), ('live', '主畫面（新）'))
 
 
 class Doors(World):

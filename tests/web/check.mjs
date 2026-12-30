@@ -353,7 +353,7 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   assert.deepEqual([box({}), box({ agent: null }), box({ agent: null, obs: null, prog: null })].map(c => [c.mark, c.title, c.loose]), [['ok', 'OBS 已連上', true], ['bad', '控制頁沒有連上', true], ['', 'OBS', true]]);
   // 暫離：觀眾看到的是 OBS 的「暫離」場景，還是中繼站的圖片
   const rest = s => look({ ...VIA, state: 'away', ...s }, said.tw.ios).sub;
-  assert.deepEqual([rest({ agent: { ...AGENT, scene: 'away' } }), rest({ agent: null }).includes('控制頁沒有連上'), rest({}).includes('場景名稱')], [tw.via.away[1], true, true]);
+  assert.deepEqual([rest({ agent: { ...AGENT, scene: 'away' } }), rest({ agent: null }).includes('控制頁沒有連上'), rest({}).includes('確認「暫離畫面」選了哪個場景')], [tw.via.away[1], true, true]);
   // 晚幾秒看到。3＋1.5＋1.5 秒是 12/27 一位使用者真的在用的，同一時間觀眾看到的畫面晚 10 秒
   const REAL = { ...VIA, obs: { ...VIA.obs, wait: 1500 }, prog: { ...PROG, wait: 1500 } }, sub = s => look(s, said.tw.ios).sub;
   assert.deepEqual(behind(REAL), { secs: 10, parts: [['phone', 3], ['obs', 1.5], ['prog', 1.5], ['seen', 4]] });

@@ -12,7 +12,7 @@ mono = time.monotonic
 ALIVE = 15           # 這麼久沒消息，就說看不到 OBS（控制頁每 5 秒報一次）
 WAIT = 5             # 指令的期限
 SWITCH, FULL = 4, 5  # OBS 給這一頁的權限：4 可以切場景，5 還可以開播和下播
-# 場景範本裡的名稱，繁體和簡體都認得
+# 場景範本裡的名稱，繁體和簡體都認得。使用者也可以自己指定場景，名稱不用一樣
 ROLES = {
     'open': ('開場', '开场'), 'live': ('實況', '直播'), 'low': ('低碼率', '低码率'),
     'brb': ('馬上回來', '马上回来'), 'away': ('暫離', '暂离'), 'end': ('收播',)}
@@ -27,9 +27,11 @@ HELD = 30                          # 串流撐了這麼久，才算真的接上�
 class Obs:
     """一個連上來的控制頁。"""
 
-    def __init__(self, key, send):
+    def __init__(self, key, send, mine=None):
         self.key, self._send, self._n = key, send, 0
-        self.level, self.names, self.scene, self.streaming, self.seen = 0, {}, '', False, mono()
+        self.mine, self.all, self.at = mine or {}, [], ''       # 自己指定的 {用途: 場景}、OBS 裡有哪些場景、現在在哪一個
+        self.level, self.streaming, self.seen = 0, False, mono()
+        self._sort()
         self.known = False                        # 回報過了沒有。還沒有的時候，不能當作 OBS 沒在播
         self.reports = 0                          # 這條連線回報過幾次
         self.end = ''                             # 為什麼沒在串流（ENDS）。控制頁沒看到就是空的，例如 OBS 當掉又打開
@@ -40,9 +42,9 @@ class Obs:
 
     def heard(self, m):
         """控制頁回報 OBS 現在的樣子。內容來自使用者的電腦，所以只挑認得的。"""
-        names = [n for n in m['scenes'] if isinstance(n, str)][:200] if isinstance(m.get('scenes'), list) else []
-        self.names = {role: next(n for n in names if n in known) for role, known in ROLES.items() if set(known) & set(names)}
-        self.scene = next((role for role, known in ROLES.items() if m.get('scene') in known), '')
+        self.all = [n for n in m['scenes'] if n and isinstance(n, str)][:200] if isinstance(m.get('scenes'), list) else []
+        self.at = m['scene'] if isinstance(m.get('scene'), str) else ''
+        self._sort()
         self.level = m['level'] if m.get('level') in range(6) else 0
         was, on = self.streaming, m.get('streaming') is True
         if on != was:
@@ -52,9 +54,36 @@ class Obs:
         self.end = m['end'] if not on and m.get('end') in ENDS else ''
         self.streaming, self.seen, self.known, self.reports = on, mono(), True, self.reports + 1
 
+    def choose(self, mine):
+        """使用者在網站上改了哪個場景做什麼用。"""
+        self.mine = mine
+        self._sort()
+
+    def _sort(self):
+        """每種用途是哪個場景。自己指定的優先，其他的照名稱找；一個場景只算一種。
+
+        指定的場景不在的話也照名稱找：換了場景群組，範本和自己的場景都還是能用。
+        words：控制頁認場景用的，也用來說缺了哪些。names：用途對到的場景。scene：現在的場景是哪種用途。
+        """
+        have = set(self.all)
+        taken, self.words = have & set(self.mine.values()), {}
+        for role, known in ROLES.items():
+            own, by_name = self.mine.get(role), [n for n in known if n not in taken]
+            if own in have:
+                self.words[role] = [own]
+            elif own != '' and have & set(by_name):
+                self.words[role] = by_name
+            elif own:
+                self.words[role] = [own]          # 改過名稱，或刪掉了：控制頁會說找不到
+            else:
+                self.words[role] = [] if self.mine else by_name      # 自己指定過的人，沒選的就是不用
+        self.names = {role: next(n for n in self.all if n in words) for role, words in self.words.items() if have & set(words)}
+        self.scene = next((role for role, words in self.words.items() if self.at in words), '')
+
     def follow(self, old):
         """同一台電腦斷線又連回來：第一次回報之前，先當作跟剛剛一樣。隔太久的話就等它回報：這段時間裡，人可能已經停掉 OBS 了。"""
-        self.level, self.names, self.scene, self.streaming, self.known, self.on_at = old.level, old.names, old.scene, old.streaming, old.known and old.alive, old.on_at
+        self.level, self.all, self.at, self.streaming, self.known, self.on_at = old.level, old.all, old.at, old.streaming, old.known and old.alive, old.on_at
+        self._sort()
         self.end, self.tried, self.wait = old.end, old.tried, old.wait
 
     @property

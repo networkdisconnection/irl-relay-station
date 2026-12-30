@@ -167,6 +167,7 @@ class FakeObs:
         self.busy = False                         # 忙到沒有回答控制頁
         self.end = ''                             # 為什麼沒在串流，見 obs.ENDS
         self.slow = False                         # 叫它開始，它連很久都沒有結果
+        self.mine = {}                            # 在網站上自己指定的 {用途: 場景}
 
     def tell(self):
         return self.ws.send_json({'t': 'obs', 'level': self.level, 'scenes': self.SCENES, 'scene': self.scene, 'streaming': self.streaming, 'end': self.end})
@@ -176,12 +177,16 @@ class FakeObs:
         self.streaming, self.end = False, end
         await self.report()
 
+    def use(self):
+        """現在的場景，中繼站應該當作哪種用途。"""
+        return next((u for u, n in self.mine.items() if n == self.scene), None) or next((u for u, n in obs.ROLES.items() if self.scene in n and u not in self.mine), '')
+
     async def report(self):
         n = len(self.heard)
         await self.tell()
         for _ in range(500):                      # 等後端收到。同時跑很多測試時會慢一點
             o = self.world.engine.obs.get(self.uid)
-            if len(self.heard) > n and o and (o.names and o.scene, o.streaming) == (next((r for r, n in obs.ROLES.items() if self.scene in n), ''), self.streaming):
+            if len(self.heard) > n and o and o.known and (o.scene, o.streaming) == (self.use(), self.streaming):
                 return
             await asyncio.sleep(.01)
         raise AssertionError('後端沒有收到 OBS 的回報')

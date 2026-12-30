@@ -1,6 +1,7 @@
 """規劃第 15.3 節的反向測試：能不能拿到、改到不該碰的東西。編號跟規劃一樣。"""
 import asyncio
 import json
+import time
 import unittest
 
 from support import KEY, PASSWORD, Browser, User, Phone, World
@@ -36,6 +37,11 @@ class Outside(World):
     async def test_wrong_host(self):
         self.assertEqual((await Browser(self, origin='https://evil.test').get('/api/me'))[0], 421)
         self.assertEqual((await Browser(self, origin='https://evil.test').get('/healthz'))[0], 200)
+
+    async def test_time(self):
+        """測延遲的時鐘靠這個對時。沒有登入也能用。"""
+        status, r = await Browser(self).get('/api/now')
+        self.assertEqual((status, abs(r['now'] / 1000 - time.time()) < 5), (200, True))
 
     async def test_healthz(self):
         self.assertEqual(await Browser(self).get('/healthz'), (200, {'name': 'irl'}))
@@ -460,7 +466,7 @@ class Pages(World):
         (root / 'app.js').write_text('2')
         again = Files(PAGES, root)
         self.assertNotEqual(again.build, first.build)
-        self.assertEqual(set(again._by_path) & set(first._by_path), set(PAGES) - {'/o', '/agent'})
+        self.assertEqual(set(again._by_path) & set(first._by_path), set(PAGES) - {'/o', '/agent', '/clock'})
         self.assertEqual(Files(PAGES, root).build, again.build)
 
     async def test_pages_learn_about_updates(self):

@@ -9,7 +9,7 @@ import time
 from aiohttp import WSMsgType, web
 
 from .errors import Refused
-from .obs import AUTO, ROLES, Obs
+from .obs import AUTO, Obs
 
 CHECK = 5            # 控制頁：每幾秒確認一次這把碼還能用
 TICK = 1             # 浮層：最快多久更新一次
@@ -52,13 +52,14 @@ class Devices:
         ws, key = await self._enter(request, 'agent')
         if not key:
             return ws
-        uid, obs = key['uid'], Obs(key['name'], ws.send_json)
+        uid, obs = key['uid'], Obs(key['name'], ws.send_json, self.store.setting(key['uid'], 'scenes', {}))
         self.engine.attach(uid, obs)
         old, self._agents[uid] = self._agents.get(uid), ws
         if old and not old.closed:
             await old.close(code=4002)
         try:
-            await ws.send_json({'t': 'hello', 'now': clock(), 'build': self._build, 'lang': self.store.setting(uid, 'lang', 'tw'), 'names': ROLES, 'auto': AUTO})
+            await ws.send_json({'t': 'hello', 'now': clock(), 'build': self._build, 'lang': self.store.setting(uid, 'lang', 'tw'), 'names': obs.words, 'auto': AUTO})
+            told = obs.words
             while await self._still(ws, key):
                 try:
                     m = await ws.receive(timeout=CHECK)
@@ -75,7 +76,9 @@ class Devices:
                         obs.heard(said)
                     # 控制頁靠這個知道連線還活著。alone：連不到中繼站時，可不可以自己切到「馬上回來」。
                     # OBS 的畫面會送回中繼站的話不可以：網站連不到，影像可能還是通的，切了反而讓觀眾看不到
-                    await ws.send_json({'t': 'ok', 'alone': self.engine.channel(uid)['mode'] == 'obs'})
+                    new = {} if obs.words == told else {'names': obs.words}       # 使用者改了哪個場景做什麼用，或換了場景群組
+                    told = obs.words
+                    await ws.send_json({'t': 'ok', 'alone': self.engine.channel(uid)['mode'] == 'obs', **new})
         except (ConnectionError, Refused):
             pass
         finally:
