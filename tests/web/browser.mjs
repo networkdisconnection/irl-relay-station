@@ -1346,6 +1346,7 @@ await test('用自己原本的 OBS 場景：在網站選好，就會切換到那
   await t.tab('懶人包');
   await t.click('想用自己原本的場景嗎？', 'summary');
   await t.until('說找不到', "() => document.querySelector('.uses select')?.selectedOptions[0].textContent === '主畫面（OBS 裡找不到）'");
+  await stage('phone', { who: f.who, gone: true });                     // 不關掉的話，管理頁會說快要到使用者的上限了
   assert.deepEqual(found, []);
   t.clean();
   o.clean();
