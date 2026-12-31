@@ -1,6 +1,7 @@
 """規劃第 15.3 節的反向測試：能不能拿到、改到不該碰的東西。編號跟規劃一樣。"""
 import asyncio
 import json
+import re
 import time
 import unittest
 
@@ -54,12 +55,66 @@ class Outside(World):
             await b.get(path)
             csp = b.headers['Content-Security-Policy']
             self.assertIn("default-src 'none'", csp)
-            self.assertIn('wss://live.irl.test', csp)
+            self.assertEqual('wss://live.irl.test' in csp, path != '/nothing')      # 打不開的頁面沒有程式，不用連任何地方
             self.assertNotIn('unsafe', csp)
             self.assertEqual(b.headers['Strict-Transport-Security'], 'max-age=31536000')
             self.assertEqual(b.headers['Referrer-Policy'], 'no-referrer')
             self.assertEqual(b.headers['X-Content-Type-Options'], 'nosniff')
             self.assertNotIn('Server', b.headers)
+
+
+class Lost(World):
+    """網頁打不開的時候：人看到的是說明，程式拿到的是代號。"""
+    OPEN = 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8'      # 瀏覽器打開一頁時送的
+
+    def told(self, b, page):
+        """畫面上看得到的字。順便看標頭：不能存、不能載入任何東西。"""
+        self.assertEqual((b.headers['Content-Type'], b.headers['X-Content-Type-Options']), ('text/html; charset=utf-8', 'nosniff'))
+        self.assertIn('no-store', b.headers['Cache-Control'])
+        self.assertNotRegex(b.headers['Content-Security-Policy'], 'script-src|unsafe')
+        self.assertNotIn('Server', b.headers)
+        return re.findall(r'>([^<>]+)<', re.sub(r'\s*\n\s*', '', page.split('<body>')[1]))
+
+    async def test_people_see_words_not_codes(self):
+        b = Browser(self)
+        for path in '/nope', '/.env', '/admin/', '/s/x/a.css', '/api/nope', '/api/me', '/api/me/keys', '/tiles/a.pmtiles', '/live/' + 'a' * 20000:
+            status, page = await b.get(path, Accept=self.OPEN)
+            self.assertIn(status, (401, 404), path[:40])
+            self.assertEqual(self.told(b, page), ['IRL 中繼站', '找不到這個頁面', '網址可能打錯了，或這個頁面已經移走了。', '回到首頁'], path[:40])
+            self.assertIn('<title>找不到這個頁面 — IRL 中繼站</title>', page)
+        self.assertEqual((await b.get('/nope', Accept=self.OPEN, Cookie='x=' + 'a' * 20000))[0], 404)      # 別的服務放了很大的 cookie
+        status, page = await b.call('POST', '/nope', {}, Accept=self.OPEN)
+        self.assertEqual((status, self.told(b, page)[1]), (405, '找不到這個頁面'))
+        self.assertEqual((await Browser(self, origin='https://evil.test').get('/', Accept=self.OPEN))[0], 421)
+
+    async def test_language(self):
+        b = Browser(self)
+        for says, lang, title in (None, 'zh-Hant-TW', '找不到這個頁面'), ('zh-TW,zh;q=0.9', 'zh-Hant-TW', '找不到這個頁面'), ('en-US,en', 'zh-Hant-TW', '找不到這個頁面'), \
+                ('zh-CN,zh;q=0.9', 'zh-Hans', '找不到这个页面'), ('zh-Hans-CN', 'zh-Hans', '找不到这个页面'), ('zh-HK,zh-CN;q=0.8', 'zh-Hant-TW', '找不到這個頁面'):
+            _, page = await b.get('/nope', Accept_Language=says)
+            self.assertIn(f'<html lang="{lang}">', page, says)
+            self.assertIn(title, self.told(b, page), says)
+
+    async def test_programs_still_get_codes(self):
+        b = Browser(self)
+        self.assertEqual(await b.get('/api/nope'), (404, {'error': 'http'}))
+        self.assertEqual((await b.get('/api/me'))[1]['error'], 'login')
+        for path in '/tiles/', '/tiles/a.pmtiles':
+            self.assertIn('error', (await b.get(path))[1], path)
+        self.assertIn('error', (await b.post('/loc', {'Origin': None}, _type='location'))[1])      # 手機的定位 App
+
+    async def test_our_own_mistakes(self):
+        """程式出錯：畫面上不說是哪裡，log 只寫位置。"""
+        b, self.files._by_path = Browser(self), None
+        for says, title, acts in (None, '網站暫時出了問題', ['再試一次', '回到首頁']), ('zh-CN', '网站暂时出了问题', ['再试一次', '回到首页']):
+            with self.assertLogs('web', 'ERROR') as logs:
+                status, page = await b.get('/', Accept=self.OPEN, Accept_Language=says)
+            told = self.told(b, page)
+            self.assertEqual((status, told[1], told[3:]), (500, title, acts))
+            self.assertNotRegex(page + ''.join(logs.output), 'NoneType|Traceback|AttributeError.*get')
+        self.assertIn('<a class="btn main" href="">', page)                     # 空的網址：這一頁再載入一次
+        with self.assertLogs('web', 'ERROR'):
+            self.assertEqual(await b.get('/'), (500, {'error': 'server'}))
 
 
 class Invites(World):
@@ -458,7 +513,7 @@ class Pages(World):
             self.assertIn('html' if path == '/' else 'javascript', b.headers['Content-Type'])
         for path in '/s/../relay/web.py', '/s/%2e%2e/relay/web.py', base + '../relay/web.py', '/s/', base, base + 'nope', '/s/app.css', '/index.html', '/.env':
             self.assertEqual((await b.get(path))[0], 404, path)
-            self.assertEqual(b.headers['Cache-Control'], 'no-store', path)
+            self.assertIn('no-store', b.headers['Cache-Control'], path)        # 不然 Cloudflare 會有幾分鐘都說沒有
         for path in '/s/app.js', '/s/000000000000/app.js':                    # 更新之前就打開的頁面會要這種
             status, text = await b.get(path)
             self.assertEqual((status, b.headers['Cache-Control'], 'location.reload()' in text), (200, 'no-store', True), path)

@@ -33,6 +33,8 @@ from .loop import where
 from .mail import address
 from .mtx import NotApplied
 from .obs import ROLES
+from .oops import KEY as OOPS
+from .oops import SITE, Oops
 from .store import now
 from .timeline import timeline
 from .turnstile import CLOUDFLARE, Turnstile
@@ -117,6 +119,10 @@ class Files:
                 text = not name.endswith('.png')
                 self._by_path[path] = self._entry(name, found[name].replace(b'"/s/', f'"{base}'.encode()).replace(b'//live.example.com/', f'//{host}/'.encode()) if text else found[name], 'no-cache')
 
+    def text(self, name):
+        """某一個檔案的內容，沒有就是空的。"""
+        return self._by_path.get(f'/s/{self.build}/{name}', (b'',))[0].decode()
+
     @classmethod
     def _bare(cls, name, data):
         """map/ 是別人寫的，裡面的授權聲明要留著。"""
@@ -135,10 +141,9 @@ class Files:
     async def serve(self, request):
         entry = self._by_path.get(request.path)
         if not entry:
-            keep = {'Cache-Control': 'no-store'}      # 不然 Cloudflare 會有幾分鐘都說沒有
             if request.path.startswith('/s/') and request.path.endswith('.js'):
-                return web.Response(body=self.GONE, content_type='application/javascript', charset='utf-8', headers=keep)
-            raise web.HTTPNotFound(headers=keep)
+                return web.Response(body=self.GONE, content_type='application/javascript', charset='utf-8', headers={'Cache-Control': 'no-store'})
+            raise web.HTTPNotFound
         data, small, headers = entry
         if request.headers.get('If-None-Match', '').removeprefix('W/') == headers['ETag']:
             return web.Response(status=304, headers={k: v for k, v in headers.items() if k != 'Content-Type'})
@@ -159,20 +164,28 @@ def reply(out):
 
 @web.middleware
 async def errors(request, handler):
-    """錯誤只回代號。細節只寫程式的位置，不寫內容，因為內容可能有秘密。"""
+    """程式來問的，錯誤只回代號；人打開的，回看得懂的頁面（oops.py）。細節只寫程式的位置，不寫內容，因為內容可能有秘密。"""
+    more = {}
     try:
         return await handler(request)
     except Refused as e:
-        return answer({'error': e.code, **e.extra}, e.status)
+        code, status, more = e.code, e.status, e.extra
     except NotApplied:
-        return answer({'error': 'notlive'}, 503)
+        code, status = 'notlive', 503
     except web.HTTPException as e:
-        if request.path.startswith('/api/'):
-            return answer({'error': 'http'}, e.status)
-        raise
+        code, status = 'http', e.status
     except Exception as e:
         log.error('%s %s：%s', request.method, request.path, where(e))
-        return answer({'error': 'server'}, 500)
+        code, status = 'server', 500
+    # 瀏覽器打開一頁時，一定會說要 text/html；網頁裡的程式、手機的 App 來問的時候不會
+    if 'text/html' in request.headers.get('Accept', '') or code == 'http' and not request.path.startswith('/api/'):
+        return request.app[OOPS].page(request, status)
+    return answer({'error': code, **more}, status)
+
+
+def runner(app, wait=2):
+    """網址和標頭放寬到 32 KB，比 Cloudflare 讓人送的還長。aiohttp 讀不下的時候，會自己回一段英文，換不掉。"""
+    return web.AppRunner(app, access_log=None, shutdown_timeout=wait, max_line_size=32 << 10, max_field_size=32 << 10)
 
 
 async def pixels(request):
@@ -215,6 +228,7 @@ class Site:
 
     def app(self):
         app = web.Application(middlewares=[errors, self.gate], client_max_size=64 * 1024)
+        app[OOPS] = Oops(self.files, SITE)
         app.on_response_prepare.append(self._add_headers)
         r = app.router
         r.add_get('/healthz', self.healthz)

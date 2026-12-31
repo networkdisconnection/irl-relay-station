@@ -23,7 +23,7 @@ from relay.engine import Engine  # noqa: E402
 from relay.extras import Extras  # noqa: E402
 from relay.mtx import Applier, Conn  # noqa: E402
 from relay.store import Store  # noqa: E402
-from relay.web import PAGES, Files, Proxies, Site  # noqa: E402
+from relay.web import PAGES, Files, Proxies, Site, runner  # noqa: E402
 
 PASSWORD = 'correct horse battery'
 KEY = 'live_123456789_AbCdEfGhIjKlMnOpQrStUv'        # 假的。gitleaks:allow
@@ -431,20 +431,22 @@ class World(unittest.IsolatedAsyncioTestCase):
         self.store.close()
 
     def pages(self):
-        """使用者的網站和管理頁的檔案。這裡用空的，瀏覽器測試（tests/web/serve.py）才換成真的。"""
+        """使用者的網站和管理頁的檔案。這裡只有空白的頁面，瀏覽器測試（tests/web/serve.py）才換成真的。"""
         (self.root / 'web').mkdir()
-        empty = Files(PAGES, self.root / 'web')
-        return empty, empty
+        for name in {n for n in PAGES.values() if n.endswith('.html')}:
+            (self.root / 'web' / name).write_text('<!doctype html>')
+        blank = Files(PAGES, self.root / 'web')
+        return blank, blank
 
     def admin_app(self, trusted=False):
         return Admin(self.conf, self.store, self.accounts, self.engine, self.extras, self.admin_files, self.access, trusted=trusted).app()
 
     async def _listen(self, app):
-        runner = web.AppRunner(app, access_log=None, shutdown_timeout=.1)
-        await runner.setup()
-        self.addAsyncCleanup(runner.cleanup)
-        await web.TCPSite(runner, '127.0.0.1', 0).start()
-        return runner.addresses[0][1]
+        r = runner(app, .1)
+        await r.setup()
+        self.addAsyncCleanup(r.cleanup)
+        await web.TCPSite(r, '127.0.0.1', 0).start()
+        return r.addresses[0][1]
 
     async def mailing(self):
         """可以寄信了：都寄到替身，放在 self.post.letters。"""

@@ -931,6 +931,39 @@ await test('連結不能用、沒登入', async () => {
   t.clean();
 });
 
+await test('打不開的頁面：說發生什麼事、可以怎麼做，沒有錯誤代碼', async () => {
+  const found = [], look = async (t, name, title, lang = 'tw') => {
+    await t.see(title);
+    const text = await t.run('() => document.body.innerText');
+    assert.ok(!/\d|error|found|request/i.test(text), text);
+    assert.equal(odd(lang, text), '');
+    found.push(...await audit(t, name));
+    await t.size(390, 700);
+    await t.shot(`oops-${name}`);
+  };
+  for (const [says, lang, title, back, login] of [['zh-TW', 'tw', '找不到這個頁面', '回到首頁', '帳號或 Email'], ['zh-CN', 'cn', '找不到这个页面', '回到首页', '账号或邮箱']]) {
+    const t = await Tab.open({ dark: lang === 'cn', inject: remember(lang) });
+    await t.send('Network.setExtraHTTPHeaders', { headers: { 'Accept-Language': says } });
+    await t.goto(`${LIVE}/live/404`);
+    await look(t, `找不到-${lang}`, title, lang);
+    await t.click(back);
+    await t.see(login);
+    t.clean();
+  }
+  const t = await Tab.open();
+  await stage('break', { name: '/', times: 1 });
+  await t.goto(`${LIVE}/`);
+  await look(t, '出了問題', '網站暫時出了問題');
+  await t.click('再試一次');
+  await t.see('帳號或 Email');
+  await t.goto(`${ADMIN}/nope`);
+  await look(t, '管理頁', '找不到這個頁面');
+  await t.click('回到管理頁');
+  await t.see('邀請使用者');
+  t.clean();
+  assert.deepEqual(found, []);
+});
+
 await test('功能、定位、浮層、字幕、整頁的暫離畫面', async () => {
   const f = await stage('user', { name: 'amy', nick: '阿美' }), t = await Tab.open({ cookie: f.cookie });
   await t.goto(`${LIVE}/#feat`);

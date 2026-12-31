@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'unit'))
-from support import GOOD, KEY, MAIL_TOKEN, PAGES, Conn, FakeTwitch, Files, Maker, Phone, Site, World, engine, live, obs  # noqa: E402
+from support import GOOD, KEY, MAIL_TOKEN, PAGES, Conn, FakeTwitch, Files, Maker, Phone, Site, World, engine, live, obs, runner  # noqa: E402
 
 HOME = (25.0478, 121.5170)       # 台北車站，公開的地標
 
@@ -85,7 +85,7 @@ class Shaky(Files):
         name = request.path.rsplit(f'/{self.build}/')[-1]
         if self.broken.get(name):
             self.broken[name] -= 1
-            return web.Response(status=503)
+            raise web.HTTPServiceUnavailable
         r = await super().serve(request)
         if name.endswith(('.js', '.css', '.svg')) and 'no-cache' in r.headers['Cache-Control']:
             r.headers['Cache-Control'] = 'max-age=14400'
@@ -128,9 +128,9 @@ class Stage(World):
         orders = web.Application()
         orders.router.add_post('/', self.order)
         for app, port, tls in (self.admin_app(trusted=True), 8444, self.tls), (orders, 8080, None):
-            runner = web.AppRunner(app, access_log=None, shutdown_timeout=.1)
-            await runner.setup()
-            await web.TCPSite(runner, '0.0.0.0', port, ssl_context=tls).start()
+            r = runner(app, .1)
+            await r.setup()
+            await web.TCPSite(r, '0.0.0.0', port, ssl_context=tls).start()
         print('ready', flush=True)
         async with asyncio.TaskGroup() as g:
             for work in self.engine.run(), self.extras.run(), self.media(), self.report():
@@ -205,7 +205,7 @@ class Stage(World):
         if self.hole:
             self.hole.close()                     # 已經卡住的那些，還是卡著
             self.hole = None
-        self.front = web.AppRunner(self.site.app(), access_log=None, shutdown_timeout=.1)
+        self.front = runner(self.site.app(), .1)
         await self.front.setup()
         await web.TCPSite(self.front, '0.0.0.0', 8443, ssl_context=self.tls).start()
 

@@ -18,6 +18,8 @@ from .accounts import clean
 from .errors import Refused
 from .mail import Codes, address
 from .mtx import NotApplied
+from .oops import ADMIN, Oops
+from .oops import KEY as OOPS
 from .turnstile import Turnstile
 from .web import answer, body, errors, security_headers
 
@@ -92,6 +94,7 @@ class Admin:
 
     def app(self):
         app = web.Application(middlewares=[errors, self.gate], client_max_size=16 * 1024)
+        app[OOPS] = Oops(self.files, ADMIN)
         app.on_response_prepare.append(self._add_headers)
         app.router.add_get('/api/state', self.state)
         for name in ('invite', 'again', 'reset', 'disable', 'delete', 'quota', 'pause', 'join', 'approve', 'refuse', 'bar'):

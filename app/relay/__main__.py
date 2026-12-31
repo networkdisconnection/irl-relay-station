@@ -20,7 +20,7 @@ from .keeper import Keeper
 from .loop import every
 from .mtx import Api, Applier
 from .store import Store
-from .web import PAGES, Files, Proxies, Site
+from .web import PAGES, Files, Proxies, Site, runner
 
 SOCK = '/tmp/relay.sock'
 
@@ -54,7 +54,7 @@ async def serve(conf):
             (Admin(conf, store, accounts, engine, extras, pages, access).app(), lambda r: web.TCPSite(r, port=8001)),
             (Admin(conf, store, accounts, engine, extras, pages, access, trusted=True).app(), lambda r: web.UnixSite(r, SOCK)),
         ):
-            runners.append(web.AppRunner(app, access_log=None, shutdown_timeout=2))
+            runners.append(runner(app))
             await runners[-1].setup()
             await listen(runners[-1]).start()
         applier.poke()                            # 啟動時，設定檔一律照資料庫重新產生

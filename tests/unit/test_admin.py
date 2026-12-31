@@ -1,6 +1,7 @@
 """管理頁：不經過 Cloudflare Access，連埠都沒有用。"""
 import base64
 import json
+import re
 import time
 import unittest
 
@@ -54,6 +55,23 @@ class Gate(World):
         for name, token in bad.items():
             for path in '/api/state', '/', '/s/x.js':
                 self.assertEqual(await self.ask(token, path), 403, name)
+
+    async def test_people_see_words_not_codes(self):
+        page = {'Accept': 'text/html,*/*;q=0.8'}
+        good = {**page, 'Cf_Access_Jwt_Assertion': self.jwt.sign()}
+        for path, h, status, title, act, to in (
+            ('/', page, 403, '這個帳號不能使用管理頁', '換帳號登入', '/cdn-cgi/access/logout'),
+            ('/', {**page, 'Cf_Access_Jwt_Assertion': self.jwt.sign(email='eve@example.com')}, 403, '這個帳號不能使用管理頁', '換帳號登入', '/cdn-cgi/access/logout'),
+            ('/nope', good, 404, '找不到這個頁面', '回到管理頁', '/'), ('/api/nope', good, 404, '找不到這個頁面', '回到管理頁', '/'),
+        ):
+            got, text = await self.owner.get(path, **h)
+            self.assertEqual(got, status, path)
+            for part in f'<h2>{title}</h2>', f'<a class="btn main" href="{to}">{act}</a>', '<h1>中繼站管理</h1>':
+                self.assertIn(part, text, path)
+            self.assertNotIn('{', re.sub('<style>.*</style>', '', text, flags=re.S), path)
+        self.access.ready = False
+        self.assertIn('管理頁暫時出了問題', (await self.owner.get('/', **good))[1])
+        self.assertEqual(await self.owner.get('/api/state'), (503, {'error': 'noaccess'}))
 
     async def test_key_rotation(self):
         self.assertEqual(await self.ask(self.jwt.sign()), 200)

@@ -1,0 +1,14 @@
+/* 網頁打不開時的頁面（oops.py）。顏色、按鈕、卡片都跟網站一樣，這裡只排位置 */
+.oops{padding-top:min(10vh,88px)}
+.oops section{max-width:31rem;margin:0 auto;padding:34px 24px 28px;text-align:center}
+.oops h2{margin-top:22px;font-size:1.5rem;font-weight:800;line-height:1.35}
+.oops p{margin-top:8px;color:var(--ink2);text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.oops .acts2{justify-content:center;margin-top:24px}
+.oops .btn{flex:0 1 13rem}
+/* 跟「直播」頁的路線圖一樣：這一站是通的，中間斷了，下一站到不了 */
+.cut{display:flex;align-items:center;justify-content:center;gap:8px}
+.cut i{position:relative;flex:none;width:26px;height:26px;border-radius:50%;background:var(--lit)}
+.cut i:last-child{background:var(--bad)}
+.cut b{flex:0 1 112px;border-top:3px dashed var(--edge)}
+.cut i::after{content:"";position:absolute;top:5px;left:50%;width:7px;height:13px;margin-left:-3.5px;border:solid var(--page);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.cut i:last-child::after{top:6px;width:14px;height:14px;margin-left:-7px;border:0;background:linear-gradient(var(--page),var(--page)) 50%/100% 2.5px no-repeat,linear-gradient(var(--page),var(--page)) 50%/2.5px 100% no-repeat}
