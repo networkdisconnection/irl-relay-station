@@ -19,16 +19,34 @@
 
 ## 架構 / Architecture
 
+```mermaid
+flowchart LR
+  phone["手機<br/>Moblin、IRLwhatever、Larix"]
+  web["使用者的瀏覽器"]
+  subgraph VPS["你的 VPS"]
+    relay["中繼站<br/>沒訊號時換成「馬上回來」"]
+    app["app<br/>網站、管理頁、浮層"]
+  end
+  obs["使用者的 OBS（選用）"]
+  twitch["Twitch"]
+  phone -- "SRT" --> relay
+  relay -- "RTMPS" --> twitch
+  relay -- "SRT" --> obs
+  obs --> twitch
+  obs -. "SRT，電腦打不開 Twitch 時" .-> relay
+  web -- "HTTPS · Cloudflare Tunnel" --> app
+  app --> relay
 ```
-只用手機          手機 ──SRT──▶ 中繼站 ──RTMPS──▶ Twitch
-搭配電腦的 OBS    手機 ──SRT──▶ 中繼站 ──SRT──▶ 使用者的 OBS ──▶ Twitch
-電腦打不開 Twitch 手機 ──SRT──▶ 中繼站 ──SRT──▶ 使用者的 OBS ──SRT──▶ 中繼站 ──RTMPS──▶ Twitch
-手機用兩個網路    手機 ══SRTLA═▶ bond（排好順序、合成一份）──SRT──▶ 中繼站，後面都一樣
-途中會換連接埠    手機或 OBS ──SRT──▶ roam（認得出是同一條連線）──SRT──▶ 中繼站，後面都一樣
-網頁              使用者的瀏覽器、OBS 控制頁、浮層、定位 ──HTTPS──▶ Cloudflare Tunnel ──▶ app
-追隨通知          app ──HTTPS──▶ Twitch 的 API（使用者自己同意過才會連）
-驗證碼和通知      app ──SMTP──▶ 你的信箱 ──▶ 使用者的信箱
-```
+
+| 情況 / Case | 路徑 / Path |
+|---|---|
+| 只用手機 | 手機 → 中繼站 → Twitch |
+| 搭配電腦的 OBS | 手機 → 中繼站 → 使用者的 OBS → Twitch |
+| 電腦打不開 Twitch | 手機 → 中繼站 → 使用者的 OBS → 中繼站 → Twitch |
+| 手機用兩個網路（SRTLA） | 手機 → `bond`（排好順序、合成一份）→ 中繼站，後面都一樣 |
+| 途中換了連接埠 | 手機或 OBS → `roam`（認得出是同一條連線）→ 中繼站，後面都一樣 |
+| 追隨通知 | `app` → Twitch 的 API（使用者自己同意過才會連） |
+| 驗證碼和通知 | `app` → 你的信箱 → 使用者的信箱 |
 
 為什麼這樣設計，寫在 [docs/decisions.md](docs/decisions.md)。
 
