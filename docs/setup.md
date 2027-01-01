@@ -78,7 +78,7 @@ cd /opt/irl-relay && git fetch --tags && git checkout <版本>
 3. `./ctl reset`。拿不到映像或規則載不進去時，會停在那裡，正在跑的服務不受影響。
 4. `./ctl check`：中繼站的容器還是連不到主機和其他服務。
 5. 從外面看一次：首頁的 `Cache-Control` 是 `no-cache`，裡面寫的程式網址（`/s/<記號>/app.js`）是 `immutable`。不是的話，代表 Cloudflare 改了快取的時間，瀏覽器會把新舊檔案混在一起用。
-6. 不對的話，`git checkout <上一版>`，`./ctl reset`。如果新的那一版改過資料庫，要先照 [HELP.md](HELP.md) 把資料庫換回更新前的那一份。
+6. 不對的話，`git checkout <上一版>`，`./ctl reset`。如果新的那一版改過資料庫，要先照 [operations.md](operations.md) 把資料庫換回更新前的那一份。
 
 ## 換一台機器
 
@@ -88,5 +88,5 @@ cd /opt/irl-relay && git fetch --tags && git checkout <版本>
 2. 在家裡把程式和映像送過去：`tools/send.sh <版本> root@<新機器>`
 3. 在新機器執行 `/opt/irl-relay/bootstrap.sh`。它會裝 Docker 和 nftables、裝好開機服務。不能在已經有別的服務的機器上跑。
 4. `env.txt` 放成 `.env`，`PROD_MTX` 留空，`WAN_IF` 照它印出來的填，再用 `./ctl token` 貼上 token。`./ctl init` 之後放回 `secrets/dash.key`。Turnstile 的 Secret Key 和寄信的權杖不在備份裡，要用 `./ctl turnstile` 和 `./ctl mail` 再貼一次；晚一點貼也沒關係，在那之前登入頁沒有驗證，一樣登入得了，只是不能註冊，忘記密碼要由你重設。
-5. 照 [HELP.md](HELP.md) 還原備份。
+5. 照 [operations.md](operations.md) 還原備份。
 6. `./ctl status` 正常，再把 `hk1` 改指到新機器。網址和埠都沒變，使用者不用重新設定。

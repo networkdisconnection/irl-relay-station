@@ -2,7 +2,7 @@
 # GitHub Actions 跑的檢查。每一項印 PASS 或 FAIL，有沒過的就以 1 結束。
 #   tests/ci.sh checks   語法、設定檔、單元測試、網頁（每次推送都跑）
 #   tests/ci.sh rig      在假的正式 VPS 上裝起來測（約 35 分鐘，要 root）
-#   tests/ci.sh fresh    在全新的機器上，照 DEPLOY.md 的「換一台機器」做一遍（要 root）
+#   tests/ci.sh fresh    在全新的機器上，照 docs/setup.md 的「換一台機器」做一遍（要 root）
 #   tests/ci.sh obs      真的 OBS：有電腦的兩種走法（約 20 分鐘，要 root）
 #   tests/ci.sh roam     連到一半換了連接埠的人（約 30 分鐘，要 root）
 #   tests/ci.sh soak     兩台機器的切換，再用同一條連線一直播（推到 soak/<分鐘數> 分支才跑，要 root）

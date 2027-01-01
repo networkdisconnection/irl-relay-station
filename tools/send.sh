@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 換一台機器時，把某一版的程式和做好的映像送過去。在有這個 repo 的地方跑，見 DEPLOY.md。
+# 換一台機器時，把某一版的程式和做好的映像送過去。在有這個 repo 的地方跑，見 docs/setup.md。
 # 用法：tools/send.sh <版本> root@<新機器>
 set -euo pipefail
 cd "$(dirname "$0")/.."

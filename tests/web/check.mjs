@@ -207,7 +207,7 @@ await test('沒有用不到的文字', () => {
 });
 
 await test('稱呼：一律寫「使用者」，不寫「朋友」', () => {
-  const files = [...own, ...python, ...['ctl', 'README.md', 'HELP.md', 'DEPLOY.md', 'compose.yml', '.env.example', 'guard/guard.nft'].map(f => join(ROOT, f))];
+  const files = [...own, ...python, ...['ctl', 'README.md', 'docs/operations.md', 'docs/setup.md', 'compose.yml', '.env.example', 'guard/guard.nft'].map(f => join(ROOT, f))];
   assert.deepEqual(files.filter(f => /朋友|friend/i.test(read(f))).map(f => relative(f.startsWith(tmp) ? tmp : ROOT, f)), []);
 });
 

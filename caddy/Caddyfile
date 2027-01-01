@@ -1,4 +1,4 @@
-# 不經過 Cloudflare 的網頁入口（8443）。平常不開，見 DEPLOY.md。
+# 不經過 Cloudflare 的網頁入口（8443）。平常不開，見 docs/setup.md。
 # 憑證在別的機器用 DNS 驗證簽好再推過來，所以不用開 80，也不在這台放 DNS token。
 {
 	admin off

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 把一台全新的機器準備好：裝 Docker、nftables 和開機服務。只給「換一台機器」用，見 DEPLOY.md。
+# 把一台全新的機器準備好：裝 Docker、nftables 和開機服務。只給「換一台機器」用，見 docs/setup.md。
 # 不要在已經有別的服務的機器上跑：它會動到 Docker。
 set -euo pipefail
 cd -- "$(dirname -- "$(readlink -f -- "$0")")"
@@ -42,4 +42,4 @@ if [ -z "$(sed -n 's/^ *image: .*irl-relay-app@sha256.*/x/p' compose.yml)" ]; th
 fi
 
 ! sshd -T 2>/dev/null | grep -qi '^passwordauthentication yes' || echo '提醒：這台的 SSH 還可以用密碼登入，關掉它比較安全。'
-say "好了。.env 的 WAN_IF 填 $wan。接著照 DEPLOY.md 的「換一台機器」第 4 步"
+say "好了。.env 的 WAN_IF 填 $wan。接著照 docs/setup.md 的「換一台機器」第 4 步"

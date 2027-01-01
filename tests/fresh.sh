@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在全新的機器上，照 DEPLOY.md 的「換一台機器」做一遍，再重開 Docker、模擬重開機、還原備份。
+# 在全新的機器上，照 docs/setup.md 的「換一台機器」做一遍，再重開 Docker、模擬重開機、還原備份。
 # 裝好 Docker 之後，都用一般帳號加 sudo 來做：正式的 VPS 就是這樣。
 #
 # GitHub Actions 的機器用完就丟，剛好當一台新機器：先把它原本的 Docker 整個拿掉。

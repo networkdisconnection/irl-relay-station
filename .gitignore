@@ -1,5 +1,11 @@
+# 秘密和填好的設定不進 git（SECURITY.md）
 .env
-.env.new
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
 data/
 secrets/
 backups/
