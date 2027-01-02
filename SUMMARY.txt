@@ -1,0 +1,7 @@
+commit 8f0582a65ac1723679b816b97540e62700947c2a0b075d874ef2a93bbafd45a3
+ref    main
+status success
+time   2027-01-03 01:11:44
+PASS  建 app 的映像（2 秒）
+PASS  全新的機器（351 秒）
+測的是 compose.yml 釘的那一份映像

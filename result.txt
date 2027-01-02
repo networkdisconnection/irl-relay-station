@@ -1,0 +1,3 @@
+PASS  建 app 的映像（2 秒）
+PASS  全新的機器（351 秒）
+測的是 compose.yml 釘的那一份映像

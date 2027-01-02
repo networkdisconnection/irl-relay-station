@@ -1,0 +1,190 @@
+══ 建 app 的映像（01:05:51）
+Loaded image: irl-relay-app:a2684ce7fe0a
+══ 全新的機器（01:05:53）
+── 變成一台沒有 Docker 的機器
+   ✓ 真的沒有了
+── 把程式送過去，跟 tools/send.sh 做的一樣
+── bootstrap.sh
+── 好了。.env 的 WAN_IF 填 enp39s0。接著照 docs/setup.md 的「換一台機器」第 4 步
+Docker 29.10.2
+overlayfs
+   ✓ 開機服務在跑，規則載入了
+   ✓ 開機時，規則比 Docker 先載入
+── 填 .env，裝起來
+   ✓ 第一次 init 只建立 .env，權限是 600
+   ✓ 沒填網域，不往下做
+   ✓ 沒貼 token，不往下做
+   ✓ ctl token：整行指令貼上也可以，不會顯示，權限不變
+   ✓ ctl token：貼錯了，不會改
+已經產生新的主金鑰。請現在就執行 ./ctl key，把它存進密碼管理器，沒有它就無法還原備份。
+如果要在這台還原舊的備份，請先把原本的主金鑰放回 secrets/dash.key。
+ Network irl-relay_edge Creating 
+ Volume irl-relay_work Creating 
+ Volume irl-relay_logs Creating 
+ Volume irl-relay_logs Created 
+ Volume irl-relay_work Created 
+ Network irl-relay_edge Created 
+ Container irl-relay-app-run-46134ce2a731 Creating 
+ Container irl-relay-app-run-46134ce2a731 Created 
+準備完成，接著請執行 ./ctl up
+ Container irl-relay-roam-1 Creating 
+ Container irl-relay-cards-1 Creating 
+ Container irl-relay-mediamtx-1 Creating 
+ Container irl-relay-app-1 Creating 
+ Container irl-relay-out-1 Creating 
+ Container irl-relay-bond-1 Creating 
+ Container irl-relay-out-1 Created 
+ Container irl-relay-bond-1 Created 
+ Container irl-relay-roam-1 Created 
+ Container irl-relay-app-1 Created 
+ Container irl-relay-cards-1 Created 
+ Container irl-relay-mediamtx-1 Created 
+ Container irl-relay-roam-1 Starting 
+ Container irl-relay-app-1 Starting 
+ Container irl-relay-bond-1 Starting 
+ Container irl-relay-cards-1 Starting 
+ Container irl-relay-mediamtx-1 Starting 
+ Container irl-relay-out-1 Starting 
+ Container irl-relay-roam-1 Started 
+ Container irl-relay-app-1 Started 
+ Container irl-relay-bond-1 Started 
+ Container irl-relay-cards-1 Started 
+ Container irl-relay-mediamtx-1 Started 
+ Container irl-relay-out-1 Started 
+ Container irl-relay-bond-1 Waiting 
+ Container irl-relay-roam-1 Waiting 
+ Container irl-relay-mediamtx-1 Waiting 
+ Container irl-relay-cards-1 Waiting 
+ Container irl-relay-app-1 Waiting 
+ Container irl-relay-out-1 Waiting 
+ Container irl-relay-cards-1 Healthy 
+ Container irl-relay-bond-1 Healthy 
+ Container irl-relay-roam-1 Healthy 
+ Container irl-relay-out-1 Healthy 
+ Container irl-relay-app-1 Healthy 
+ Container irl-relay-mediamtx-1 Healthy 
+已啟動
+   ✓ init 和 up
+   ✓ 全部正常
+   從沒有 Docker 到全部正常：94 秒
+   ✓ 秘密和資料只有容器讀得到
+   ✓ ctl key 印得出主金鑰，不是終端機就不印
+── 登入頁的驗證。用的是 Cloudflare 給大家測試的金鑰
+   ✓ 還沒貼 Secret Key：登入頁沒有驗證，也不能開放註冊
+   ✓ 貼成 Site Key、貼錯的：說得出來，沒有存
+   ✓ 貼對的：不會顯示，只有容器讀得到，馬上生效
+   ✓ 還不能寄信，所以還不能開放註冊
+── 寄驗證碼的信箱。伺服器是替身，跟中繼站在同一個網路
+   ✓ 還沒填 MAIL_HOST：說得出來
+   ✓ 貼錯的：說得出來，沒有存
+   ✓ 貼對的：不會顯示，只有容器讀得到，也收到了測試信
+已開放註冊
+已停止開放註冊，已經註冊的人不受影響
+   ✓ 兩樣都有了，才能開放註冊，也關得掉
+關掉了，不會再寄信。這段期間不能註冊，忘記密碼的人也要請你重設。要再打開，請執行 ./ctl mail
+   ✓ 關掉寄信，就又不能開放了
+   ✓ 拿掉替身之後，一切照常
+── 換一把、關掉登入頁的驗證
+   ✓ 換一把也可以
+關掉了，登入頁不會再有 Cloudflare 的驗證，這段期間也不能註冊。要再打開，請執行 ./ctl turnstile
+   ✓ 關得掉
+   ✓ 產生得出邀請連結
+── 規則擋著的時候，從容器裡連真的 Twitch、天氣和地名
+   ✓ MediaMTX 的映像認得 Twitch 的憑證
+    ✓ Twitch 收流 憑證認得，也會說 RTMP
+    ✓ Twitch 聊天室 進得去
+    ✓ Twitch 追隨通知 授權、訂閱、通知都連得到
+    ✓ Proton Mail 寄信 憑證認得，可以登入
+    ✓ 天氣和地名 ({'temp': 9.3, 'code': 0, 'day': False}, ['臺北市', '台北市'])
+   ✓ app 連得到，內容也看得懂
+主機、其他容器和你給的，共 9 個位址和埠。主機自己連得到 6 個
+✓ app 一個都連不到
+✓ mediamtx 一個都連不到
+✓ cards 一個都連不到
+✓ out 一個都連不到
+✓ bond 一個都連不到
+✓ roam 一個都連不到
+   ✓ ctl check：中繼站的容器連不到這台主機
+── 借一條臨時的 Cloudflare Tunnel，從外面繞回來
+   連上了：protocol=quic 
+    ✓ 從外面打得開（ctl status 用的就是這個） 200
+    ✓ 接受邀請，拿到登入狀態 200
+    ✓ /：內容沒被改過；沒有變的時候不重送 ETag "d8…，gzip，第二次 304
+    ✓ /s/cc7097dfca04/app.js：內容沒被改過；沒有變的時候不重送 ETag "4c…，gzip，第二次 304
+    ✓ /sw.js：內容沒被改過；沒有變的時候不重送 ETag "ef…，gzip，第二次 304
+    ✓ /share.png：內容沒被改過；沒有變的時候不重送 ETag "eb…，gzip，第二次 304
+    ✓ 儀表板、浮層、控制頁的連線都通 
+    ✓ 手機定位送得進來 (200, [])
+    ✓ 換上自己的「馬上回來」圖片 4 秒　
+    ✓ 地圖資料可以只拿一小段 206
+    ✓ 控制頁來回 21 毫秒
+    ✓ 45 秒之後三條都還在，狀態一直有來 最久隔 1.0 秒
+    ✓ 登入紀錄的網段是真正的來源，不是 Tunnel 的容器 也有國家
+    {"收到的狀態": 51, "浮層": 5}
+   ✓ 經過真的 Cloudflare，都跟程式想的一樣
+   ✓ 換上的圖片寫進設定檔了
+── 重開 Docker
+   ✓ 自己起來，而且真的重開過
+── 模擬重開機：規則不見，再照開機的順序來
+   ✓ 規則真的不見了
+   ✓ 規則先載入，容器自己起來
+── 備份拉回家
+拿到 irl-relay-20270103-011130.tar.gz.age
+   ✓ 拿到的跟 VPS 上的一樣
+   ✓ 換機器要用的設定也拿到了，只少了 token
+   ✓ 最近 14 份，再加 8 週各一份，別的檔案不碰
+   ✓ 三天沒有新的備份，就說得出來
+── 刪光、還原
+   ✓ 刪光了，備份還在，而且這個帳號拿得到
+ Container irl-relay-app-run-3eb1d55517e7 Creating 
+ Container irl-relay-app-run-3eb1d55517e7 Created 
+ Network irl-relay_edge Removing 
+ Network irl-relay_edge Removed 
+ Network irl-relay_edge Creating 
+ Network irl-relay_edge Created 
+ Container irl-relay-app-run-0069e3cb3df0 Creating 
+ Container irl-relay-app-run-0069e3cb3df0 Created 
+ Container irl-relay-roam-1 Creating 
+ Container irl-relay-app-1 Creating 
+ Container irl-relay-cards-1 Creating 
+ Container irl-relay-bond-1 Creating 
+ Container irl-relay-mediamtx-1 Creating 
+ Container irl-relay-out-1 Creating 
+ Container irl-relay-bond-1 Created 
+ Container irl-relay-app-1 Created 
+ Container irl-relay-roam-1 Created 
+ Container irl-relay-out-1 Created 
+ Container irl-relay-mediamtx-1 Created 
+ Container irl-relay-cards-1 Created 
+ Container irl-relay-roam-1 Starting 
+ Container irl-relay-bond-1 Starting 
+ Container irl-relay-app-1 Starting 
+ Container irl-relay-cards-1 Starting 
+ Container irl-relay-mediamtx-1 Starting 
+ Container irl-relay-out-1 Starting 
+ Container irl-relay-roam-1 Started 
+ Container irl-relay-bond-1 Started 
+ Container irl-relay-app-1 Started 
+ Container irl-relay-cards-1 Started 
+ Container irl-relay-mediamtx-1 Started 
+ Container irl-relay-out-1 Started 
+ Container irl-relay-app-1 Waiting 
+ Container irl-relay-out-1 Waiting 
+ Container irl-relay-bond-1 Waiting 
+ Container irl-relay-roam-1 Waiting 
+ Container irl-relay-mediamtx-1 Waiting 
+ Container irl-relay-cards-1 Waiting 
+ Container irl-relay-cards-1 Healthy 
+ Container irl-relay-bond-1 Healthy 
+ Container irl-relay-roam-1 Healthy 
+ Container irl-relay-out-1 Healthy 
+ Container irl-relay-app-1 Healthy 
+ Container irl-relay-mediamtx-1 Healthy 
+已還原
+   ✓ 還原
+   ✓ 使用者還在
+   ✓ 自己的「馬上回來」圖片也還在，MediaMTX 讀得到
+══ 結果
+PASS  建 app 的映像（2 秒）
+PASS  全新的機器（351 秒）
+測的是 compose.yml 釘的那一份映像
