@@ -1,0 +1,45 @@
+══ 工具（01:49:55）
+══ 裝 OBS（01:50:15）
+══ 公開 repo 的防火牆檔案（01:50:28）
+══ 建 app 的映像（01:50:28）
+Loaded image: irl-relay-app:a2684ce7fe0a
+══ 架假的正式 VPS（01:50:30）
+Docker 29.10.2，overlayfs
+Docker Compose version v5.8.1
+docker.io/bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0
+docker.io/cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+docker.io/bluenviron/mediamtx:1.23.0@sha256:f4834aaaae8fc4ddd120c19e2355d970a3d261202a9050c4fa69e56c55ef8b4a
+Loaded image: stand-in:latest
+架好了，站長自己的直播正在播
+══ 經過 roam：一支手機（01:51:08）
+── 平常
+   恢復花 0.94 秒；再過 0.02 秒設定換好；手機一直在送；上 Twitch：4.06 秒 
+   恢復花 0.97 秒；再過 0.02 秒設定換好；手機一直在送；上 Twitch：3.98 秒 
+   恢復花 1.00 秒；再過 0.02 秒設定換好；手機一直在送；上 Twitch：3.92 秒 
+   恢復花 0.94 秒；再過 0.02 秒設定換好；手機一直在送；上 Twitch：4.03 秒 
+   恢復花 0.97 秒；再過 0.02 秒設定換好；手機一直在送；上 Twitch：3.98 秒 
+   恢復花 0.95 秒；再過 0.01 秒設定換好；手機一直在送；上 Twitch：3.98 秒 
+── 剛好有別的設定在換
+   恢復花 0.92 秒；再過 1.1 秒設定換好；手機 0.05 秒就放棄；上 Twitch：None 秒 ['Error opening output file srt://…', 'Error opening output files: Input/output error']
+   恢復花 0.98 秒；再過 1.03 秒設定換好；手機 0.06 秒就放棄；上 Twitch：None 秒 ['Error opening output file srt://…', 'Error opening output files: Input/output error']
+   恢復花 0.92 秒；再過 1.08 秒設定換好；手機 0.06 秒就放棄；上 Twitch：None 秒 ['Error opening output file srt://…', 'Error opening output files: Input/output error']
+── 機器很忙
+   恢復花 1.73 秒；再過 0.06 秒設定換好；手機一直在送；上 Twitch：5.04 秒 
+   恢復花 1.76 秒；再過 0.07 秒設定換好；手機一直在送；上 Twitch：5.02 秒 
+   恢復花 1.73 秒；再過 0.08 秒設定換好；手機一直在送；上 Twitch：5.05 秒 
+   恢復花 1.76 秒；再過 0.1 秒設定換好；手機一直在送；上 Twitch：4.98 秒 
+   恢復花 1.79 秒；再過 0.07 秒設定換好；手機一直在送；上 Twitch：5.03 秒 
+   恢復花 1.72 秒；再過 0.06 秒設定換好；手機一直在送；上 Twitch：5.05 秒 
+   ✓ 沒接上的那幾次，都是手機先放棄，設定才換好 15 次裡有 3 次沒接上
+   ✓ 真的都經過 roam 19 條，直接連的 []
+全部通過
+已拆掉
+══ 結果
+PASS  工具（20 秒）
+PASS  裝 OBS（13 秒）
+PASS  公開 repo 的防火牆檔案（0 秒）
+PASS  建 app 的映像（2 秒）
+PASS  架假的正式 VPS（38 秒）
+PASS  經過 roam：一支手機（226 秒）
+測的是 compose.yml 釘的那一份映像

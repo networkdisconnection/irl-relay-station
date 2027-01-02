@@ -1,0 +1,402 @@
+NAME                   IMAGE                                                                                                       COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+irl-relay-app-1        irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay ser…"   app        3 minutes ago   Up 3 minutes (healthy)   
+irl-relay-bond-1       irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.bond"   bond       3 minutes ago   Up 3 minutes (healthy)   0.0.0.0:8892->8892/udp
+irl-relay-cards-1      bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0   "/scripts/cards.sh"      cards      3 minutes ago   Up 3 minutes             
+irl-relay-mediamtx-1   bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0   "/scripts/run.sh /me…"   mediamtx   3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:1936->1936/tcp, 0.0.0.0:8891->8890/udp
+irl-relay-out-1        irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.out"    out        3 minutes ago   Up 3 minutes (healthy)   
+irl-relay-roam-1       irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.roam"   roam       3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:32768->8891/udp
+app-1   | ERROR loop：sample 失敗：ClientConnectorError（_wrap_create_connection:1345 ← _create_direct_connection:1610 ← _create_direct_connection:1641）
+app-1   | WARNING loop：sample 恢復正常
+roam-1  | 01/02 17:51:28 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:51:34 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:51:38 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:51:44 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:51:48 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:51:54 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+out-1   | 01/02 17:51:32 INFO out：連上 Twitch
+out-1   | 01/02 17:51:34 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:51:42 INFO out：連上 Twitch
+out-1   | 01/02 17:51:44 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:51:52 INFO out：連上 Twitch
+out-1   | 01/02 17:51:54 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:52:02 INFO out：連上 Twitch
+out-1   | 01/02 17:52:04 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:52:12 INFO out：連上 Twitch
+out-1   | 01/02 17:52:14 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:52:22 INFO out：連上 Twitch
+out-1   | 01/02 17:52:24 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:52:32 INFO out：連上 Twitch
+out-1   | 01/02 17:52:34 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:52:55 INFO out：連上 Twitch
+out-1   | 01/02 17:52:57 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:53:18 INFO out：連上 Twitch
+out-1   | 01/02 17:53:20 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:53:41 INFO out：連上 Twitch
+out-1   | 01/02 17:53:43 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:53:53 INFO out：連上 Twitch
+out-1   | 01/02 17:53:55 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:54:05 INFO out：連上 Twitch
+out-1   | 01/02 17:54:07 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:54:17 INFO out：連上 Twitch
+out-1   | 01/02 17:54:19 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:54:29 INFO out：連上 Twitch
+out-1   | 01/02 17:54:31 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:54:41 INFO out：連上 Twitch
+out-1   | 01/02 17:54:43 INFO out：下播，已經告訴 Twitch
+out-1   | 01/02 17:54:53 INFO out：連上 Twitch
+roam-1  | 01/02 17:51:59 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:52:04 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:52:08 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:52:14 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:52:19 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:52:24 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:52:29 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:52:34 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:52:51 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:52:57 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:53:13 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:53:20 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:53:36 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:53:43 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:53:48 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:53:55 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:54:00 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:54:07 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:54:12 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:54:19 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:54:24 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:54:31 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:54:36 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:54:43 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 0 次連接埠
+roam-1  | 01/02 17:54:48 INFO roam：接著一條連線，現在共 1 條
+2027/01/02 17:53:04 ERR [API] path configuration not found
+2027/01/02 17:53:04 ERR [API] path configuration not found
+2027/01/02 17:53:04 ERR [API] path configuration not found
+2027/01/02 17:53:04 ERR [API] path configuration not found
+2027/01/02 17:53:04 INF reloading configuration (file changed)
+2027/01/02 17:53:04 ERR [API] path configuration not found
+2027/01/02 17:53:04 INF [path out/h2mt4rwo] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:13 INF [SRT] [conn 172.31.77.3:44821] opened
+2027/01/02 17:53:13 INF [path live/h2mt4rwo] runOnAvailable command started
+2027/01/02 17:53:13 INF [path live/h2mt4rwo] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:13 INF [SRT] [conn 172.31.77.3:44821] is publishing to path 'live/h2mt4rwo'
+2027/01/02 17:53:13 INF [SRT] [conn 127.0.0.1:49025] opened
+2027/01/02 17:53:13 INF [SRT] [conn 127.0.0.1:49025] is reading from path 'live/h2mt4rwo', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:15 INF [SRT] [conn 127.0.0.1:39965] opened
+2027/01/02 17:53:15 INF [path out/h2mt4rwo] stream is online
+2027/01/02 17:53:15 INF [SRT] [conn 127.0.0.1:39965] is publishing to path 'out/h2mt4rwo'
+2027/01/02 17:53:18 ERR [API] path configuration not found
+2027/01/02 17:53:18 INF reloading configuration (file changed)
+2027/01/02 17:53:18 INF [path out/h2mt4rwo] [RTMP dest 1 38017e1f] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:53:20 ERR [API] path configuration not found
+2027/01/02 17:53:20 INF reloading configuration (file changed)
+2027/01/02 17:53:20 INF [path live/h2mt4rwo] runOnAvailable command stopped
+2027/01/02 17:53:20 INF [SRT] [conn 172.31.77.3:44821] closed: terminated
+2027/01/02 17:53:20 INF [SRT] [conn 127.0.0.1:49025] closed: terminated
+2027/01/02 17:53:20 INF [SRT] [conn 127.0.0.1:39965] closed: terminated
+2027/01/02 17:53:23 ERR [API] path configuration not found
+2027/01/02 17:53:23 INF reloading configuration (file changed)
+2027/01/02 17:53:25 ERR [API] path configuration not found
+2027/01/02 17:53:25 INF reloading configuration (file changed)
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 INF [SRT] [conn 172.31.77.3:49057] opened
+2027/01/02 17:53:26 INF [SRT] [conn 172.31.77.3:49057] closed: path 'live/h2mt4rwo' is not configured
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:26 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 ERR [API] path configuration not found
+2027/01/02 17:53:27 INF reloading configuration (file changed)
+2027/01/02 17:53:27 INF [path out/h2mt4rwo] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:36 INF [SRT] [conn 172.31.77.3:35062] opened
+2027/01/02 17:53:36 INF [path live/h2mt4rwo] runOnAvailable command started
+2027/01/02 17:53:36 INF [path live/h2mt4rwo] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:36 INF [SRT] [conn 172.31.77.3:35062] is publishing to path 'live/h2mt4rwo'
+2027/01/02 17:53:36 INF [SRT] [conn 127.0.0.1:41506] opened
+2027/01/02 17:53:36 INF [SRT] [conn 127.0.0.1:41506] is reading from path 'live/h2mt4rwo', 2 tracks (MPEG-4 Audio, H264)
+2027/01/02 17:53:38 INF [SRT] [conn 127.0.0.1:60229] opened
+2027/01/02 17:53:38 INF [path out/h2mt4rwo] stream is online
+2027/01/02 17:53:38 INF [SRT] [conn 127.0.0.1:60229] is publishing to path 'out/h2mt4rwo'
+2027/01/02 17:53:41 ERR [API] path configuration not found
+2027/01/02 17:53:41 INF reloading configuration (file changed)
+2027/01/02 17:53:41 INF [path out/h2mt4rwo] [RTMP dest 1 1c53a708] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:53:43 ERR [API] path configuration not found
+2027/01/02 17:53:43 INF reloading configuration (file changed)
+2027/01/02 17:53:43 INF [path live/h2mt4rwo] runOnAvailable command stopped
+2027/01/02 17:53:43 INF [SRT] [conn 127.0.0.1:41506] closed: terminated
+2027/01/02 17:53:43 INF [SRT] [conn 172.31.77.3:35062] closed: terminated
+2027/01/02 17:53:43 INF [SRT] [conn 127.0.0.1:60229] closed: terminated
+2027/01/02 17:53:43 ERR [API] path not found
+2027/01/02 17:53:48 ERR [API] path configuration not found
+2027/01/02 17:53:48 INF reloading configuration (file changed)
+2027/01/02 17:53:48 INF [path out/h2mt4rwo] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:48 INF [SRT] [conn 172.31.77.3:52009] opened
+2027/01/02 17:53:49 INF [path live/h2mt4rwo] runOnAvailable command started
+2027/01/02 17:53:49 INF [path live/h2mt4rwo] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:49 INF [SRT] [conn 172.31.77.3:52009] is publishing to path 'live/h2mt4rwo'
+2027/01/02 17:53:49 INF [SRT] [conn 127.0.0.1:44275] opened
+2027/01/02 17:53:49 INF [SRT] [conn 127.0.0.1:44275] is reading from path 'live/h2mt4rwo', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:50 INF [SRT] [conn 127.0.0.1:33338] opened
+2027/01/02 17:53:50 INF [path out/h2mt4rwo] stream is online
+2027/01/02 17:53:50 INF [SRT] [conn 127.0.0.1:33338] is publishing to path 'out/h2mt4rwo'
+2027/01/02 17:53:53 ERR [API] path configuration not found
+2027/01/02 17:53:53 INF reloading configuration (file changed)
+2027/01/02 17:53:53 INF [path out/h2mt4rwo] [RTMP dest 1 0fb538dd] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:53:55 ERR [API] path configuration not found
+2027/01/02 17:53:55 INF reloading configuration (file changed)
+2027/01/02 17:53:55 INF [SRT] [conn 127.0.0.1:33338] closed: terminated
+2027/01/02 17:53:55 INF [path live/h2mt4rwo] runOnAvailable command stopped
+2027/01/02 17:53:55 INF [SRT] [conn 127.0.0.1:44275] closed: terminated
+2027/01/02 17:53:55 INF [SRT] [conn 172.31.77.3:52009] closed: terminated
+2027/01/02 17:54:00 ERR [API] path configuration not found
+2027/01/02 17:54:00 INF reloading configuration (file changed)
+2027/01/02 17:54:00 INF [path out/h2mt4rwo] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:00 INF [SRT] [conn 172.31.77.3:50253] opened
+2027/01/02 17:54:01 INF [path live/h2mt4rwo] runOnAvailable command started
+2027/01/02 17:54:01 INF [path live/h2mt4rwo] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:01 INF [SRT] [conn 172.31.77.3:50253] is publishing to path 'live/h2mt4rwo'
+2027/01/02 17:54:01 INF [SRT] [conn 127.0.0.1:54712] opened
+2027/01/02 17:54:01 INF [SRT] [conn 127.0.0.1:54712] is reading from path 'live/h2mt4rwo', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:02 INF [SRT] [conn 127.0.0.1:46035] opened
+2027/01/02 17:54:02 INF [path out/h2mt4rwo] stream is online
+2027/01/02 17:54:02 INF [SRT] [conn 127.0.0.1:46035] is publishing to path 'out/h2mt4rwo'
+2027/01/02 17:54:05 ERR [API] path configuration not found
+2027/01/02 17:54:05 INF reloading configuration (file changed)
+2027/01/02 17:54:05 INF [path out/h2mt4rwo] [RTMP dest 1 4635da8a] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:54:07 ERR [API] path configuration not found
+2027/01/02 17:54:07 INF reloading configuration (file changed)
+2027/01/02 17:54:07 INF [path live/h2mt4rwo] runOnAvailable command stopped
+2027/01/02 17:54:07 INF [SRT] [conn 127.0.0.1:54712] closed: terminated
+2027/01/02 17:54:07 INF [SRT] [conn 172.31.77.3:50253] closed: terminated
+2027/01/02 17:54:07 INF [SRT] [conn 127.0.0.1:46035] closed: terminated
+2027/01/02 17:54:12 ERR [API] path configuration not found
+2027/01/02 17:54:12 INF reloading configuration (file changed)
+2027/01/02 17:54:12 INF [path out/h2mt4rwo] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:12 INF [SRT] [conn 172.31.77.3:47723] opened
+2027/01/02 17:54:13 INF [path live/h2mt4rwo] runOnAvailable command started
+2027/01/02 17:54:13 INF [path live/h2mt4rwo] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:13 INF [SRT] [conn 172.31.77.3:47723] is publishing to path 'live/h2mt4rwo'
+2027/01/02 17:54:13 INF [SRT] [conn 127.0.0.1:48834] opened
+2027/01/02 17:54:13 INF [SRT] [conn 127.0.0.1:48834] is reading from path 'live/h2mt4rwo', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:14 INF [SRT] [conn 127.0.0.1:54924] opened
+2027/01/02 17:54:14 INF [path out/h2mt4rwo] stream is online
+2027/01/02 17:54:14 INF [SRT] [conn 127.0.0.1:54924] is publishing to path 'out/h2mt4rwo'
+2027/01/02 17:54:17 ERR [API] path configuration not found
+2027/01/02 17:54:17 INF reloading configuration (file changed)
+2027/01/02 17:54:17 INF [path out/h2mt4rwo] [RTMP dest 1 aa26ce29] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:54:19 ERR [API] path configuration not found
+2027/01/02 17:54:19 INF reloading configuration (file changed)
+2027/01/02 17:54:19 INF [path live/h2mt4rwo] runOnAvailable command stopped
+2027/01/02 17:54:19 INF [SRT] [conn 127.0.0.1:54924] closed: terminated
+2027/01/02 17:54:19 INF [SRT] [conn 127.0.0.1:48834] closed: terminated
+2027/01/02 17:54:19 INF [SRT] [conn 172.31.77.3:47723] closed: terminated
+2027/01/02 17:54:24 ERR [API] path configuration not found
+2027/01/02 17:54:24 INF reloading configuration (file changed)
+2027/01/02 17:54:24 INF [path out/h2mt4rwo] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:24 INF [SRT] [conn 172.31.77.3:60507] opened
+2027/01/02 17:54:25 INF [path live/h2mt4rwo] runOnAvailable command started
+2027/01/02 17:54:25 INF [path live/h2mt4rwo] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:25 INF [SRT] [conn 172.31.77.3:60507] is publishing to path 'live/h2mt4rwo'
+2027/01/02 17:54:25 INF [SRT] [conn 127.0.0.1:52998] opened
+2027/01/02 17:54:25 INF [SRT] [conn 127.0.0.1:52998] is reading from path 'live/h2mt4rwo', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:26 INF [SRT] [conn 127.0.0.1:42529] opened
+2027/01/02 17:54:26 INF [path out/h2mt4rwo] stream is online
+2027/01/02 17:54:26 INF [SRT] [conn 127.0.0.1:42529] is publishing to path 'out/h2mt4rwo'
+2027/01/02 17:54:29 ERR [API] path configuration not found
+2027/01/02 17:54:29 INF reloading configuration (file changed)
+2027/01/02 17:54:29 INF [path out/h2mt4rwo] [RTMP dest 1 87aab89f] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:54:31 ERR [API] path configuration not found
+2027/01/02 17:54:31 INF reloading configuration (file changed)
+2027/01/02 17:54:31 INF [path live/h2mt4rwo] runOnAvailable command stopped
+2027/01/02 17:54:31 INF [SRT] [conn 127.0.0.1:52998] closed: terminated
+2027/01/02 17:54:31 INF [SRT] [conn 172.31.77.3:60507] closed: terminated
+2027/01/02 17:54:31 INF [SRT] [conn 127.0.0.1:42529] closed: terminated
+2027/01/02 17:54:36 ERR [API] path configuration not found
+2027/01/02 17:54:36 INF reloading configuration (file changed)
+2027/01/02 17:54:36 INF [path out/h2mt4rwo] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:36 INF [SRT] [conn 172.31.77.3:51035] opened
+2027/01/02 17:54:37 INF [path live/h2mt4rwo] runOnAvailable command started
+2027/01/02 17:54:37 INF [path live/h2mt4rwo] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:37 INF [SRT] [conn 172.31.77.3:51035] is publishing to path 'live/h2mt4rwo'
+2027/01/02 17:54:37 INF [SRT] [conn 127.0.0.1:51948] opened
+2027/01/02 17:54:37 INF [SRT] [conn 127.0.0.1:51948] is reading from path 'live/h2mt4rwo', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:38 INF [SRT] [conn 127.0.0.1:57418] opened
+2027/01/02 17:54:38 INF [path out/h2mt4rwo] stream is online
+2027/01/02 17:54:38 INF [SRT] [conn 127.0.0.1:57418] is publishing to path 'out/h2mt4rwo'
+2027/01/02 17:54:41 ERR [API] path configuration not found
+2027/01/02 17:54:41 INF reloading configuration (file changed)
+2027/01/02 17:54:41 INF [path out/h2mt4rwo] [RTMP dest 1 8f208848] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:54:43 ERR [API] path configuration not found
+2027/01/02 17:54:43 INF reloading configuration (file changed)
+2027/01/02 17:54:43 INF [SRT] [conn 127.0.0.1:57418] closed: terminated
+2027/01/02 17:54:43 INF [path live/h2mt4rwo] runOnAvailable command stopped
+2027/01/02 17:54:43 INF [SRT] [conn 172.31.77.3:51035] closed: terminated
+2027/01/02 17:54:43 INF [SRT] [conn 127.0.0.1:51948] closed: terminated
+2027/01/02 17:54:48 ERR [API] path configuration not found
+2027/01/02 17:54:48 INF reloading configuration (file changed)
+2027/01/02 17:54:48 INF [path out/h2mt4rwo] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:48 INF [SRT] [conn 172.31.77.3:39131] opened
+2027/01/02 17:54:49 INF [path live/h2mt4rwo] runOnAvailable command started
+2027/01/02 17:54:49 INF [path live/h2mt4rwo] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:49 INF [SRT] [conn 172.31.77.3:39131] is publishing to path 'live/h2mt4rwo'
+2027/01/02 17:54:49 INF [SRT] [conn 127.0.0.1:46111] opened
+2027/01/02 17:54:49 INF [SRT] [conn 127.0.0.1:46111] is reading from path 'live/h2mt4rwo', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:50 INF [SRT] [conn 127.0.0.1:40472] opened
+2027/01/02 17:54:50 INF [path out/h2mt4rwo] stream is online
+2027/01/02 17:54:50 INF [SRT] [conn 127.0.0.1:40472] is publishing to path 'out/h2mt4rwo'
+2027/01/02 17:54:53 ERR [API] path configuration not found
+2027/01/02 17:54:53 INF reloading configuration (file changed)
+2027/01/02 17:54:53 INF [path out/h2mt4rwo] [RTMP dest 1 fe2ae31b] forwarding to 'rtmp://out:1935/app'
+==> /tmp/irl-rig/dockerd.log <==
+time="2027-01-02T17:51:09.481629214Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=f7c1a14afa88 ep=irl-relay-app-run-7fdea8eb7fb5 net=irl-relay_edge nid=129e84a88f1f port=/sys/class/net/br-irlf/brif/veth24544f4/state spanID=b3a201f8343daf6b traceID=7da9b29a8c9a2fe36bce473c32968725 veth=veth8d15177
+time="2027-01-02T17:51:09.502256285Z" level=info msg="sbJoin: gwep4 ''->'f7c1a14afa88', gwep6 ''->''" eid=f7c1a14afa88 ep=irl-relay-app-run-7fdea8eb7fb5 net=irl-relay_edge nid=129e84a88f1f spanID=b3a201f8343daf6b traceID=7da9b29a8c9a2fe36bce473c32968725
+time="2027-01-02T17:51:10.285789927Z" level=info msg="shim disconnected" id=353086fcdb03d6af48b1a50f8ec1ea87dfd3d0028535090b49a6e4ff5f03d851 namespace=moby
+time="2027-01-02T17:51:10.285851550Z" level=info msg="cleaning up after shim disconnected" id=353086fcdb03d6af48b1a50f8ec1ea87dfd3d0028535090b49a6e4ff5f03d851 namespace=moby
+time="2027-01-02T17:51:10.285859406Z" level=info msg="cleaning up dead shim" id=353086fcdb03d6af48b1a50f8ec1ea87dfd3d0028535090b49a6e4ff5f03d851 namespace=moby
+time="2027-01-02T17:51:10.285920753Z" level=info msg="received task-delete event from containerd" container=353086fcdb03d6af48b1a50f8ec1ea87dfd3d0028535090b49a6e4ff5f03d851 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2027-01-02T17:51:10.557094518Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.557319225Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.557483515Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.557560469Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.566478660Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.566641692Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.580852832Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.587555258Z" level=info msg="connecting to shim 094a8414d167f56d238dee92f3ecd9112c6edd91e5a9760b7d9b589cce6fc7dd" address="unix:///run/containerd/s/84e75ed25a48b2b27841605224a96745de466f49e6cd528b841dfadda4bbcfec" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:51:10.652508150Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=1f00b37ce5a8 ep=irl-relay-app-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=129e84a88f1f spanID=0d1b007ca9423561 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=veth431f4ea
+time="2027-01-02T17:51:10.652561804Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=1f00b37ce5a8 ep=irl-relay-app-1 net=irl-relay_edge nid=129e84a88f1f port=/sys/class/net/br-irlf/brif/veth76cc023/state spanID=0d1b007ca9423561 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=veth431f4ea
+time="2027-01-02T17:51:10.673178832Z" level=info msg="sbJoin: gwep4 ''->'1f00b37ce5a8', gwep6 ''->''" eid=1f00b37ce5a8 ep=irl-relay-app-1 net=irl-relay_edge nid=129e84a88f1f spanID=0d1b007ca9423561 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d
+time="2027-01-02T17:51:10.684369890Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.691605926Z" level=info msg="connecting to shim 50120f99066d2e89f3919c6cc66de9e85cfacd69b6f024f79ece0eee0c6143f7" address="unix:///run/containerd/s/846064b1a59b8abbac8044a3154907ed9ae89b56c29f31639ebde124cf27e286" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:51:10.765333580Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=990ea792939b ep=irl-relay-roam-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=129e84a88f1f spanID=7c1d05c6f79511b2 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=vethadca39a
+time="2027-01-02T17:51:10.765378952Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=990ea792939b ep=irl-relay-roam-1 net=irl-relay_edge nid=129e84a88f1f port=/sys/class/net/br-irlf/brif/veth19315c2/state spanID=7c1d05c6f79511b2 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=vethadca39a
+time="2027-01-02T17:51:10.786026913Z" level=info msg="sbJoin: gwep4 ''->'990ea792939b', gwep6 ''->''" eid=990ea792939b ep=irl-relay-roam-1 net=irl-relay_edge nid=129e84a88f1f spanID=7c1d05c6f79511b2 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d
+time="2027-01-02T17:51:10.814102633Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.823915603Z" level=info msg="connecting to shim 207c7256d374db264fedb679a0cd09d0d8a5a3b1a44c5c98d2416c3f1448d4b6" address="unix:///run/containerd/s/7e8ef5cb18becc95dfcde9b0a82c5fecc6acd488db05fc5b727338ca63c9b784" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:51:10.898080887Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=992bf2814471 ep=irl-relay-bond-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=129e84a88f1f spanID=ae05f766403e655e traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=vethbcacd4a
+time="2027-01-02T17:51:10.898120791Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=992bf2814471 ep=irl-relay-bond-1 net=irl-relay_edge nid=129e84a88f1f port=/sys/class/net/br-irlf/brif/vetheb73208/state spanID=ae05f766403e655e traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=vethbcacd4a
+time="2027-01-02T17:51:10.918822784Z" level=info msg="sbJoin: gwep4 ''->'992bf2814471', gwep6 ''->''" eid=992bf2814471 ep=irl-relay-bond-1 net=irl-relay_edge nid=129e84a88f1f spanID=ae05f766403e655e traceID=dc655e40f1c1e18ed29c8e39c57a5a1d
+time="2027-01-02T17:51:10.944928903Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:10.956095663Z" level=info msg="connecting to shim 9f58c5eb5735dd28be55d7f94b938cee7d4c67bcbdb486b9ac4c623d858ff1fc" address="unix:///run/containerd/s/70b0ea9d6a5a3cc5b95300ecb550240b0214d25bf6919bbb3d10b35c3030c63c" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:51:11.020222429Z" level=info msg="sbJoin: gwep4 ''->'', gwep6 ''->''" eid=dd1c875c25e8 ep=irl-relay-cards-1 net=none nid=fffbae44e27e spanID=af92ebeb475649e3 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d
+time="2027-01-02T17:51:11.028716467Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:11.035901295Z" level=info msg="connecting to shim 3bc2c4f109a17f009db3693aff8d63917d1ed933327e597c08f724504b9f08dd" address="unix:///run/containerd/s/b9f70177655307a5ca37bc22a8415b2a4a1052f6355be60553723fd193dd8326" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:51:11.183336711Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=f81daefebe21 ep=irl-relay-out-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=129e84a88f1f spanID=5c5ae07f85c3cbd2 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=veth19d5dbb
+time="2027-01-02T17:51:11.183385633Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=f81daefebe21 ep=irl-relay-out-1 net=irl-relay_edge nid=129e84a88f1f port=/sys/class/net/br-irlf/brif/vethacf93a2/state spanID=5c5ae07f85c3cbd2 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=veth19d5dbb
+time="2027-01-02T17:51:11.204114631Z" level=info msg="sbJoin: gwep4 ''->'f81daefebe21', gwep6 ''->''" eid=f81daefebe21 ep=irl-relay-out-1 net=irl-relay_edge nid=129e84a88f1f spanID=5c5ae07f85c3cbd2 traceID=dc655e40f1c1e18ed29c8e39c57a5a1d
+time="2027-01-02T17:51:11.217596410Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:51:11.226615865Z" level=info msg="connecting to shim c461c22140270e3fdfc9228df3900aa9526ae7c24db99a35b2c488bca4605a09" address="unix:///run/containerd/s/9efbf7f168d16dc67589df4141a548aa1c49c8041e789dbee1fd3874f42b97aa" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:51:11.301544610Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=e9e822226563 ep=irl-relay-mediamtx-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=129e84a88f1f spanID=f7d4a38498bd8d3e traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=veth846d1ba
+time="2027-01-02T17:51:11.301711964Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=e9e822226563 ep=irl-relay-mediamtx-1 net=irl-relay_edge nid=129e84a88f1f port=/sys/class/net/br-irlf/brif/vethe1d9cc6/state spanID=f7d4a38498bd8d3e traceID=dc655e40f1c1e18ed29c8e39c57a5a1d veth=veth846d1ba
+time="2027-01-02T17:51:11.322674296Z" level=info msg="sbJoin: gwep4 ''->'e9e822226563', gwep6 ''->''" eid=e9e822226563 ep=irl-relay-mediamtx-1 net=irl-relay_edge nid=129e84a88f1f spanID=f7d4a38498bd8d3e traceID=dc655e40f1c1e18ed29c8e39c57a5a1d
+
+==> /tmp/irl-rig/ext.log <==
+2027/01/02 17:53:41 INF [RTMPS] [conn 198.51.100.1:34206] opened
+2027/01/02 17:53:41 INF [path app/live_510199171_t8f7ce1] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:41 INF [path app/live_510199171_t8f7ce1] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:41 INF [RTMPS] [conn 198.51.100.1:34206] is publishing to path 'app/live_510199171_t8f7ce1'
+2027/01/02 17:53:43 INF [path app/live_510199171_t8f7ce1] [recorder] recording stopped
+2027/01/02 17:53:43 INF [RTMPS] [conn 198.51.100.1:34206] closed: stream unpublished
+2027/01/02 17:53:53 INF [RTMPS] [conn 198.51.100.1:46834] opened
+2027/01/02 17:53:53 INF [path app/live_510199171_t8f7ce1] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:53 INF [path app/live_510199171_t8f7ce1] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:53:53 INF [RTMPS] [conn 198.51.100.1:46834] is publishing to path 'app/live_510199171_t8f7ce1'
+2027/01/02 17:53:55 INF [path app/live_510199171_t8f7ce1] [recorder] recording stopped
+2027/01/02 17:53:55 INF [RTMPS] [conn 198.51.100.1:46834] closed: stream unpublished
+2027/01/02 17:54:05 INF [RTMPS] [conn 198.51.100.1:46102] opened
+2027/01/02 17:54:05 INF [path app/live_510199171_t8f7ce1] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:05 INF [path app/live_510199171_t8f7ce1] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:05 INF [RTMPS] [conn 198.51.100.1:46102] is publishing to path 'app/live_510199171_t8f7ce1'
+2027/01/02 17:54:07 INF [path app/live_510199171_t8f7ce1] [recorder] recording stopped
+2027/01/02 17:54:07 INF [RTMPS] [conn 198.51.100.1:46102] closed: stream unpublished
+2027/01/02 17:54:17 INF [RTMPS] [conn 198.51.100.1:60036] opened
+2027/01/02 17:54:17 INF [path app/live_510199171_t8f7ce1] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:17 INF [path app/live_510199171_t8f7ce1] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:17 INF [RTMPS] [conn 198.51.100.1:60036] is publishing to path 'app/live_510199171_t8f7ce1'
+2027/01/02 17:54:19 INF [path app/live_510199171_t8f7ce1] [recorder] recording stopped
+2027/01/02 17:54:19 INF [RTMPS] [conn 198.51.100.1:60036] closed: stream unpublished
+2027/01/02 17:54:29 INF [RTMPS] [conn 198.51.100.1:37544] opened
+2027/01/02 17:54:29 INF [path app/live_510199171_t8f7ce1] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:29 INF [path app/live_510199171_t8f7ce1] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:29 INF [RTMPS] [conn 198.51.100.1:37544] is publishing to path 'app/live_510199171_t8f7ce1'
+2027/01/02 17:54:31 INF [path app/live_510199171_t8f7ce1] [recorder] recording stopped
+2027/01/02 17:54:31 INF [RTMPS] [conn 198.51.100.1:37544] closed: stream unpublished
+2027/01/02 17:54:41 INF [RTMPS] [conn 198.51.100.1:40480] opened
+2027/01/02 17:54:41 INF [path app/live_510199171_t8f7ce1] [recorder] recording 2 tracks (MPEG-4 Audio, H264)
+2027/01/02 17:54:41 INF [path app/live_510199171_t8f7ce1] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:41 INF [RTMPS] [conn 198.51.100.1:40480] is publishing to path 'app/live_510199171_t8f7ce1'
+2027/01/02 17:54:43 INF [path app/live_510199171_t8f7ce1] [recorder] recording stopped
+2027/01/02 17:54:43 INF [RTMPS] [conn 198.51.100.1:40480] closed: stream unpublished
+2027/01/02 17:54:53 INF [RTMPS] [conn 198.51.100.1:37578] opened
+2027/01/02 17:54:53 INF [path app/live_510199171_t8f7ce1] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:53 INF [path app/live_510199171_t8f7ce1] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:54:53 INF [RTMPS] [conn 198.51.100.1:37578] is publishing to path 'app/live_510199171_t8f7ce1'
+
+==> /tmp/irl-rig/home.log <==
+
+==> /tmp/irl-rig/pc.log <==
+
+==> /tmp/irl-rig/phones.log <==
+[out#0/mpegts @ 0x562eb5de7780] Error muxing a packet
+[out#0/mpegts @ 0x562eb5de7780] Task finished with error code: -5 (Input/output error)
+[out#0/mpegts @ 0x562eb5de7780] Terminating thread with return code -5 (Input/output error)
+[out#0/mpegts @ 0x562eb5de7780] Error writing trailer: Input/output error
+[out#0/mpegts @ 0x562eb5de7780] Error closing file: Input/output error
+[vost#0:0/copy @ 0x55b66daa5ac0] Error submitting a packet to the muxer: Input/output error
+    Last message repeated 1 times
+[out#0/mpegts @ 0x55b66dba9780] Error muxing a packet
+[out#0/mpegts @ 0x55b66dba9780] Task finished with error code: -5 (Input/output error)
+[out#0/mpegts @ 0x55b66dba9780] Terminating thread with return code -5 (Input/output error)
+[out#0/mpegts @ 0x55b66dba9780] Error writing trailer: Input/output error
+[out#0/mpegts @ 0x55b66dba9780] Error closing file: Input/output error
+[vost#0:0/copy @ 0x563b8c76dac0] Error submitting a packet to the muxer: Input/output error
+    Last message repeated 1 times
+[out#0/mpegts @ 0x563b8c871780] Error muxing a packet
+[out#0/mpegts @ 0x563b8c871780] Task finished with error code: -5 (Input/output error)
+[out#0/mpegts @ 0x563b8c871780] Terminating thread with return code -5 (Input/output error)
+[out#0/mpegts @ 0x563b8c871780] Error writing trailer: Input/output error
+[out#0/mpegts @ 0x563b8c871780] Error closing file: Input/output error
+[vost#0:0/copy @ 0x564c8d068ac0] Error submitting a packet to the muxer: Input/output error
+    Last message repeated 1 times
+[out#0/mpegts @ 0x564c8d16c780] Error muxing a packet
+[out#0/mpegts @ 0x564c8d16c780] Task finished with error code: -5 (Input/output error)
+[out#0/mpegts @ 0x564c8d16c780] Terminating thread with return code -5 (Input/output error)
+[out#0/mpegts @ 0x564c8d16c780] Error writing trailer: Input/output error
+[out#0/mpegts @ 0x564c8d16c780] Error closing file: Input/output error
+[vost#0:0/copy @ 0x55cfd5e21ac0] Error submitting a packet to the muxer: Input/output error
+    Last message repeated 1 times
+[out#0/mpegts @ 0x55cfd5f25780] Error muxing a packet
+[out#0/mpegts @ 0x55cfd5f25780] Task finished with error code: -5 (Input/output error)
+[out#0/mpegts @ 0x55cfd5f25780] Terminating thread with return code -5 (Input/output error)
+[out#0/mpegts @ 0x55cfd5f25780] Error writing trailer: Input/output error
+[out#0/mpegts @ 0x55cfd5f25780] Error closing file: Input/output error
+[vost#0:0/copy @ 0x560b3e580ac0] Error submitting a packet to the muxer: Input/output error
+    Last message repeated 1 times
+[out#0/mpegts @ 0x560b3e684780] Error muxing a packet
+[out#0/mpegts @ 0x560b3e684780] Task finished with error code: -5 (Input/output error)
+[out#0/mpegts @ 0x560b3e684780] Terminating thread with return code -5 (Input/output error)
+[out#0/mpegts @ 0x560b3e684780] Error writing trailer: Input/output error
+[out#0/mpegts @ 0x560b3e684780] Error closing file: Input/output error
+
+==> /tmp/irl-rig/vps.log <==

@@ -1,0 +1,11 @@
+commit 0e36e8e405d187c20318092c62b7f0501179a39e577a6490c6d84b3d5a034a6d
+ref    roam/2
+status success
+time   2027-01-03 01:54:58
+PASS  工具（20 秒）
+PASS  裝 OBS（13 秒）
+PASS  公開 repo 的防火牆檔案（0 秒）
+PASS  建 app 的映像（2 秒）
+PASS  架假的正式 VPS（38 秒）
+PASS  經過 roam：一支手機（226 秒）
+測的是 compose.yml 釘的那一份映像
