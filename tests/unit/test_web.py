@@ -163,7 +163,8 @@ class Invites(World):
 
 class TwoUsers(World):
     async def test_2_cannot_see_or_change_the_other(self):
-        a, b = await self.user('amy'), await self.user('bob', key='live_bobbobbobbob_9999')
+        # 隨機的代碼是小寫字母和數字，偶爾會剛好拼出 bob。下面要找的字都帶著它拼不出來的字元，或是長到不可能碰巧
+        a, b = await self.user('amy'), await self.user('bob-b', key='live_bobbobbobbob_XyZw')
         Phone(self, b)
         await self.seconds(8)
         self.assertEqual(self.channel(b)['air'], 'on')
@@ -180,7 +181,7 @@ class TwoUsers(World):
         self.assertEqual(self.channel(b)['air'], 'on')
         self.assertEqual((await b.get('/api/me/keys'))[1]['keys'][0]['name'], b.device)
         text = '\n'.join(t for _, t in a.seen)
-        for secret in b.code, 'bob', b.device, b.secret, '9999':
+        for secret in b.code, 'bob-b', 'bobbobbobbob', b.device, b.secret, 'XyZw':
             self.assertNotIn(secret, text)
 
     async def test_websocket_only_gets_own_updates(self):
