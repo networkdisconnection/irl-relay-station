@@ -1,362 +1,57 @@
-"""只用一支手機、送錯格式、電腦掛了、播到一半重來。送到 Twitch 的都要是同一條連線。"""
-import subprocess
-import sys
+"""實驗，只放在 roam/2 分支：站長按下恢復之後，馬上連一次的手機會不會被拒絕。"""
+import re
 import time
 
-from rig import FFMPEG, MEDIA, ROOT, User, admin, check, ctl, done, flaws, frames, goodbye, holes, lost, must, relay, run, running, section, seen, spawn, stop, twitch, wait
-
-# 照實際的速度餵影片：播 12 秒，停 8 秒，再繼續
-STALL = """
-import sys, time
-d = open(sys.argv[1], "rb").read()
-n = len(d) // 1200
-for i in range(1200):
-    sys.stdout.buffer.write(d[i * n:(i + 1) * n])
-    sys.stdout.buffer.flush()
-    time.sleep(8 if i == 240 else .05)
-"""
+from rig import WORK, User, admin, check, done, lost, relay, running, section, spawn, wait
 
 running()
-
-section('第一次：先試播')
-f = User(tried=False)
-check('沒有手機、沒有開播時，Twitch 什麼都收不到', not f.on_twitch())
-phone = f.phone()
-wait(lambda: f.online('out'))
-time.sleep(6)
-check('還沒試播過：按開始不會自動開播', not f.on_twitch() and f.state() == 'ready')
-f.do('trial')
-check('試播：送到 Twitch 的測試模式', wait(lambda: 'bandwidthtest=true' in twitch(f.key)[0]['query']) is not None)
-time.sleep(3)
-f.do('tried')
-check('試播完成：馬上停，不會變成真的開播', wait(lambda: not f.on_twitch(), 10) is not None)
-time.sleep(5)
-check('手機還在推，也不會自動開播', not f.on_twitch())
-stop(phone)
-time.sleep(3)
-
-section('一支手機（按停止等 8 秒、斷訊等 25 秒才下播）')
-t = time.time()
-phone = f.phone()
-ok = wait(f.on_twitch)
-check('按開始 → Twitch 收到', ok is not None, f'{time.time() - t:.1f} 秒')
-line = f.on_twitch()
-check('不是測試模式', not twitch(f.key)[0]['query'])
-time.sleep(4)
-check('狀態是直播中', f.state() == 'ok', f.state())
-got = f.get('/api/me/state')['phone']['wait']
-check('網頁上寫的延遲目標，就是手機設的', got == 500, f'{got} 毫秒')           # f.srt 的 latency
-t = time.time()
-lost(phone)
-ok = wait(lambda: not f.online('out'))
-time.sleep(1)
-check('斷訊 → 離線卡，Twitch 同一條', ok is not None and f.on_twitch() == line, f'{ok} 秒')
-check('狀態是斷線', f.state() == 'lost', f.state())
-phone = f.phone('mono.ts')
-ok = wait(lambda: f.online('out'))
-time.sleep(1)
-check('換成單聲道重連，Twitch 同一條', ok is not None and f.on_twitch() == line, f'{ok} 秒')
-c = f.conn()
-t = time.time()
-f.do('away')
-took = time.time() - t
-time.sleep(2)
-check('暫離：離線卡，手機沒斷，Twitch 同一條', not f.online('out') and f.conn() == c and f.on_twitch() == line and f.state() == 'away', f'{took:.1f} 秒')
-t = time.time()
-f.do('back')
-wait(lambda: f.online('out'))
-check('回來，Twitch 同一條', f.on_twitch() == line and f.conn() == c, f'{time.time() - t:.1f} 秒')
-time.sleep(2)
-stop(phone)
-time.sleep(3)
-check('按停止：狀態是等一下就下播', f.state() == 'ending', f.state())
-phone = f.phone()
-wait(lambda: f.online('out'))
-time.sleep(10)
-check('幾秒內又開始：沒有下播', f.on_twitch() == line)
-t = time.time()
-stop(phone)
-wait(lambda: not f.on_twitch(), 60)
-took = time.time() - t
-check('按停止 → 自動下播', 7 < took < 16, f'{took:.0f} 秒')
-check('有告訴 Twitch 結束了，觀眾不會多看 90 秒的等待畫面', goodbye(f.key) == 'stream unpublished', goodbye(f.key))
-phone = f.phone()
-wait(f.on_twitch)
-time.sleep(4)
-t = time.time()
-lost(phone)
-wait(lambda: not f.on_twitch(), 80)
-took = time.time() - t
-check('斷訊 → 自動下播', 24 < took < 45, f'{took:.0f} 秒')
-
-section('停頓 8 秒，但手機沒有斷線')
-feed = spawn(sys.executable, '-I', '-c', STALL, MEDIA / 'stereo.ts', stdout=subprocess.PIPE)
-phone = spawn(*FFMPEG, '-analyzeduration', '1000000', '-i', '-', '-c', 'copy', '-f', 'mpegts', f.srt(), stdin=feed.stdout)
-wait(f.on_twitch)
-wait(lambda: f.online('out'))
-line, c = f.on_twitch(), f.conn()
-card = wait(lambda: f.online('live') and not f.online('out'), 30)
-check('停頓時換成離線卡', card is not None)
-back = wait(lambda: f.online('out'), 20)
-check('資料回來就恢復：手機和 Twitch 都是同一條', back is not None and f.conn() == c and f.on_twitch() == line, f'離線卡 {back} 秒')
-lost(phone)
-feed.kill()
-f.leave()
-
-section('送錯格式')
-for name, codec, want in (
-        ('沒有聲音', ('-map', '0:v', '-c', 'copy'), ['H264']),
-        ('HEVC', ('-c:v', 'libx265', '-preset', 'ultrafast', '-x265-params', 'log-level=none:keyint=30', '-b:v', '600k', '-c:a', 'copy'), ['H265', 'MPEG-4 Audio'])):
-    f = User()
-    phone = f.phone(codec=codec)
-    wait(lambda: f.online('live'), 20)
-    time.sleep(8)
-    got = f.get('/api/me/state')['phone']
-    check(f'{name}：不開播，看得出原因', not f.on_twitch() and got['tracks'] == want and not got['ok'], (got['tracks'], got['wrong']))
-    lost(phone)
-    t = time.time()
-    phone = f.phone()
-    ok = wait(f.on_twitch, 20)
-    check('改好之後重新按開始，馬上就播得出去', ok is not None and ok < 12, f'{ok} 秒')      # norm.sh 被拒絕幾次之後會放慢，手機重連時要從頭來過
-    lost(phone)
-    f.leave()
-f = User()
-phone = f.phone(codec=('-vf', 'crop=202:360,scale=360:640', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '30', '-bf', '0', '-b:v', '700k', '-c:a', 'copy'))
-wait(f.on_twitch)
-line = f.on_twitch()
-time.sleep(3)
-lost(phone)
-wait(lambda: not f.online('out'))
-time.sleep(2)
-check('直拍，離線卡是橫的：Twitch 同一條', bool(line) and f.on_twitch() == line)
-f.leave()
-
-section('每秒 60 格（1080p）')
-
-
-def smooth():
-    """最後 5 秒，觀眾收到的是不是每秒 60 格，一格都沒少。"""
-    n, gap = frames(f, 5)
-    return 295 <= n <= 305 and gap <= 18, f'5 秒 {n} 格，兩格最多隔 {gap} 毫秒'
-
-
-f = User()
-phone = f.phone('sixty.ts')
-wait(f.on_twitch)
-wait(lambda: f.online('out'))
-time.sleep(10)
-line = f.on_twitch()
-check('Twitch 收到的也是每秒 60 格', *smooth())
-lost(phone)
-wait(lambda: not f.online('out'))
-time.sleep(5)
-n, gap = frames(f, 3)
-check('斷訊時是離線卡，每秒 30 格，Twitch 同一條', bool(line) and f.on_twitch() == line and 85 <= n <= 95, f'3 秒 {n} 格')
-phone = f.phone('sixty.ts')
-wait(lambda: f.online('out'))
-time.sleep(10)
-ok, info = smooth()
-check('連回來，又是每秒 60 格，Twitch 同一條', ok and f.on_twitch() == line, info)
-f.do('away')
-wait(lambda: not f.online('out'))
-time.sleep(3)
-f.do('back')
-wait(lambda: f.online('out'))
-time.sleep(10)
-ok, info = smooth()
-check('暫離再回來也一樣', ok and f.on_twitch() == line and f.state() == 'ok', info)
-stop(phone)
-wait(lambda: not f.on_twitch())
-f.leave()
-n, wrong = flaws(f)
-check('從頭到尾都解得開', n and not wrong, f'{n} 個檔案 {wrong[:3]}')
-
-section('自己的「馬上回來」圖片')
-GREEN, PURPLE = (173, 42, 26), (63, 170, 150)
-
-
-def like(color):
-    got = seen(f.key)
-    return max(abs(a - b) for a, b in zip(got, color, strict=True)) <= 4
-
-
-def since(user):
-    """這位使用者的畫面，從什麼時候開始就沒有斷過。"""
-    return relay(f'/v3/paths/get/out/{user.code}')['onlineTime']
-
-
-g = User()                                # 另一位正在直播，1080p
-other = g.phone('big.ts')
-wait(lambda: g.on_twitch() and g.online('out'))
-time.sleep(6)
-theirs, gone = (g.on_twitch(), since(g)), holes(g.key)
-f = User()
-fine, took = [], []
-for _ in range(3):
-    t = time.time()
-    fine.append(f.picture('landscape') == 200)
-    took.append(round(time.time() - t, 1))
-check('連續換上三張最難壓的圖片', all(fine), f'{took} 秒')
-check('再換一張', f.picture('landscape', *GREEN) == 200)
-time.sleep(4)
-gone = holes(g.key) - gone
-check('別人正在直播，完全不受影響：沒有斷線，一格都沒少', bool(theirs[0] and theirs[1]) and (g.on_twitch(), since(g)) == theirs and gone == 0, f'少了 {gone} 格')
-lost(other)
-g.leave()
-n, wrong = flaws(g)
-check('別人的觀眾收到的，從頭到尾都解得開', n and not wrong, f'{n} 個檔案 {wrong[:3]}')
-phone = f.phone()
-wait(f.on_twitch)
-wait(lambda: f.online('out'))
-time.sleep(4)
-line = f.on_twitch()
-check('手機連著時，看到的是手機的畫面', not like(GREEN), seen(f.key))
-check('直播中不能換', f.picture('landscape', *PURPLE) == 409)
-lost(phone)
-wait(lambda: not f.online('out'))
-time.sleep(5)
-check('斷訊時，看到的是自己的圖片，顏色一樣，Twitch 同一條', bool(line) and f.on_twitch() == line and like(GREEN), seen(f.key))
-phone = f.phone()
-wait(lambda: f.online('out'))
-time.sleep(4)
-f.do('away')
-time.sleep(5)
-check('暫離也是自己的圖片，Twitch 同一條', f.on_twitch() == line and like(GREEN), seen(f.key))
-stop(phone)
-wait(lambda: not f.on_twitch())
-must(run('docker', 'compose', 'restart', 'mediamtx'))
-ok = wait(lambda: relay(f'/v3/paths/get/out/{f.code}').get('available'), 60)
-check('MediaMTX 重開之後，圖片還在', ok is not None, f'{ok} 秒')
-check('重開之後，還是可以換', wait(lambda: f.picture('portrait', *PURPLE) == 200, 60) is not None)
-check('做完就清乾淨', must(run('docker', 'compose', 'exec', '-T', 'cards', 'ls', '/work')) == 'ask')
-must(run('docker', 'compose', 'restart', 'cards'))
-check('做圖片的容器重開之後，還是可以換', wait(lambda: f.picture('portrait', *PURPLE) == 200, 60) is not None)
-time.sleep(3)
-phone = f.phone()
-wait(f.on_twitch)
-time.sleep(4)
-lost(phone)
-wait(lambda: not f.online('out'))
-time.sleep(5)
-check('換上去的是新的那一張', like(PURPLE), seen(f.key))
-f.leave()
-n, wrong = flaws(f)
-check('從頭到尾都解得開', n and not wrong, f'{n} 個檔案 {wrong[:3]}')
-
-section('作廢一支手機')
-f = User()
-phone = f.phone()
-wait(f.on_twitch)
-c = f.conn()
-t = time.time()
-f.post('/api/me/revoke', name=f.device)
-gone = wait(lambda: not f.conn(), 10)
-check('10 秒內踢線', gone is not None and time.time() - t < 10, f'{time.time() - t:.1f} 秒')
-lost(phone)
-phone = f.phone()
-time.sleep(4)
-check('舊的碼連不上', not f.conn())
-lost(phone)
-f.leave()
-
-section('新的設定暫時換不上去（例如硬碟滿了）')
-f = User()
-phone = f.phone()
-wait(f.on_twitch)
-wait(lambda: f.online('out'))
-time.sleep(4)
-line, c, conf = f.on_twitch(), f.conn(), ROOT / 'data/mtx'
-usual = conf.stat().st_mode & 0o777
-conf.chmod(0o500)                         # 後端不能在這裡放新的設定檔了，MediaMTX 照舊的跑
-status, r = f.call('POST', '/api/me/live', {'do': 'away'})
-time.sleep(2)
-check('按暫離：說還沒完成。觀眾還看得到，就不能說已經暫離', (status, r.get('error'), f.state(), f.online('out')) == (503, 'notlive', 'ok', True), (status, f.state()))
-conf.chmod(usual)
-ok = wait(lambda: not f.online('out'), 30)
-time.sleep(3)
-check('換得上去之後，觀眾就看不到了。手機沒斷，Twitch 同一條', ok is not None and not f.online('out') and f.state() == 'away' and f.conn() == c and f.on_twitch() == line, f'{ok} 秒')
-f.do('back')
-check('回來', wait(lambda: f.online('out')) is not None and f.conn() == c and f.on_twitch() == line)
-time.sleep(3)
-conf.chmod(0o500)
-status, r = f.call('POST', '/api/me/revoke', {'name': f.device})
-time.sleep(2)
-check('作廢手機：說還沒完成，手機還連著', (status, r.get('error'), f.conn()) == (503, 'notlive', c), status)
-conf.chmod(usual)
-gone = wait(lambda: not f.conn(), 30)
-check('換得上去之後，手機就被踢掉', gone is not None, f'{gone} 秒')
-lost(phone)
-phone = f.phone()
-time.sleep(4)
-check('舊的碼連不上', not f.conn())
-lost(phone)
-f.leave()
-
-section('站長暫停一個人，再恢復')
 f, g = User(), User()
-phone, other = f.phone(), g.phone()
-wait(lambda: f.on_twitch() and g.on_twitch())
-theirs = lambda: (g.conn(), g.on_twitch())
-same = theirs()
-t = time.time()
-admin('bar', who=f.uid, reason='這週主機要維修')
-gone = wait(lambda: not f.conn() and not f.on_twitch(), 15)
-check('直播結束，手機被踢', gone is not None, f'{time.time() - t:.1f} 秒')
-s = f.get('/api/me/state')
-check('網頁上說得出來，也看得到原因', (s['air'], s['block'], s['reason']) == ('off', 'barred', '這週主機要維修'), f"{s['air']} {s['block']} {s['reason']}")
-lost(phone)
 phone = f.phone()
-time.sleep(4)
-code, why = f.call('POST', '/api/me/live', {'do': 'start'})
-check('同一份設定連不上，也不能開播', not f.conn() and code != 200, f'{code} {why}')
-lost(phone)
-admin('approve', who=f.uid)
-ok = wait(lambda: relay(f'/v3/config/paths/get/live/{f.code}'), 15)      # 按下恢復，不用等設定換好。真的 App 會一直重試，這裡的手機只連一次，所以換好才連
-check('恢復之後，設定就換回來', ok is not None, f'{ok} 秒')
-phone = f.phone()
-ok = wait(f.on_twitch)
-check('用原本的設定就能播', ok is not None, f'{ok} 秒')
-check('別人的直播從頭到尾是同一條', same == theirs() and all(same), f'{same}')
-lost(phone)
-lost(other)
-f.leave()
-g.leave()
-
-section('電腦掛了，改成只用手機')
-f = User(obs=True)
-phone = f.phone()
-wait(lambda: f.online('out'))
-time.sleep(4)
-c = f.conn()
-check('有電腦的人：手機按開始不會自動播出', not f.on_twitch())
-t = time.time()
-f.do('solo')
 wait(f.on_twitch)
-check('換過去，手機沒被踢', bool(f.on_twitch()) and f.conn() == c, f'{time.time() - t:.1f} 秒')
+rows = []
 
-section('播到一半 reset')
-time.sleep(3)
-t = time.time()
-must(ctl('reset'))
-took = time.time() - t
-phone.wait()
-phone = f.phone()
-ok = wait(lambda: f.online('out') and f.on_twitch())
-check('手機重連後恢復', ok is not None, f'reset {took:.1f} 秒，共 {time.time() - t:.1f} 秒')
 
-section('app 停掉（規劃第 15.3 節第 16 項）')
-line = f.on_twitch()
-must(run('docker', 'compose', 'stop', 'app'))
-time.sleep(15)
-check('直播不斷', f.on_twitch() == line)
-lost(phone)
-wait(lambda: not f.online('out'))
-phone = f.phone()
-check('手機斷線重連也進得來，Twitch 同一條', wait(lambda: f.online('out')) is not None and f.on_twitch() == line)
-must(ctl('up'))
-time.sleep(5)
-check('app 回來之後，直播還是同一場', f.on_twitch() == line and f.state() == 'ok', f.state())
-lost(phone)
-f.leave()
-check('刪掉帳號之後，設定檔裡沒有他', f.code not in str(relay('/v3/paths/list')))
+def once(before=lambda: None):
+    global phone
+    admin('bar', who=f.uid, reason='x')
+    wait(lambda: not f.conn() and not f.on_twitch(), 15)
+    lost(phone)
+    time.sleep(3)
+    size = (WORK / 'phones.log').stat().st_size
+    before()
+    t = time.time()
+    admin('approve', who=f.uid)
+    a = time.time()
+    phone = f.phone()
+    live = gone = on = None
+    while time.time() - a < 10 and not on:
+        if live is None and relay(f'/v3/config/paths/get/live/{f.code}'):
+            live = round(time.time() - a, 2)
+        if gone is None and phone.poll() is not None:
+            gone = round(time.time() - a, 2)
+        if f.on_twitch():
+            on = round(time.time() - a, 2)
+        time.sleep(.02)
+    said = re.sub(r'srt://\S+', 'srt://…', (WORK / 'phones.log').read_bytes()[size:].decode(errors='replace')).strip().splitlines()
+    print(f'   恢復花 {a - t:.2f} 秒；再過 {live} 秒設定換好；手機{f" {gone} 秒就放棄" if gone else "一直在送"}；上 Twitch：{on} 秒', '' if on else said[-2:], flush=True)
+    rows.append((live, gone, on))
+    if not on:                                # 下一次要從正常的狀態開始
+        lost(phone)
+        phone = f.phone()
+        wait(f.on_twitch)
+
+
+section('平常')
+for _ in range(6):
+    once()
+section('剛好有別的設定在換')
+for _ in range(3):
+    once(lambda: [g.post('/api/me/settings', mode=m) for m in ('obs', 'relay')])
+section('機器很忙')
+for _ in range(12):
+    spawn('python3', '-c', 'while True: pass', ns=())
+for _ in range(6):
+    once()
+no = [r for r in rows if not r[2]]
+check('沒接上的那幾次，都是手機先放棄，設定才換好', all(live and gone and gone < live + 1 for live, gone, _ in no), f'{len(rows)} 次裡有 {len(no)} 次沒接上')
 done()
