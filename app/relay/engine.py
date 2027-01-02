@@ -152,9 +152,11 @@ class Engine:
             self.core.run('UPDATE keys SET used_at=? WHERE name=? AND user_id=?', now(), live.conn.user, uid)
         elif kind in ('stop', 'lost'):
             self.note(uid, kind)
-        elif kind == 'toofast':
-            self.note(uid, kind)
-            gone = live.id
+        elif kind in ('toofast', 'late'):
+            gone, info = live.id, {}
+            if kind == 'late':
+                live.cut, info = gone, {'secs': round(live.conn.rtt / 1000)}      # 那時候晚了幾秒
+            self.note(uid, kind, **info)
             self.spawn(self.api.kick(lambda c: c.id == gone))
         elif ch['air'] == 'on':
             self.note(uid, kind)

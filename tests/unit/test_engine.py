@@ -247,6 +247,27 @@ class OnePhone(World):
         events = [e['kind'] for e in (await f.get('/api/me/state'))[1]['events']]
         self.assertIn('toofast', events)
 
+    async def test_a_late_picture_makes_the_phone_connect_again(self):
+        f = await self.user()
+        phone, other = Phone(self, f), Phone(self, await self.user('ben'))
+        await self.seconds(10)
+        phone.rtt, phone.kbps = 12400.0, 900
+        await self.seconds(3)
+        self.assertFalse(self.api.kicked)
+        await self.seconds(2)
+        self.assertEqual([c.id for c in self.api.kicked], [phone.id])    # 只踢那一支
+        phone.vanish()
+        await self.seconds(150)
+        s = (await f.get('/api/me/state'))[1]
+        self.assertEqual((s['state'], s['air']), ('lost', 'on'))         # 不是按停止，不會 2 分鐘就下播
+        phone.rtt, phone.kbps = 40.0, 5000
+        phone.connect()
+        await self.seconds(10)
+        s = (await f.get('/api/me/state'))[1]
+        self.assertEqual((s['state'], [e['kind'] for e in s['events'][:2]], s['events'][0]['info']), ('ok', ['late', 'weak'], {'secs': 12}))
+        self.assertEqual((self.engine.live(self.channel(f)).how, len(self.api.kicked)), ('lost', 1))
+        self.assertIn(other, self.phones)
+
     async def test_pause_everything(self):
         f = await self.user()
         Phone(self, f)

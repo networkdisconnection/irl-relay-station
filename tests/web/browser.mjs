@@ -1452,6 +1452,18 @@ await test('控制頁沒有連上：說清楚是哪裡，直播中就能補一�
   await t.click('詳細數據');
   assert.deepEqual(await table(), ['手機到中繼站 3 秒', '中繼站到 OBS 0.5 秒', 'Twitch 到觀眾（估計） 大約 4 秒', '合計 大約 8 秒']);
   await look('live-late');
+  await stage('phone', { who: f.who, kbps: 900, rtt: 6200 });          // 手機的網路在排隊。還沒到 10 秒，所以不會被切斷
+  await sign(t, '畫面延遲變長');
+  await t.see('觀眾看到的大約比現場晚 11 秒。');
+  assert.deepEqual(await table(), ['手機到中繼站 6.2 秒', '中繼站到 OBS 0.5 秒', 'Twitch 到觀眾（估計） 大約 4 秒', '合計 大約 11 秒']);
+  await look('live-queue');
+  await stage('phone', { who: f.who, kbps: 900, rtt: 12_400 });        // 太晚了，中繼站讓手機重新連線
+  await t.see('手機的畫面晚了 12 秒才傳到，已讓手機重新連線');
+  await stage('phone', { who: f.who, gone: true });
+  await sign(t, '手機斷線');
+  await stage('phone', { who: f.who });
+  await sign(t, '直播順暢');
+  await look('live-queue-over');
 
   const { air_at } = await stage('channel', { who: f.who });
   await o.close();                                                     // 控制頁又不見了，OBS 還在播

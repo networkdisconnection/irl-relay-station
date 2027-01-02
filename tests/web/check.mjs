@@ -266,6 +266,8 @@ await test('常見的狀況：字、顏色、按鈕', () => {
     ['試播，線路不好也可以完成', { ...base, air: 'trial', state: 'trial', line: { secs: 60, good: false, slow: true, kbps: 1800 } }, '試播中', 'rest', 'tried* untrial'],
     ['直播順暢', base, '直播順暢', 'go', 'away* stop'],
     ['訊號變弱', { ...base, state: 'low', phone: { ...PHONE, kbps: 500 } }, '訊號變弱', 'care', 'away* stop'],
+    ['手機的網路在排隊', { ...base, state: 'low', phone: { ...PHONE, kbps: 900, rtt: 12_400 } }, '畫面延遲變長', 'care', 'away* stop'],
+    ['手機的網路在排隊，用電腦的 OBS', { ...OBS, state: 'low', obs: { ...OBS.obs, wait: 500 }, phone: { ...PHONE, rtt: 6000 } }, '畫面延遲變長', 'care', 'away* stop'],
     ['手機斷線', { ...base, state: 'lost', phone: null, gone: 12, left: 580 }, '手機斷線', 'stop', 'away* stop'],
     ['手機還連著，但沒有資料', { ...base, state: 'lost', phone: { ...PHONE, kbps: 0 } }, '收不到手機畫面', 'stop', 'away* stop'],
     ['按了停止', { ...base, state: 'ending', phone: null, left: 100 }, '手機已停止', 'rest', 'stopnow*'],
@@ -364,6 +366,12 @@ await test('常見的狀況：字、顏色、按鈕', () => {
   for (const s of [{ ...REAL, air: 'off' }, { ...REAL, phone: null }, { ...REAL, obs: null }, { ...REAL, prog: null }, { ...base, phone: { ...PHONE, kind: 'rtmps', wait: null } }]) assert.equal(behind(s), null);      // 缺了哪一段，就不亂猜
   assert.ok([[REAL, 10], [{ ...REAL, agent: null }, 10], [base, 7]].every(([s, n]) => sub(s).endsWith(`。畫面大約比現場晚 ${n} 秒。`)));
   assert.ok(![{ ...REAL, state: 'low' }, { ...REAL, state: 'away' }, { ...REAL, drops: 9 }, { ...REAL, phone: { ...PHONE, wait: null } }].some(s => sub(s).includes('比現場晚')));
+  // 網路在排隊：封包走的時間比緩衝久，就照那個算。還在緩衝裡的，畫面沒有比較晚，只是訊號弱
+  const slow = (rtt, s = base) => ({ ...s, state: 'low', phone: { ...PHONE, kbps: 900, rtt } });
+  assert.deepEqual(behind(slow(39_357)), { secs: 43, parts: [['phone', 39.4], ['seen', 4]] });
+  assert.deepEqual(behind(slow(12_400, REAL)), { secs: 19, parts: [['phone', 12.4], ['obs', 1.5], ['prog', 1.5], ['seen', 4]] });
+  assert.ok(sub(slow(12_400)).includes('觀眾看到的大約比現場晚 16 秒。') && look(slow(12_400), said.cn.ios).sub.includes('大约比现场晚 16 秒。'));
+  assert.deepEqual([slow(2900), slow(3000), slow(3001), { ...slow(12_400), phone: { ...PHONE, wait: null, rtt: 12_400 } }, { ...slow(12_400), state: 'lost' }].map(s => look(s, said.tw.ios).title), ['訊號變弱', '訊號變弱', '畫面延遲變長', '訊號變弱', '收不到手機畫面']);
   const prog = s => checks({ ...VIA, air: 'trial', state: 'trial', ...s }, said.tw.ios).find(c => c.id === 'prog');
   assert.deepEqual([prog({ prog: null, agent: { ...AGENT, streaming: false } }).sub, prog({ prog: null }).sub.startsWith('OBS 已經開始串流')], ['請到電腦的 OBS 按「開始串流」', true]);
   assert.equal(prog({ prog: { ...PROG, line: { secs: 60, good: false, slow: true, kbps: 1500 } } }).sub, '速度只有 1.5 Mbps。請改用網路線，或在 OBS 把位元率調低到 2,500 Kbps，再測試一次。');
@@ -399,7 +407,7 @@ await test('所有組合都有字、有按鈕，沒有漏填的空格', () => {
       state: air === 'trial' ? 'trial' : air === 'off' ? pick({ relay: ['ready'], obs: ['ready', 'obs0', 'nophone'], via: ['ready', 'obs0', 'nophone', 'astray'] }[mode])
         : pick(['ok', 'low', 'lost', 'away', 'codec', 'mute', 'frozen', ...{ relay: ['ending', 'twitch'], obs: ['noobs', 'join', 'nopull', 'absent'], via: ['ending', 'twitch', 'join', 'nopull', 'noprog', 'badprog', 'absent'] }[mode]]),
       phone: pick([null, PHONE, { ...PHONE, tracks: [], ok: false, size: null }, mode === 'relay' ? { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'], ok: false, wrong: 'codec' } : { ...PHONE, tracks: ['H265', 'MPEG-4 Audio'] },
-        { ...PHONE, tracks: ['H264'], ok: false, wrong: 'mute' }, { ...PHONE, kind: 'rtmps', rtt: null, loss: null, lost: null }, { ...PHONE, kbps: 300, rtt: 900, loss: 22 }]),
+        { ...PHONE, tracks: ['H264'], ok: false, wrong: 'mute' }, { ...PHONE, kind: 'rtmps', rtt: null, loss: null, lost: null }, { ...PHONE, kbps: 300, rtt: 900, loss: 22 }, { ...PHONE, kbps: 900, rtt: 12_400 }]),
       drops: pick([undefined, 0, 2, 3, 28]), refused: pick([null, null, 'nopass', 'bonded', 'badcode']), reason: pick(['', '請先跟我聯絡']), pc: mode === 'relay' || pick([true, true, false]), gone: pick([null, 5, 4000]), left: pick([null, 0, 599]), out: mode === 'obs' ? null : pick(['idle', 'forwarding', 'error']), block: pick([null, null, null, 'paused', 'barred', 'quota', ...(mode === 'obs' ? [] : ['notarget'])]),
       line: pick([null, { secs: 5, good: false, slow: true, kbps: 700 }, { secs: 60, good: true, slow: false, kbps: 5000 }, { secs: 60, good: true, slow: false, kbps: 2500 }, { secs: 60, good: false, slow: true, kbps: 1800 }, { secs: 60, good: false, slow: false, kbps: 4800 }]), obs: pick([null, { rtt: null, resent: null }, { rtt: 30, resent: 1.5 }]),
       prog: mode === 'obs' ? null : pick([null, PROG, { ...PROG, line: GOOD }, { ...PROG, line: { ...GOOD, secs: 5 } }, { ...PROG, rtt: 400, loss: 15, line: { ...GOOD, good: false } }, { ...PROG, tracks: [], ok: false, size: null }, { ...PROG, tracks: ['H265'], ok: false, wrong: 'codec' }]),
@@ -422,7 +430,7 @@ await test('時間軸的每一種事', () => {
   for (const T of [said.tw.ios, said.tw.and, said.cn.ios, said.cn.and]) {
     for (const kind of Object.keys(T.ev)) {
       for (const by of [undefined, ...(typeof T.ev[kind] === 'object' ? Object.keys(T.ev[kind]) : [])]) {
-        const { what } = happened({ at: 100, to: 160, kind, n: 3, secs: 75, info: { by, word: '!start', why: 'nophone' } }, T, 1000);
+        const { what } = happened({ at: 100, to: 160, kind, n: 3, secs: 75, info: { by, word: '!start', why: 'nophone', secs: 12 } }, T, 1000);
         assert.ok(what && !/undefined|\{|\[object/.test(what), `${kind}：${what}`);
       }
     }
@@ -432,6 +440,7 @@ await test('時間軸的每一種事', () => {
   assert.deepEqual(['chat', 'me', undefined].map(by => said1('rewire', { by })), ['聊天室輸入了 !f，重新連接畫面', '你重新連接了畫面', '你重新連接了畫面']);      // 以前的紀錄沒有寫是誰
   assert.equal(said1('away', { by: 'chat' }), '聊天室輸入了 !brb，暫時離開');
   assert.ok(said1('away', { by: 'chat', card: 'noobs' }).startsWith('聊天室輸入了 !brb，暫時離開。OBS 沒有切換場景：控制頁沒有連上，'));
+  assert.equal(happened({ at: 100, to: 175, kind: 'late', n: 3, secs: 45, info: { secs: 12 } }, tw, 1000).what, '手機的畫面晚了 12 秒才傳到，已讓手機重新連線 3 次');      // 已經寫了晚幾秒，再加「共 45 秒」會看不懂是什麼的時間
   assert.deepEqual(happened({ at: 100, to: 175, kind: 'weak', n: 4, secs: 80, info: {} }, tw, 180), { what: '訊號不穩 4 次，共 1 分 20 秒', ago: '剛剛' });
 });
 

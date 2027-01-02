@@ -2,7 +2,7 @@
 
 例如「20:41–20:46 訊號不穩 4 次，共 1 分 20 秒」。
 """
-ENDS = {'weak': 'fine', 'lost': 'on', 'frozen': 'fine', 'noobs': 'obs', 'noprog': 'prog'}
+ENDS = {'weak': 'fine', 'lost': 'on', 'late': 'on', 'frozen': 'fine', 'noobs': 'obs', 'noprog': 'prog'}
 QUIET = {'fine', 'obs', 'prog'}
 GAP = 300
 
@@ -27,7 +27,7 @@ def timeline(events):
         if kind in ENDS:
             item['_from'] = at
             waiting[kind] = item
-        elif kind == 'on' and last and last['kind'] == 'lost' and last['to'] == at:
+        elif kind == 'on' and last and last['kind'] in ('lost', 'late') and last['to'] == at:
             continue                              # 斷訊之後連回來，已經算在上一筆的時間裡
         out.append(item)
     for item in out:

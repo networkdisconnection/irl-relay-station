@@ -67,6 +67,25 @@ class Computer(World):
         lives = self.store.user(f.uid).all('SELECT mode,why,ended_at FROM lives')
         self.assertEqual([(x['mode'], x['why']) for x in lives], [('obs', 'me')])
 
+    async def test_a_late_picture(self):
+        """手機的網路在排隊：先換成低碼率，太晚就踢掉手機，觀眾看到馬上回來。手機回來之後自己切回去，OBS 從頭到尾沒有停。"""
+        f, o, phone = await self.ready()
+        await f.post('/api/me/live', do='start')
+        o.orders = []
+        phone.rtt, phone.kbps = 11000.0, 900
+        await self.seconds(5)
+        self.assertEqual(([c.id for c in self.api.kicked], o.scene), ([phone.id], '低碼率'))
+        phone.vanish()
+        await self.seconds(12)
+        self.assertEqual((o.scene, (await self.state(f))['state']), ('馬上回來', 'lost'))
+        phone.rtt, phone.kbps = 40.0, 5000
+        phone.connect()
+        await self.seconds(12)
+        s = await self.state(f)
+        self.assertEqual((s['state'], s['drops'], o.streaming), ('ok', 0, True))      # 不是電腦那一段的問題，不能算在它頭上
+        self.assertEqual(o.orders, [('scene', x) for x in ('低碼率', '馬上回來', '實況')])
+        self.assertEqual(s['events'][0]['kind'], 'late')
+
     async def test_h265_from_the_phone(self):
         """H.265：OBS 會重新編碼，所以可以播。Twitch 不收，改用手機直播時要請對方換成 H.264。"""
         f, o, phone = await self.ready()

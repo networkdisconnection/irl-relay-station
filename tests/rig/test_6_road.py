@@ -80,6 +80,18 @@ quality()
 back = wait(lambda: f.online('out'), 30)
 check('出現離線卡，訊號回來就自己接上，Twitch 同一條', card is not None and back is not None and f.on_twitch() == line, f'{card} 秒後換成離線卡，訊號回來 {back} 秒後接上')
 
+section('網路變慢卻不丟掉封包：全部在手機那邊排隊，畫面越來越晚')
+time.sleep(8)
+c = f.conn()
+quality('rate 800kbit limit 20000')                          # 手機每秒送 6.5 Mbps，多出來的都在排隊
+cut = wait(lambda: f.conn() != c, 60)
+quality()
+back = wait(lambda: f.online('out') and f.state() == 'ok', 40)
+x, e = detail(f), f.get('/api/me/state')['events'][0]
+check('晚了 10 秒以上，就讓手機重新連線，回到現在的畫面', cut is not None and back is not None and x.get('msRTT', 1e9) < 1000,
+      f"{cut} 秒後切斷，線路恢復 {back} 秒後接上，網路延遲 {x.get('msRTT', 0):.0f} 毫秒")
+check('時間軸寫得出晚了幾秒，不是寫斷線，Twitch 同一條', e['kind'] == 'late' and e['info'].get('secs', 0) >= 10 and f.on_twitch() == line, f"{e['kind']} {e['info']}")
+
 section('5G 換成 Wi-Fi：IP 變了，舊的連線還掛在那裡')
 time.sleep(8)
 move(WIFI)

@@ -17,6 +17,7 @@ READY = 5                    # OBS 接上之後，最多要這麼久才有畫面
 STOPPED = 3                  # 連線不見時，離最後一次有資料不到 3 秒，就是按了停止
 HOLD_END = 600
 TOO_FAST, TOO_LONG = 10_000, 60
+QUEUED, PATIENT, AGAIN = 10_000, 3, 10      # 封包要走 10 秒以上才到，而且持續 3 秒：網路在排隊，只有重新連線才會回到現在。10 秒後還是這樣就再說一次
 LINE = 2250                  # kbps。線路檢測至少要這麼快：訊號差時請使用者把位元率調到 2,500，實際會少一點
 LAG = 2                      # 電腦連不上 Twitch 的走法，OBS 拉畫面的緩衝是 2 秒，所以要多等這麼久才有畫面
 ARRIVE = 15                  # 叫 OBS 開始送之後，最多等這麼久
@@ -46,6 +47,7 @@ class Live:
         self._counted, self._trouble = 0, -1e9    # 這條連線看過的缺口；線路上次出狀況是什麼時候
         self.rx = self.tx = 0                     # 還沒存進資料庫的流量
         self.fast_since = None
+        self.cut = None                           # 畫面太晚，中繼站自己踢掉的是哪一條連線。由踢的人記
         self.tracks = None                        # {'H264': (1920, 1080), 'MPEG-4 Audio': None}
         self.good_at = None                       # 最後一次確認畫面和聲音的格式都對
         self.forward, self.forward_since, self._sent = None, t, None
@@ -64,7 +66,7 @@ class Live:
     def _clear(self):
         self.rates.clear()
         self.weak = self.frozen = self._rough = False
-        self._bad = self._ok = self._still = None
+        self._bad = self._ok = self._still = self._piled = None
         self.steady = self.flow = None            # 從什麼時候開始夠快；從什麼時候開始一直有資料
         self.usual, self._lost_at = 0.0, -1e9
 
@@ -73,10 +75,11 @@ class Live:
         did = []
         if conn is None:
             if self.since is not None:
-                self.how = 'stop' if t - self.fresh < STOPPED else 'lost'
+                cut = self.cut == self.id         # 不是人按了停止。時間軸上已經寫了畫面晚了幾秒，不用再說一次斷線
+                self.how = 'stop' if t - self.fresh < STOPPED and not cut else 'lost'
                 self.since, self.gone, self.id, self.conn, self.tracks, self.fast_since = None, t, None, None, None, None
                 self._clear()
-                did.append(self.how)
+                did += [] if cut else [self.how]
             self.total = 0
             return did
         if self.since is None:
@@ -155,6 +158,11 @@ class Live:
                 did += [] if self.weak or 'fine' in did else ['fine']
         if avg >= FINE and not self.weak and not self.frozen:
             self.usual = avg if not self.usual else self.usual + (avg - self.usual) * .05
+        # 網路變慢卻不丟掉封包的話，會一直排在手機那邊：畫面越來越晚，速度看起來還有一點，也不會自己斷線
+        self._piled = (t if self._piled is None else self._piled) if rtt >= QUEUED else None
+        if self._piled is not None and t - self._piled >= PATIENT:
+            self._piled = t + AGAIN - PATIENT
+            did.append('late')
         # 單路超過 10 Mbps 持續 60 秒就踢線
         self.fast_since = (t if self.fast_since is None else self.fast_since) if avg > TOO_FAST else None
         if self.fast_since is not None and t - self.fast_since >= TOO_LONG:

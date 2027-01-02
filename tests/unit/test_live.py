@@ -107,6 +107,46 @@ class Feeding(unittest.TestCase):
         self.assertIn('toofast', Line().feed(1).feed(70, 12000).did)
         self.assertNotIn('toofast', Line().feed(1).feed(50, 12000).feed(20, 5000).did)
 
+    def test_a_picture_that_waits_in_line(self):
+        """真的發生過：網路變慢，封包一個都沒掉，只是在排隊。畫面晚了 39 秒，連線卻一直沒有斷。"""
+        a = Line().feed(1).feed(10, 5000)
+        a.rtt = 9900.0
+        a.feed(30, 900)
+        self.assertEqual(a.did, ['on', 'weak'])   # 差一點點的不算
+        a.rtt = 10000.0
+        a.feed(3, 900)
+        self.assertEqual(a.did, ['on', 'weak'])   # 一下子就好的也不算
+        a.feed(1, 900)
+        self.assertEqual(a.did, ['on', 'weak', 'late'])
+        a.feed(9, 900)
+        self.assertEqual(a.did.count('late'), 1)
+        a.feed(1, 900)
+        self.assertEqual(a.did.count('late'), 2)  # 沒有踢掉，所以再踢一次
+
+    def test_one_slow_moment_is_not_a_line(self):
+        a = Line().feed(1).feed(10, 5000)
+        for _ in range(5):
+            a.rtt = 15000.0
+            a.feed(3, 900)
+            a.rtt = 9000.0
+            a.feed(1, 900)
+        self.assertNotIn('late', a.did)
+        b = Line().feed(1)
+        b.kind, b.rtt = 'rtmps', None             # 不知道走了多久，就不要亂猜
+        self.assertNotIn('late', b.feed(60, 900).did)
+
+    def test_cut_by_us_is_not_a_stop(self):
+        """中繼站自己踢掉的：時間軸不用再說一次斷線，也不能當作人按了停止，不然兩分鐘就下播。"""
+        a = Line().feed(1).feed(10, 5000)
+        a.rtt = 20000.0
+        a.feed(4, 900)
+        a.live.cut = a.id                         # engine 踢掉的時候會記
+        a.feed(1)
+        self.assertEqual((a.did, a.live.how), (['on', 'weak', 'late'], 'lost'))
+        a.id, a.rx, a.rtt = 'c2', 0, 40.0         # 手機連回來了。這一次是人按的
+        a.feed(10, 5000).feed(1)
+        self.assertEqual((a.did[3:], a.live.how), (['on', 'stop'], 'stop'))
+
     def test_traffic_is_counted_once(self):
         a = Line().feed(1).feed(10, 5000)
         self.assertEqual(a.live.rx, 10 * 5000 * 125)
@@ -308,6 +348,11 @@ class Timeline(unittest.TestCase):
     def test_lost_and_back_is_one_line(self):
         got = timeline([(10, 'on', {}), (100, 'lost', {}), (130, 'on', {})])
         self.assertEqual([(e['kind'], e['secs']) for e in got], [('lost', 30), ('on', 0)])
+
+    def test_connecting_again_is_one_line(self):
+        """因為畫面太晚而重新連線：到手機連回來為止。短時間內好幾次的話，合成一行。"""
+        got = timeline([(10, 'on', {}), (100, 'late', {'secs': 12}), (115, 'on', {}), (200, 'late', {'secs': 11}), (220, 'on', {})])
+        self.assertEqual([(x['kind'], x['n'], x['secs']) for x in got], [('late', 2, 35), ('on', 1, 0)])
 
     def test_still_going_on(self):
         self.assertEqual(timeline([(100, 'weak', {})])[0]['secs'], 0)

@@ -163,6 +163,7 @@ class FakeObs:
         self.program = f'prog/{user.code}'
         # 串流設定成送回中繼站的話：線路通不通、每秒送出多少、接上過幾次。線路斷了之後，那條連線過幾秒才會消失
         self.sends, self.kbps, self.rx, self.times, self.quiet = True, 4500, 0, 0, 0
+        self.rtt = 60.0                           # 送回中繼站的那一段，封包來回要多久
         self.starts = True                        # 串流設定有問題的話，按了開始也不會開始，電腦上會跳出錯誤訊息
         self.busy = False                         # 忙到沒有回答控制頁
         self.end = ''                             # 為什麼沒在串流，見 obs.ENDS
@@ -217,7 +218,7 @@ class FakeObs:
             self.world.api.track.setdefault(self.program, GOOD)
         self.rx += self.kbps * 125 if self.sends else 0
         name = to.split(':')[4]
-        return [Conn('srt', f'prog-{self.uid}-{self.times}', 'publish', self.program, name, False, self.rx, 0, 60.0, (self.rx // 263200, self.rx // 263200, self.rx // 1316))]
+        return [Conn('srt', f'prog-{self.uid}-{self.times}', 'publish', self.program, name, False, self.rx, 0, self.rtt, (self.rx // 263200, self.rx // 263200, self.rx // 1316))]
 
     async def run(self):
         while True:

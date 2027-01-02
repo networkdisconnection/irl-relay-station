@@ -290,8 +290,8 @@ class Stage(World):
     async def do_find(self, nick):
         return {'who': self.store.core.val('SELECT id FROM users WHERE nick=? ORDER BY id DESC', nick)}
 
-    async def do_phone(self, who, kbps=5000, tracks=None, gone=False, nets=None, moves=0):
-        """手機開始推流、改速度，或不見。nets：聚合的手機，每個網路各送多少。moves：連到一半換過幾次連接埠。"""
+    async def do_phone(self, who, kbps=5000, tracks=None, gone=False, nets=None, moves=0, rtt=40.0):
+        """手機開始推流、改速度，或不見。nets：聚合的手機，每個網路各送多少。moves：連到一半換過幾次連接埠。rtt：封包來回要幾毫秒。"""
         code = self.store.core.val('SELECT code FROM channels WHERE user_id=?', who)
         mine = next((p for p in self.phones if p.path == f'live/{code}'), None)
         if gone:
@@ -301,7 +301,7 @@ class Stage(World):
         if not mine:
             name = self.store.core.val("SELECT name FROM keys WHERE user_id=? AND kind='publish' AND bundle='' AND revoked_at IS NULL ORDER BY id DESC", who)
             mine = Phone(self, SimpleNamespace(code=code, device=name))
-        mine.kbps, mine.nets, mine.moves, mine.wait = kbps, nets, moves, 3000
+        mine.kbps, mine.nets, mine.moves, mine.wait, mine.rtt = kbps, nets, moves, 3000, rtt
         self.api.track[mine.path] = {t: (1920, 1080) if t.startswith('H') else None for t in tracks} if tracks else GOOD
 
     async def do_computer(self, who, sends):

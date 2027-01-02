@@ -266,6 +266,20 @@ class Via(World):
         s = await self.state(f)
         self.assertEqual((s['state'], s['air'], s['drops']), ('ending', 'on', 1))
 
+    async def test_a_late_picture_from_obs_is_not_cut(self):
+        """電腦那一段再晚也不踢：OBS 斷線之後可能會當掉。也不能因此把人按的停止當成斷線。"""
+        f, o, phone = await self.on_air()
+        o.rtt = 15000.0
+        await self.seconds(30)
+        s = await self.state(f)
+        self.assertEqual((self.api.kicked, s['state'], [e for e in s['events'] if e['kind'] == 'late']), ([], 'ok', []))
+        await o.ws.close()
+        o.dead = True
+        await self.seconds(2)
+        o.streaming = False
+        await self.seconds(10)
+        self.assertEqual((await self.state(f))['state'], 'ending')
+
     async def test_a_scene_without_the_phone(self):
         """有的人設定成離開實況的場景，就關掉手機的畫面：按暫離不是斷線。在實況裡停了才是。"""
         f, o, phone = await self.on_air()

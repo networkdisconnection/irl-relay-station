@@ -4,7 +4,7 @@ import { dur, fill, mbps } from './text.js';
 
 const OFTEN = 3;                                     // 十分鐘裡斷線這麼多次，就算現在是通的，也要說
 const LAST = 4;                                      // 秒。Twitch 收到之後，多久才到觀眾那裡。這裡量不到，用的是低延遲模式量到的一般值
-const TONE = { ok: 'go', drops: 'care', blind: 'care', low: 'care', frozen: 'care', noobs: 'care', join: 'care', codec: 'care', mute: 'care', nopass: 'care', bonded: 'care', badcode: 'care', astray: 'care', badprog: 'stop', noprog: 'stop',
+const TONE = { ok: 'go', drops: 'care', blind: 'care', low: 'care', late: 'care', frozen: 'care', noobs: 'care', join: 'care', codec: 'care', mute: 'care', nopass: 'care', bonded: 'care', badcode: 'care', astray: 'care', badprog: 'stop', noprog: 'stop',
   nopull: 'stop', lost: 'stop', silent: 'stop', twitch: 'stop', away: 'rest', absent: 'rest', ending: 'rest', trying: 'rest', trial: 'rest', passed: 'go', soon: 'go' };
 
 /** 這種走法該說的話。via 只寫了跟 obs 不一樣的那幾句。 */
@@ -20,15 +20,18 @@ const blind = s => s.mode !== 'relay' && !s.agent && Boolean(s.obs || s.prog);
 const carded = s => s.mode === 'via' && !(s.agent && s.agent.scene === 'away');
 
 /**
- * 觀眾大約晚幾秒看到。前面每一段都是真正在用的緩衝，最後一段（到了 Twitch 之後）是估計的。
+ * 觀眾大約晚幾秒看到。前面每一段都是真正在用的緩衝；網路在排隊的話，封包走的時間比緩衝久，就用那個。最後一段（到了 Twitch 之後）是估計的。
  * 回傳 {secs: 一共, parts: [[哪一段, 秒], …]}；還沒有開始直播、或缺了哪一段，就不知道。
  */
 export function behind(s) {
   const legs = [['phone', s.phone], ...(s.mode === 'relay' ? [] : [['obs', s.obs]]), ...(s.mode === 'via' ? [['prog', s.prog]] : [])];
   if (s.air !== 'on' || legs.some(([, x]) => !x || !x.wait)) return null;
-  const parts = [...legs.map(([k, x]) => [k, x.wait / 1000]), ['seen', LAST]];
+  const parts = [...legs.map(([k, x]) => [k, Math.round(Math.max(x.wait, x.rtt || 0) / 100) / 10]), ['seen', LAST]];
   return { secs: Math.round(parts.reduce((n, [, secs]) => n + secs, 0)), parts };
 }
+
+/** 封包在手機的網路裡排隊：走的時間比緩衝還久，所以畫面晚到了。 */
+const queued = s => s.state === 'low' && Boolean(s.phone && s.phone.wait && s.phone.rtt > s.phone.wait && behind(s));
 
 /** 手機、線路、OBS、Twitch 通了沒有。mark：ok、bad、空白＝還在等。loose：不好也可以完成試播。 */
 export function checks(s, T) {
@@ -73,6 +76,7 @@ function kind(s, T) {
   if (s.air === 'on') {
     if (s.state === 'lost' && s.gone == null) return 'silent';
     if (s.state === 'ok' && often(s)) return 'drops';
+    if (queued(s)) return 'late';
     return ['ok', 'noobs'].includes(s.state) && blind(s) ? 'blind' : s.state;
   }
   if (!s.pc) return 'nopc';
@@ -126,7 +130,7 @@ function buttons(k, s, T) {
 /** 一站一站的路線。via 會經過中繼站兩次。每一站、每一段的狀態見 route.js。 */
 function route(k, s, T) {
   const V = T.val, S = T.stop3, p = s.phone, g = s.prog, a = s.agent, on = s.air === 'on', via = s.mode === 'via', silent = ['lost', 'silent'].includes(k), nothing = ['noprog', 'badprog', 'ending'].includes(k);
-  const shaky = x => Boolean(x && ((x.rtt || 0) > 200 || (x.loss || 0) > 10)), weak = k === 'low' || shaky(p), sent = { forwarding: 'ok', error: 'down' }[s.out];
+  const shaky = x => Boolean(x && ((x.rtt || 0) > 200 || (x.loss || 0) > 10)), weak = k === 'low' || k === 'late' || shaky(p), sent = { forwarding: 'ok', error: 'down' }[s.out];
   const card = on && s.mode === 'relay' && (silent || ['ending', 'away', 'codec', 'mute'].includes(k));
   const first = silent ? 'down' : !p ? 'off' : weak ? 'weak' : 'ok';
   const stops = [
@@ -156,7 +160,7 @@ export function look(s, T, stale = 0) {
   const k = kind(s, T), late = behind(s), left = { left: dur(s.left || 0, T) }, scene = s.mode === 'relay' ? T.sees.brb : T.sees[s.agent ? s.agent.scene : ''];
   let [title, sub] = said(T, s.mode, k) || T.both.loading;
   if (k === 'away' && carded(s)) sub = T.awayCard[s.agent ? 1 : 0];
-  sub = fill(sub, { dur: dur(s.at - (s.since || s.at), T), mbps: mbps(s.phone ? s.phone.kbps : 0), gone: dur(s.gone || 0, T), scene, n: s.drops, ...left });
+  sub = fill(sub, { dur: dur(s.at - (s.since || s.at), T), mbps: mbps(s.phone ? s.phone.kbps : 0), gone: dur(s.gone || 0, T), scene, n: k === 'late' ? late.secs : s.drops, ...left });
   if (late && (k === 'ok' || (k === 'blind' && s.mode === 'via'))) sub += fill(T.behind, { n: late.secs });
   if (k === 'ok' && s.solo) sub += s.solo === 'obs' ? T.soloNote : back(s) ? T.soloBack : T.soloWait;
   if (k === 'noprog' && s.left != null) sub += fill(T.leftNote, left);
@@ -176,10 +180,11 @@ export function look(s, T, stale = 0) {
 export function happened(e, T, t) {
   const words = T.ev[e.kind];
   let what = typeof words === 'string' ? words : words ? words[e.info.by] || Object.values(words)[0] : e.kind;
+  if (e.kind === 'late') what = fill(what, { n: e.info.secs });
   if (e.kind === 'order') what = fill(what, { word: e.info.word, why: T.err[e.info.why] || T.err.server });
   if (e.kind === 'away' && e.info.card) what = fill(T.unmoved, { what, why: T.err[e.info.card] || T.err.server });
   if (e.n > 1) what = fill(T.times, { what, n: e.n });
-  if (e.secs > 0) what = fill(T.total, { what, dur: dur(e.secs, T) });
+  if (e.secs > 0 && e.kind !== 'late') what = fill(T.total, { what, dur: dur(e.secs, T) });
   const ago = t - e.to;
   return { what, ago: ago < 10 ? T.now : ago < 120 ? fill(T.ago, { t: dur(ago, T) }) : '' };
 }
