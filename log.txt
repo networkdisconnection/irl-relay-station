@@ -1,0 +1,152 @@
+══ 工具（01:05:33）
+══ 裝 OBS（01:05:57）
+══ 公開 repo 的防火牆檔案（01:06:14）
+══ 建 app 的映像（01:06:14）
+Loaded image: irl-relay-app:a2684ce7fe0a
+══ 架假的正式 VPS（01:06:16）
+Docker 29.10.2，overlayfs
+Docker Compose version v5.8.1
+docker.io/bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0
+docker.io/cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+docker.io/bluenviron/mediamtx:1.23.0@sha256:f4834aaaae8fc4ddd120c19e2355d970a3d261202a9050c4fa69e56c55ef8b4a
+Loaded image: stand-in:latest
+架好了，站長自己的直播正在播
+══ 真的 OBS，自己送到 Twitch（01:06:57）
+── 載入場景檔，連上中繼站
+   ✓ 控制頁連上了：看得到開場、有開播和下播的權限 2.9 秒，{'scene': 'open', 'streaming': False, 'full': True}
+    OBS 33.0.3 (linux)，CEF Version 150.0.7871.287 (runtime), 150.0.0-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+── 電腦重新開機，OBS 比網路早開
+   ✓ 網路通了之後，控制頁自己連上，不用有人去按重新整理 3.5 秒
+── 手機開始，從網頁按開播
+   ✓ OBS 拉到手機的畫面 3.9 秒
+   ✓ OBS 開始送到 Twitch 3.0 秒
+   ✓ 觀眾看到手機的畫面 3.1 秒
+── 浮層：開關功能
+   ✓ 左上角有天氣或時間 70
+   ✓ 關掉之後，觀眾那邊也不見了 1.6 秒（含 OBS 編碼、錄影的延遲）
+   ✓ 再打開就出現 2.5 秒
+── 暫離、回來
+   ✓ OBS 切到暫離 0.08 秒
+   ✓ 觀眾看不到手機的畫面 
+   ✓ 回來 0.9 秒
+── 手機斷線，再連回來（5 次）
+    斷線 4.6 秒後切到馬上回來；手機連回來 12.7 秒後切回實況，再 0.1 秒看到畫面
+    斷線 4.8 秒後切到馬上回來；手機連回來 11.7 秒後切回實況，再 0.2 秒看到畫面
+    斷線 5.0 秒後切到馬上回來；手機連回來 10.5 秒後切回實況，再 0.1 秒看到畫面
+    斷線 4.8 秒後切到馬上回來；手機連回來 9.2 秒後切回實況，再 0.1 秒看到畫面
+    斷線 4.6 秒後切到馬上回來；手機連回來 12.9 秒後切回實況，再 0.1 秒看到畫面
+   ✓ 每次都切過去再切回來，Twitch 同一條 
+   ✓ 切回實況時，已經有畫面了 []
+── 手機換成 H.265（HEVC），從這裡到最後都是
+   ✓ OBS 看得到，觀眾也看得到，Twitch 同一條 13.9 秒後切回實況，再 0.2 秒看到畫面，['H265', 'MPEG-4 Audio']，ok
+   ✓ 換了格式，切回實況時也已經有畫面了 []
+── 網頁上按「重新接上畫面」
+   ✓ OBS 自己重新連上，這段時間觀眾看到馬上回來 3.4 秒後切過去，再 8.0 秒切回來
+   ✓ 切回來的時候，也已經有畫面了 []
+   ✓ 是我們叫它重新連接的，不算電腦斷線 3 次，之後 3 次
+── 控制頁一直沒顯示，放 7 分鐘
+   ✓ 一直連著，狀態沒有變過 []
+   ✓ 一樣馬上切得過去 0.44 秒
+── 整個中繼站連不到（網頁和 WebSocket 都不通）
+   ✓ 控制頁自己切到馬上回來 15.1 秒
+   ✓ 網站知道看不到 OBS 
+   ✓ 恢復之後自己連回來，切回實況，還是同一場 斷了 40 秒，7.5 秒後恢復
+── 電腦忙到 7 秒沒有回應
+   ✓ 不會當成 OBS 停止串流，還是同一場 ok，{'scene': 'live', 'streaming': True, 'full': True}
+── 電腦掛了，改成只用手機播
+   ✓ 網頁說看不到 OBS 14.3 秒
+   ✓ 換成中繼站送，手機沒有斷 0.1 秒
+   ✓ Twitch 不收手機的 H.265，網頁說得出原因 codec
+   ✓ 手機改送 H.264 之後，觀眾看得到手機的畫面 3.8 秒
+── 觀眾收到的，從頭到尾
+   ✓ 影像和聲音每一格都是好的 4 個檔案，0 個錯誤 []
+全部通過
+══ 真的 OBS，送回中繼站（01:20:24）
+── 在網站按「開始直播」，OBS 自己開始串流
+   ✓ 控制頁連上了，可以從網站開始和結束 2.8 秒，{'scene': 'open', 'streaming': False, 'full': True}
+   ✓ OBS 用的 libsrt 跟 Windows、Mac 版的一樣 ['libsrt-gnutls.so.1.5.2', 'libsrt.so.1.5.2']
+   ✓ OBS 拉得到手機的畫面 
+   ✓ 按下去之後就開播了 5.0 秒
+   ✓ 觀眾看到 OBS 的實況畫面 從按下去算 7.3 秒，(138, 5)
+   ✓ 狀態正常 ok，OBS 送回來 1894 Kbps，延遲 1 毫秒
+   ✓ 照懶人包的設定，兩秒一個關鍵格，沒有 B 幀 [2.0, 2.0, 2.0, 2.0, 2.0, 2.0]，0
+── 暫離、回來，手機斷線
+   ✓ OBS 切到暫離 2.9 秒後，觀眾看不到手機的畫面
+   ✓ 回來 
+   ✓ 手機斷線：OBS 切到馬上回來 5.2 秒
+   ✓ OBS 一直重拉手機的畫面，它送回來的那一條沒有受影響 重拉 5 次，0 次看到斷線
+   ✓ 手機連回來，OBS 切回實況 13.5 秒後切回來，再 0.1 秒看到畫面
+── 電腦的網路斷 15 秒，網站還連得到
+   ✓ 觀眾看到離線卡，不是黑畫面，Twitch 同一條 5.1 秒後，網頁說收不到 OBS
+   ✓ 中繼站馬上叫 OBS 重新開始，不等它自己重連 斷線的時候叫了 1 次，網路好了之後 6.9 秒後看到畫面
+      17:22:29.319: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+      17:22:29.326: ==== Streaming Stop ================================================
+      17:22:29.375: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+      17:22:29.375: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+      17:22:32.392: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+      17:22:32.393: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+      17:22:32.393: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url or invalid stream
+      17:22:32.393: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url
+      17:22:32.393: failed to start the mpegts output
+      17:22:32.393: ==== Streaming Stop ================================================
+      17:22:34.821: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+      17:22:34.821: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+      17:22:34.833: ==== Streaming Start ===============================================
+      17:22:37.589: [Media Source '手機的畫面']: Reconnected.
+── 斷得比較久，在網站按「重新開始串流」
+   ✓ 觀眾看到離線卡，不是黑畫面，Twitch 同一條 4.6 秒後，網頁說收不到 OBS
+   ✓ 不用等 OBS 自己重試，馬上就接上 按下去 6.1 秒後完成，4.0 秒後看到畫面
+── 網路還沒好就按了「重新開始串流」：OBS 連不上，自己停了
+   ✓ OBS 停了，不能因為這樣就下播 /api/me/live：409 {'error': 'nostart'}，noprog
+   ✓ 網路好了，中繼站叫 OBS 再開始，不用有人在電腦旁邊 8.3 秒後看到畫面
+── 整台電腦斷線 15 秒，控制頁也不見了
+   ✓ 觀眾看到離線卡，不是黑畫面，Twitch 同一條 5.1 秒後，網頁說收不到 OBS
+   ✓ 控制頁連回來，中繼站就叫 OBS 重新開始，全部自己接回來 叫了 1 次，14.7 秒後看到畫面
+── OBS 當掉，人重新打開，按「開始串流」
+   ✓ 觀眾看到離線卡，直播沒有結束 14.1 秒後，網頁說收不到 OBS
+   ✓ 同一場直播接著播 從打開 OBS 算 8.7 秒
+── 先改用手機直播，再改回電腦的 OBS
+   ✓ 觀眾直接看到手機的畫面 2.3 秒
+   ※ OBS 當掉了（-8），重新打開之後，
+      17:24:52.591: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 13 (18.3%)
+      17:24:52.595: ==== Streaming Stop ================================================
+      17:24:52.656: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+      17:24:52.656: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+      17:24:52.668: ==== Streaming Start ===============================================
+      17:25:14.439: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+      17:25:14.467: [obs-ffmpeg mpegts muxer / libsrt]: Operation not supported: Invalid socket ID
+      17:25:14.468: Output 'adv_stream': stopping
+      17:25:14.468: Output 'adv_stream': Total frames output: 651
+      17:25:14.468: Output 'adv_stream': Total drawn frames: 644 (654 attempted)
+      17:25:14.468: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 10 (1.5%)
+      17:25:14.470: ==== Streaming Stop ================================================
+      17:25:15.997: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+      17:25:15.997: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+   ✓ 改回 OBS 的實況畫面 按下去 0.0 秒後完成，OBS 當掉了（-8），重新打開之後，14.2 秒後看到畫面，前面沒成功的：["/api/me/live：409 {'error': 'nostart'}，觀眾還是看得到手機的畫面", "/api/me/live：409 {'error': 'noobs'}，觀眾還是看得到手機的畫面", "/api/me/live：409 {'error': 'noobs'}，觀眾還是看得到手機的畫面"]
+── 電腦的連接埠一直換
+   ✓ 第一次換會斷一下，自己接回來 7.4 秒後斷線，9.4 秒後看到畫面
+   ✓ 之後每 5 秒換一次，拉畫面和送回來的都沒有斷 ok，拉畫面的換了 8 次，送回來的換了 8 次，最近十分鐘斷過 1 次
+── 在網站結束直播
+   ✓ OBS 也停止串流，手機沒有斷 
+   ✓ 不會又自己播出去 
+── 電腦重新開機，在 OBS 按「開始串流」
+   ✓ 自動開播 OBS 開好之後 6.5 秒
+   ✓ 控制頁也連上了 ok
+── 手機斷線兩次，每次連回來，聲音和畫面都要對得上
+── OBS 沒有設定串流伺服器，在網站按「開始直播」
+   ✓ 網站說 OBS 沒有開始串流，不是說它沒有回應 0.0 秒連上，/api/me/live：409 {'error': 'nostart'}
+── 觀眾收到的，從頭到尾
+   ✓ 每次閃光都有嗶聲，聲音和畫面差不到 0.15 秒 [15.9, 16.1] 秒後切回實況；每次連回來一組（毫秒，正數是聲音晚，None 是沒有聲音）：[[-41, -40, -41, -41, -40, -41, -41, -40, -41, -40, -41, -41, -40, -41, -41, -40, -41, -40, -41, -41], [-36, -37, -37, -36, -37, -36, -37, -37, -36, -37, -37, -36]]
+   ✓ 影像和聲音每一格都是好的 7 個檔案，0 個錯誤 []
+全部通過
+已拆掉
+══ 結果
+PASS  工具（24 秒）
+PASS  裝 OBS（17 秒）
+PASS  公開 repo 的防火牆檔案（0 秒）
+PASS  建 app 的映像（2 秒）
+PASS  架假的正式 VPS（41 秒）
+PASS  真的 OBS，自己送到 Twitch（807 秒）
+PASS  真的 OBS，送回中繼站（534 秒）
+測的是 compose.yml 釘的那一份映像

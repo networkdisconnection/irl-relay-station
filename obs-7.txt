@@ -1,0 +1,338 @@
+17:07:17.900: Command Line Arguments: --multi --disable-missing-files-check --profile test --collection IRL 中繼站
+17:07:17.900: Using EGL/X11
+17:07:17.900: CPU Name: AMD EPYC 9V45 96-Core Processor
+17:07:17.900: CPU Speed: 4210.355MHz
+17:07:17.901: Physical Cores: 2, Logical Cores: 4
+17:07:17.901: Physical Memory: 15983MB Total, 10178MB Free
+17:07:17.901: Kernel Version: Linux 7.0.0-1024-azure
+17:07:17.901: Distribution: "Ubuntu" "26.04"
+17:07:17.901: Window System: X11.0, Vendor: The X.Org Foundation, Version: 1.21.1
+17:07:17.901: Current Date/Time: 2027-01-02, 17:07:17
+17:07:17.901: Browser Hardware Acceleration: false
+17:07:17.901: Qt Version: 6.10.2 (runtime), 6.10.2 (compiled)
+17:07:17.901: Portable mode: false
+17:07:17.925: OBS 33.0.3 (linux)
+17:07:17.925: ---------------------------------
+17:07:17.926: ---------------------------------
+17:07:17.926: audio settings reset:
+17:07:17.926: 	samples per sec: 48000
+17:07:17.926: 	speakers:        2
+17:07:17.926: 	max buffering:   960 milliseconds
+17:07:17.926: 	buffering type:  dynamically increasing
+17:07:17.927: ---------------------------------
+17:07:17.927: Initializing OpenGL...
+17:07:19.053: Unable to open DRM render node.
+17:07:19.053: Loading up OpenGL on adapter Mesa llvmpipe (LLVM 22.1.2, 256 bits)
+17:07:19.054: OpenGL loaded successfully, version 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, shading language 4.60
+17:07:19.208: ---------------------------------
+17:07:19.208: video settings reset:
+17:07:19.208: 	base resolution:   1920x1080
+17:07:19.208: 	output resolution: 640x360
+17:07:19.208: 	downscale filter:  Bicubic
+17:07:19.208: 	fps:               30/1
+17:07:19.208: 	format:            NV12
+17:07:19.208: 	YUV mode:          Rec. 709/Partial
+17:07:19.208: NV12 texture support enabled
+17:07:19.208: P010 texture support not available
+17:07:19.211: Audio monitoring device:
+17:07:19.211: 	name: Default
+17:07:19.211: 	id: default
+17:07:19.219: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+17:07:19.219: Failed to initialize module 'decklink.so'
+17:07:19.220: Failed to load 'en-US' text for module: 'decklink-captions.so'
+17:07:19.221: Failed to load 'en-US' text for module: 'decklink-output-ui.so'
+17:07:19.475: window manager does not support Extended Window Manager Hints (EWMH).
+17:07:19.475: XComposite capture disabled.
+17:07:19.492: [portals] Error retrieving D-Bus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+17:07:19.492: [pipewire] No capture sources available
+17:07:19.496: v4l2loopback not installed, virtual camera not registered
+17:07:19.510: [obs-browser]: Version 2.27.6
+17:07:19.510: [obs-browser]: CEF Version 150.0.7871.287 (runtime), 150.0.0-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+17:07:19.524: FFmpeg VAAPI H264 encoding not supported
+17:07:19.524: FFmpeg VAAPI AV1 encoding not supported
+17:07:19.524: FFmpeg VAAPI HEVC encoding not supported
+17:07:19.526: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+17:07:19.526: 
+17:07:19.526: NVENC not supported
+17:07:19.526: Failed to initialize module 'obs-nvenc.so'
+17:07:19.529: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.6 | RPC Version: 1)
+17:07:19.529: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.10.2 | Qt version (run-time): 6.10.2
+17:07:19.529: [obs-websocket] [obs_module_load] Linked ASIO Version: 103002
+17:07:19.529: [obs-websocket] [Config::Load] Existing configuration not found, using defaults.
+17:07:19.529: [obs-websocket] [Config::Load] (FirstLoad) Generating new server password.
+17:07:19.533: [obs-websocket] [obs_module_load] Module loaded.
+17:07:19.535: [rtmp-services plugin] Remote update of URL "https://obsproject.com/obs2_update/rtmp-services/v5/package.json" failed: Could not resolve host: obsproject.com
+17:07:19.535: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+17:07:19.535: 
+17:07:19.535: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+17:07:19.535: ---------------------------------
+17:07:19.535: ---------------------------------
+17:07:19.535:   Loaded Modules:
+17:07:19.535:     vlc-video.so
+17:07:19.535:     text-freetype2.so
+17:07:19.535:     rtmp-services.so
+17:07:19.535:     obs-x264.so
+17:07:19.535:     obs-websocket.so
+17:07:19.535:     obs-vst.so
+17:07:19.535:     obs-transitions.so
+17:07:19.535:     obs-qsv11.so
+17:07:19.535:     obs-outputs.so
+17:07:19.536:     obs-filters.so
+17:07:19.536:     obs-ffmpeg.so
+17:07:19.536:     obs-browser.so
+17:07:19.536:     linux-v4l2.so
+17:07:19.536:     linux-pulseaudio.so
+17:07:19.536:     linux-pipewire.so
+17:07:19.536:     linux-capture.so
+17:07:19.536:     linux-alsa.so
+17:07:19.536:     image-source.so
+17:07:19.536:     frontend-tools.so
+17:07:19.536:     decklink-output-ui.so
+17:07:19.536:     decklink-captions.so
+17:07:19.536: ---------------------------------
+17:07:19.536: ---------------------------------
+17:07:19.536: Available Encoders:
+17:07:19.536:   Video Encoders:
+17:07:19.536: 	- ffmpeg_svt_av1 (SVT-AV1)
+17:07:19.536: 	- ffmpeg_aom_av1 (AOM AV1)
+17:07:19.536: 	- obs_x264 (x264)
+17:07:19.536:   Audio Encoders:
+17:07:19.536: 	- ffmpeg_aac (FFmpeg AAC)
+17:07:19.536: 	- ffmpeg_opus (FFmpeg Opus)
+17:07:19.536: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+17:07:19.536: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+17:07:19.536: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+17:07:19.536: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+17:07:19.536: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+17:07:19.536: ==== Startup complete ===============================================
+17:07:19.548: All scene data cleared
+17:07:19.548: ------------------------------------------------
+17:07:19.564: Switched to scene '開場'
+17:07:19.564: MP: Failed to open media: 'srt://1shm3q74.in.irl.test:8891?streamid=read:live/1shm3q74:ol3nj17o:xhrfmstmc574arqsxpdizx394a3bps9h&passphrase=vuckixflx32r07dhmj32ugtng3avtpy3c4747lso&latency=500000'
+17:07:19.564: ------------------------------------------------
+17:07:19.564: Loaded scenes:
+17:07:19.564: - scene '開場':
+17:07:19.564:     - source: '開場的畫面' (browser_source)
+17:07:19.564: - scene '實況':
+17:07:19.564:     - source: '手機的畫面' (ffmpeg_source)
+17:07:19.564:     - source: '畫面資訊' (browser_source)
+17:07:19.564: - scene '低碼率':
+17:07:19.564:     - source: '手機的畫面' (ffmpeg_source)
+17:07:19.564:     - source: '畫面資訊' (browser_source)
+17:07:19.564: - scene '馬上回來':
+17:07:19.564:     - source: '馬上回來的畫面' (browser_source)
+17:07:19.564: - scene '暫離':
+17:07:19.564:     - source: '暫離的畫面' (browser_source)
+17:07:19.564: - scene '收播':
+17:07:19.564:     - source: '收播的畫面' (browser_source)
+17:07:19.564: - scene '（控制）':
+17:07:19.564:     - source: '控制頁' (browser_source)
+17:07:19.564: ------------------------------------------------
+17:07:19.579: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:07:19.651: run: Failed to fetch whatsnew file: Could not resolve host: obsproject.com
+17:07:30.809: ==== Shutting down ==================================================
+17:07:33.106: Command Line Arguments: --multi --disable-missing-files-check --profile test --collection IRL 中繼站
+17:07:33.106: Using EGL/X11
+17:07:33.106: CPU Name: AMD EPYC 9V45 96-Core Processor
+17:07:33.106: CPU Speed: 4192.611MHz
+17:07:33.106: Physical Cores: 2, Logical Cores: 4
+17:07:33.106: Physical Memory: 15983MB Total, 9490MB Free
+17:07:33.106: Kernel Version: Linux 7.0.0-1024-azure
+17:07:33.106: Distribution: "Ubuntu" "26.04"
+17:07:33.106: Window System: X11.0, Vendor: The X.Org Foundation, Version: 1.21.1
+17:07:33.107: Current Date/Time: 2027-01-02, 17:07:33
+17:07:33.107: Browser Hardware Acceleration: false
+17:07:33.107: Qt Version: 6.10.2 (runtime), 6.10.2 (compiled)
+17:07:33.107: Portable mode: false
+17:07:33.123: OBS 33.0.3 (linux)
+17:07:33.123: ---------------------------------
+17:07:33.124: ---------------------------------
+17:07:33.125: audio settings reset:
+17:07:33.125: 	samples per sec: 48000
+17:07:33.125: 	speakers:        2
+17:07:33.125: 	max buffering:   960 milliseconds
+17:07:33.125: 	buffering type:  dynamically increasing
+17:07:33.126: ---------------------------------
+17:07:33.126: Initializing OpenGL...
+17:07:33.170: Unable to open DRM render node.
+17:07:33.170: Loading up OpenGL on adapter Mesa llvmpipe (LLVM 22.1.2, 256 bits)
+17:07:33.170: OpenGL loaded successfully, version 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, shading language 4.60
+17:07:33.189: ---------------------------------
+17:07:33.189: video settings reset:
+17:07:33.189: 	base resolution:   1920x1080
+17:07:33.189: 	output resolution: 640x360
+17:07:33.189: 	downscale filter:  Bicubic
+17:07:33.189: 	fps:               30/1
+17:07:33.189: 	format:            NV12
+17:07:33.189: 	YUV mode:          Rec. 709/Partial
+17:07:33.189: NV12 texture support enabled
+17:07:33.189: P010 texture support not available
+17:07:33.193: Audio monitoring device:
+17:07:33.193: 	name: Default
+17:07:33.193: 	id: default
+17:07:33.195: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+17:07:33.195: Failed to initialize module 'decklink.so'
+17:07:33.196: Failed to load 'en-US' text for module: 'decklink-captions.so'
+17:07:33.196: Failed to load 'en-US' text for module: 'decklink-output-ui.so'
+17:07:33.283: window manager does not support Extended Window Manager Hints (EWMH).
+17:07:33.283: XComposite capture disabled.
+17:07:33.302: [portals] Error retrieving D-Bus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+17:07:33.302: [pipewire] No capture sources available
+17:07:33.306: v4l2loopback not installed, virtual camera not registered
+17:07:33.319: [obs-browser]: Chrome Runtime Default profile detected. No migration necessary.
+17:07:33.319: [obs-browser]: Version 2.27.6
+17:07:33.319: [obs-browser]: CEF Version 150.0.7871.287 (runtime), 150.0.0-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+17:07:33.332: FFmpeg VAAPI H264 encoding not supported
+17:07:33.332: FFmpeg VAAPI AV1 encoding not supported
+17:07:33.332: FFmpeg VAAPI HEVC encoding not supported
+17:07:33.333: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+17:07:33.333: 
+17:07:33.333: NVENC not supported
+17:07:33.333: Failed to initialize module 'obs-nvenc.so'
+17:07:33.336: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.6 | RPC Version: 1)
+17:07:33.336: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.10.2 | Qt version (run-time): 6.10.2
+17:07:33.336: [obs-websocket] [obs_module_load] Linked ASIO Version: 103002
+17:07:33.340: [obs-websocket] [obs_module_load] Module loaded.
+17:07:33.342: [rtmp-services plugin] Remote update of URL "https://obsproject.com/obs2_update/rtmp-services/v5/package.json" failed: Could not resolve host: obsproject.com
+17:07:33.342: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+17:07:33.342: 
+17:07:33.342: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+17:07:33.342: ---------------------------------
+17:07:33.342: ---------------------------------
+17:07:33.342:   Loaded Modules:
+17:07:33.342:     vlc-video.so
+17:07:33.342:     text-freetype2.so
+17:07:33.342:     rtmp-services.so
+17:07:33.342:     obs-x264.so
+17:07:33.342:     obs-websocket.so
+17:07:33.342:     obs-vst.so
+17:07:33.342:     obs-transitions.so
+17:07:33.342:     obs-qsv11.so
+17:07:33.342:     obs-outputs.so
+17:07:33.342:     obs-filters.so
+17:07:33.342:     obs-ffmpeg.so
+17:07:33.342:     obs-browser.so
+17:07:33.342:     linux-v4l2.so
+17:07:33.342:     linux-pulseaudio.so
+17:07:33.342:     linux-pipewire.so
+17:07:33.342:     linux-capture.so
+17:07:33.342:     linux-alsa.so
+17:07:33.342:     image-source.so
+17:07:33.342:     frontend-tools.so
+17:07:33.342:     decklink-output-ui.so
+17:07:33.342:     decklink-captions.so
+17:07:33.342: ---------------------------------
+17:07:33.342: ---------------------------------
+17:07:33.342: Available Encoders:
+17:07:33.342:   Video Encoders:
+17:07:33.342: 	- ffmpeg_svt_av1 (SVT-AV1)
+17:07:33.342: 	- ffmpeg_aom_av1 (AOM AV1)
+17:07:33.342: 	- obs_x264 (x264)
+17:07:33.342:   Audio Encoders:
+17:07:33.342: 	- ffmpeg_aac (FFmpeg AAC)
+17:07:33.342: 	- ffmpeg_opus (FFmpeg Opus)
+17:07:33.342: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+17:07:33.342: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+17:07:33.342: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+17:07:33.342: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+17:07:33.342: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+17:07:33.342: ==== Startup complete ===============================================
+17:07:33.360: All scene data cleared
+17:07:33.360: ------------------------------------------------
+17:07:33.373: MP: Failed to open media: 'srt://1shm3q74.in.irl.test:8891?streamid=read:live/1shm3q74:ol3nj17o:xhrfmstmc574arqsxpdizx394a3bps9h&passphrase=vuckixflx32r07dhmj32ugtng3avtpy3c4747lso&latency=500000'
+17:07:33.374: Switched to scene '開場'
+17:07:33.374: ------------------------------------------------
+17:07:33.374: Loaded scenes:
+17:07:33.374: - scene '開場':
+17:07:33.374:     - source: '開場的畫面' (browser_source)
+17:07:33.374: - scene '實況':
+17:07:33.374:     - source: '手機的畫面' (ffmpeg_source)
+17:07:33.374:     - source: '畫面資訊' (browser_source)
+17:07:33.374: - scene '低碼率':
+17:07:33.374:     - source: '手機的畫面' (ffmpeg_source)
+17:07:33.374:     - source: '畫面資訊' (browser_source)
+17:07:33.374: - scene '馬上回來':
+17:07:33.374:     - source: '馬上回來的畫面' (browser_source)
+17:07:33.374: - scene '暫離':
+17:07:33.374:     - source: '暫離的畫面' (browser_source)
+17:07:33.374: - scene '收播':
+17:07:33.374:     - source: '收播的畫面' (browser_source)
+17:07:33.374: - scene '（控制）':
+17:07:33.374:     - source: '控制頁' (browser_source)
+17:07:33.374: ------------------------------------------------
+17:07:33.393: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:07:33.448: run: Failed to fetch whatsnew file: Could not resolve host: obsproject.com
+17:08:11.423: [Media Source '手機的畫面']: Reconnected.
+17:08:14.094: User switched to scene '實況'
+17:08:14.501: ---------------------------------
+17:08:14.501: [x264 encoder: 'simple_video_stream'] preset: ultrafast
+17:08:14.501: [x264 encoder: 'simple_video_stream'] settings:
+17:08:14.501: 	rate_control: CBR
+17:08:14.501: 	bitrate:      1500
+17:08:14.501: 	buffer size:  1500
+17:08:14.501: 	crf:          23
+17:08:14.501: 	fps_num:      30
+17:08:14.501: 	fps_den:      1
+17:08:14.501: 	width:        640
+17:08:14.501: 	height:       360
+17:08:14.501: 	keyint:       30
+17:08:14.501: 
+17:08:14.501: [x264 encoder: 'simple_video_stream'] custom settings: 
+17:08:14.501: 	keyint = 30
+17:08:14.507: ---------------------------------
+17:08:14.508: [FFmpeg aac encoder: 'simple_aac'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:08:14.508: 
+17:08:14.510: [rtmp stream: 'simple_stream'] Connecting to RTMP URL rtmps://ingest.irl.test:443/app...
+17:08:14.558: HandShake: client signature does not match!
+17:08:14.640: [rtmp stream: 'simple_stream'] Connection to rtmps://ingest.irl.test:443/app (198.51.100.77) successful
+17:08:14.644: ==== Streaming Start ===============================================
+17:08:25.927: User switched to scene '暫離'
+17:08:30.081: User switched to scene '實況'
+17:08:35.124: User switched to scene '馬上回來'
+17:08:40.951: MP: av_read_frame failed: Input/output error (-5)
+17:08:40.963: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:08:40.983: Max audio buffering reached!
+17:08:40.984: adding 960 milliseconds of audio buffering, total audio buffering is now 960 milliseconds (source: 手機的畫面)
+17:08:40.984: 
+17:08:40.986: Source 手機的畫面 audio is lagging (over by 3330.82 ms) at max audio buffering. Restarting source audio.
+17:08:48.954: [Media Source '手機的畫面']: Reconnected.
+17:08:51.157: User switched to scene '實況'
+17:09:02.180: User switched to scene '馬上回來'
+17:09:07.725: MP: av_read_frame failed: Input/output error (-5)
+17:09:07.737: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:09:07.754: Source 手機的畫面 audio is lagging (over by 3678.82 ms) at max audio buffering. Restarting source audio.
+17:09:15.047: [Media Source '手機的畫面']: Reconnected.
+17:09:18.219: User switched to scene '實況'
+17:09:29.238: User switched to scene '馬上回來'
+17:09:34.765: MP: av_read_frame failed: Input/output error (-5)
+17:09:34.779: Source 手機的畫面 audio is lagging (over by 3810.82 ms) at max audio buffering. Restarting source audio.
+17:09:34.795: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:09:41.592: [Media Source '手機的畫面']: Reconnected.
+17:09:45.274: User switched to scene '實況'
+17:09:56.298: User switched to scene '馬上回來'
+17:10:01.932: MP: av_read_frame failed: Input/output error (-5)
+17:10:01.946: Source 手機的畫面 audio is lagging (over by 3992.15 ms) at max audio buffering. Restarting source audio.
+17:10:01.962: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:10:09.962: [Media Source '手機的畫面']: Reconnected.
+17:10:12.333: User switched to scene '實況'
+17:10:23.351: User switched to scene '馬上回來'
+17:10:29.032: MP: av_read_frame failed: Input/output error (-5)
+17:10:29.044: Source 手機的畫面 audio is lagging (over by 3445.48 ms) at max audio buffering. Restarting source audio.
+17:10:29.061: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:10:41.944: [Media Source '手機的畫面']: Reconnected.
+17:10:44.395: User switched to scene '實況'
+17:10:58.419: User switched to scene '馬上回來'
+17:11:02.091: MP: av_read_frame failed: Input/output error (-5)
+17:11:02.104: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:11:02.127: Source 手機的畫面 audio is lagging (over by 2430.82 ms) at max audio buffering. Restarting source audio.
+17:11:09.014: [Media Source '手機的畫面']: Reconnected.
+17:11:12.453: User switched to scene '實況'
+17:11:26.593: MP: av_read_frame failed: Input/output error (-5)
+17:11:26.604: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:11:29.480: User switched to scene '馬上回來'
+17:11:32.844: [Media Source '手機的畫面']: Reconnected.
+17:11:37.498: User switched to scene '實況'
+17:18:48.180: User switched to scene '暫離'
+17:18:48.613: User switched to scene '實況'
+17:19:08.953: User switched to scene '馬上回來'
+17:19:40.984: User switched to scene '實況'

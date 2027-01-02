@@ -1,0 +1,367 @@
+NAME                   IMAGE                                                                                                       COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+irl-relay-app-1        irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay ser…"   app        22 minutes ago   Up 22 minutes (healthy)   
+irl-relay-bond-1       irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.bond"   bond       22 minutes ago   Up 22 minutes (healthy)   0.0.0.0:8892->8892/udp
+irl-relay-cards-1      bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0   "/scripts/cards.sh"      cards      22 minutes ago   Up 22 minutes             
+irl-relay-mediamtx-1   bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0   "/scripts/run.sh /me…"   mediamtx   22 minutes ago   Up 22 minutes (healthy)   127.0.0.1:1936->1936/tcp, 0.0.0.0:8891->8890/udp
+irl-relay-out-1        irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.out"    out        22 minutes ago   Up 22 minutes (healthy)   
+irl-relay-roam-1       irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.roam"   roam       22 minutes ago   Up 22 minutes (healthy)   127.0.0.1:32768->8891/udp
+out-1  | 01/02 17:20:09 INFO out：連上 Twitch
+out-1  | 01/02 17:20:17 INFO out：下播，已經告訴 Twitch
+out-1  | 01/02 17:20:58 INFO out：連上 Twitch
+out-1  | 01/02 17:27:04 INFO out：下播，已經告訴 Twitch
+out-1  | 01/02 17:27:18 INFO out：連上 Twitch
+out-1  | 01/02 17:28:39 INFO out：下播，已經告訴 Twitch
+roam-1  | 01/02 17:26:07 INFO roam：接著一條連線，現在共 1 條
+roam-1  | 01/02 17:26:08 INFO roam：接著一條連線，現在共 2 條
+roam-1  | 01/02 17:27:04 INFO roam：一條連線結束了：接上 0 分鐘，中間換了 8 次連接埠
+roam-1  | 01/02 17:27:19 INFO roam：一條連線結束了：接上 1 分鐘，中間換了 8 次連接埠
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING live：OBS 斷線，叫它重新開始
+app-1   | WARNING live：OBS 自己停了，叫它重新開始
+app-1   | WARNING live：OBS 斷線，叫它重新開始
+app-1   | WARNING live：OBS 自己停了，叫它重新開始
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING live：OBS 自己停了，叫它重新開始
+app-1   | WARNING live：OBS 斷線，叫它重新開始
+app-1   | WARNING live：OBS 斷線，叫它重新開始
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+app-1   | WARNING live：OBS 斷線，叫它重新開始
+app-1   | WARNING weather：查不到：ClientConnectorDNSError（_create_direct_connection:1598 ← _create_connection:1263 ← connect:665）
+2027/01/02 17:22:37 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:22:37 INF [SRT] [conn 198.51.100.77:54322] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:22:37 INF [SRT] [conn 127.0.0.1:36594] opened
+2027/01/02 17:22:37 INF [SRT] [conn 127.0.0.1:36594] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:22:39 INF [SRT] [conn 127.0.0.1:36405] opened
+2027/01/02 17:22:40 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:22:40 INF [SRT] [conn 127.0.0.1:36405] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:22:54 INF [SRT] [conn 127.0.0.1:36405] closed: EOF
+2027/01/02 17:22:55 INF [SRT] [conn 127.0.0.1:41123] opened
+2027/01/02 17:22:55 INF [SRT] [conn 127.0.0.1:41123] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:22:57 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:22:57 INF [SRT] [conn 127.0.0.1:36594] closed: terminated
+2027/01/02 17:22:57 INF [SRT] [conn 127.0.0.1:41123] closed: terminated
+2027/01/02 17:22:57 INF [SRT] [conn 198.51.100.77:54322] closed: EOF
+2027/01/02 17:22:57 INF [SRT] [conn 198.51.100.77:49340] closed: EOF
+2027/01/02 17:23:09 INF [SRT] [conn 198.51.100.77:43367] opened
+2027/01/02 17:23:10 INF [SRT] [conn 198.51.100.77:50207] opened
+2027/01/02 17:23:10 INF [SRT] [conn 198.51.100.77:50207] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:23:12 INF [path prog/ye8pclhd] runOnAvailable command started
+2027/01/02 17:23:12 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:23:12 INF [SRT] [conn 198.51.100.77:43367] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:23:12 INF [SRT] [conn 127.0.0.1:48573] opened
+2027/01/02 17:23:12 INF [SRT] [conn 127.0.0.1:48573] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:23:13 INF [SRT] [conn 127.0.0.1:44364] opened
+2027/01/02 17:23:14 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:23:14 INF [SRT] [conn 127.0.0.1:44364] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:23:32 INF [SRT] [conn 127.0.0.1:44364] closed: EOF
+2027/01/02 17:23:32 INF [SRT] [conn 127.0.0.1:49377] opened
+2027/01/02 17:23:32 INF [SRT] [conn 127.0.0.1:49377] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:23:35 INF [SRT] [conn 198.51.100.77:50207] closed: EOF
+2027/01/02 17:23:35 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:23:35 INF [SRT] [conn 127.0.0.1:48573] closed: EOF
+2027/01/02 17:23:35 INF [SRT] [conn 198.51.100.77:43367] closed: EOF
+2027/01/02 17:23:35 INF [SRT] [conn 127.0.0.1:49377] closed: terminated
+2027/01/02 17:23:43 INF [SRT] [conn 198.51.100.77:34353] opened
+2027/01/02 17:23:43 INF [SRT] [conn 198.51.100.77:34353] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:23:44 INF [SRT] [conn 198.51.100.77:33348] opened
+2027/01/02 17:23:47 INF [path prog/ye8pclhd] runOnAvailable command started
+2027/01/02 17:23:47 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:23:47 INF [SRT] [conn 198.51.100.77:33348] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:23:47 INF [SRT] [conn 127.0.0.1:47153] opened
+2027/01/02 17:23:47 INF [SRT] [conn 127.0.0.1:47153] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:23:48 INF [SRT] [conn 127.0.0.1:41789] opened
+2027/01/02 17:23:49 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:23:49 INF [SRT] [conn 127.0.0.1:41789] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:24:05 INF [SRT] [conn 127.0.0.1:41789] closed: EOF
+2027/01/02 17:24:06 INF [SRT] [conn 127.0.0.1:40570] opened
+2027/01/02 17:24:06 INF [SRT] [conn 127.0.0.1:40570] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:08 INF [SRT] [conn 198.51.100.77:34353] closed: EOF
+2027/01/02 17:24:08 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:24:08 INF [SRT] [conn 127.0.0.1:47153] closed: terminated
+2027/01/02 17:24:08 INF [SRT] [conn 198.51.100.77:33348] closed: EOF
+2027/01/02 17:24:08 INF [SRT] [conn 127.0.0.1:40570] closed: terminated
+2027/01/02 17:24:14 INF [SRT] [conn 198.51.100.77:59993] opened
+2027/01/02 17:24:14 INF [SRT] [conn 198.51.100.77:59993] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:15 INF [SRT] [conn 198.51.100.77:59993] closed: EOF
+2027/01/02 17:24:15 INF [SRT] [conn 198.51.100.77:52464] opened
+2027/01/02 17:24:18 INF [path prog/ye8pclhd] runOnAvailable command started
+2027/01/02 17:24:18 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:18 INF [SRT] [conn 198.51.100.77:52464] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:24:18 INF [SRT] [conn 127.0.0.1:58759] opened
+2027/01/02 17:24:18 INF [SRT] [conn 127.0.0.1:58759] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:19 INF [SRT] [conn 127.0.0.1:41672] opened
+2027/01/02 17:24:20 INF [SRT] [conn 198.51.100.77:35289] opened
+2027/01/02 17:24:20 INF [SRT] [conn 198.51.100.77:35289] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:21 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:24:21 INF [SRT] [conn 127.0.0.1:41672] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:24:42 INF [SRT] [conn 127.0.0.1:41672] closed: EOF
+2027/01/02 17:24:43 INF [SRT] [conn 127.0.0.1:55663] opened
+2027/01/02 17:24:43 INF [SRT] [conn 127.0.0.1:55663] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:45 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:24:45 INF [SRT] [conn 127.0.0.1:58759] closed: terminated
+2027/01/02 17:24:45 INF [SRT] [conn 127.0.0.1:55663] closed: terminated
+2027/01/02 17:24:45 INF [SRT] [conn 198.51.100.77:52464] closed: EOF
+2027/01/02 17:24:45 INF [SRT] [conn 198.51.100.77:35289] closed: EOF
+2027/01/02 17:24:50 INF [SRT] [conn 198.51.100.77:45386] opened
+2027/01/02 17:24:50 INF [SRT] [conn 198.51.100.77:45386] is reading from path 'live/ye8pclhd', 2 tracks (MPEG-4 Audio, H264)
+2027/01/02 17:24:50 INF [SRT] [conn 198.51.100.77:56158] opened
+2027/01/02 17:24:52 INF [path prog/ye8pclhd] runOnAvailable command started
+2027/01/02 17:24:52 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:52 INF [SRT] [conn 198.51.100.77:56158] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:24:52 INF [SRT] [conn 127.0.0.1:40054] opened
+2027/01/02 17:24:52 INF [SRT] [conn 127.0.0.1:40054] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:52 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:24:52 INF [SRT] [conn 198.51.100.77:56158] closed: EOF
+2027/01/02 17:24:52 INF [SRT] [conn 127.0.0.1:40054] closed: terminated
+2027/01/02 17:24:52 INF [SRT] [conn 198.51.100.77:36055] opened
+2027/01/02 17:24:54 INF [path prog/ye8pclhd] runOnAvailable command started
+2027/01/02 17:24:54 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:54 INF [SRT] [conn 198.51.100.77:36055] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:24:54 INF [SRT] [conn 127.0.0.1:60478] opened
+2027/01/02 17:24:54 INF [SRT] [conn 127.0.0.1:60478] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:56 INF [SRT] [conn 127.0.0.1:39166] opened
+2027/01/02 17:24:57 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:24:57 INF [SRT] [conn 127.0.0.1:39166] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:25:09 ERR [API] path configuration not found
+2027/01/02 17:25:09 INF reloading configuration (file changed)
+2027/01/02 17:25:09 INF [SRT] [conn 127.0.0.1:40530] opened
+2027/01/02 17:25:09 INF [SRT] [conn 127.0.0.1:40530] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:25:10 INF [SRT] [conn 127.0.0.1:39258] opened
+2027/01/02 17:25:11 INF [path out/ye8pclhd] closing existing publisher
+2027/01/02 17:25:11 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:25:11 INF [SRT] [conn 127.0.0.1:39258] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:25:11 INF [SRT] [conn 127.0.0.1:39166] closed: terminated
+2027/01/02 17:25:14 INF [SRT] [conn 198.51.100.77:45386] closed: EOF
+2027/01/02 17:25:14 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:25:14 INF [SRT] [conn 127.0.0.1:60478] closed: EOF
+2027/01/02 17:25:14 INF [SRT] [conn 198.51.100.77:36055] closed: EOF
+2027/01/02 17:25:15 INF [SRT] [conn 198.51.100.77:46705] opened
+2027/01/02 17:25:25 INF [SRT] [conn 198.51.100.77:46705] closed: EOF
+2027/01/02 17:25:39 INF [SRT] [conn 198.51.100.77:40832] opened
+2027/01/02 17:25:39 INF [SRT] [conn 198.51.100.77:40832] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:25:46 INF [SRT] [conn 198.51.100.77:60649] opened
+2027/01/02 17:25:48 INF [path prog/ye8pclhd] runOnAvailable command started
+2027/01/02 17:25:48 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:25:48 INF [SRT] [conn 198.51.100.77:60649] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:25:50 ERR [API] path configuration not found
+2027/01/02 17:25:50 INF reloading configuration (file changed)
+2027/01/02 17:25:50 INF [SRT] [conn 127.0.0.1:57093] opened
+2027/01/02 17:25:50 INF [SRT] [conn 127.0.0.1:57093] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:25:51 INF [SRT] [conn 127.0.0.1:35338] opened
+2027/01/02 17:25:52 INF [path out/ye8pclhd] closing existing publisher
+2027/01/02 17:25:52 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:25:52 INF [SRT] [conn 127.0.0.1:35338] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:25:52 INF [SRT] [conn 127.0.0.1:39258] closed: terminated
+2027/01/02 17:25:53 INF [SRT] [conn 127.0.0.1:40530] closed: EOF
+2027/01/02 17:26:04 INF [SRT] [conn 127.0.0.1:35338] closed: EOF
+2027/01/02 17:26:05 INF [SRT] [conn 127.0.0.1:37701] opened
+2027/01/02 17:26:05 INF [SRT] [conn 127.0.0.1:37701] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:26:07 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:26:07 INF [SRT] [conn 127.0.0.1:57093] closed: EOF
+2027/01/02 17:26:07 INF [SRT] [conn 127.0.0.1:37701] closed: terminated
+2027/01/02 17:26:07 INF [SRT] [conn 198.51.100.77:60649] closed: EOF
+2027/01/02 17:26:07 INF [SRT] [conn 198.51.100.77:40832] closed: EOF
+2027/01/02 17:26:07 INF [SRT] [conn 172.31.77.2:41747] opened
+2027/01/02 17:26:07 INF [SRT] [conn 172.31.77.2:41747] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:26:08 INF [SRT] [conn 172.31.77.2:48530] opened
+2027/01/02 17:26:11 INF [path prog/ye8pclhd] runOnAvailable command started
+2027/01/02 17:26:11 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:26:11 INF [SRT] [conn 172.31.77.2:48530] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:26:11 INF [SRT] [conn 127.0.0.1:54668] opened
+2027/01/02 17:26:11 INF [SRT] [conn 127.0.0.1:54668] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:26:12 INF [SRT] [conn 127.0.0.1:44102] opened
+2027/01/02 17:26:13 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:26:13 INF [SRT] [conn 127.0.0.1:44102] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:27:04 ERR [API] path configuration not found
+2027/01/02 17:27:04 INF reloading configuration (file changed)
+2027/01/02 17:27:04 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:27:04 INF [SRT] [conn 127.0.0.1:54668] closed: terminated
+2027/01/02 17:27:04 INF [SRT] [conn 172.31.77.2:48530] closed: EOF
+2027/01/02 17:27:04 INF [SRT] [conn 127.0.0.1:44102] closed: EOF
+2027/01/02 17:27:12 INF [SRT] [conn 198.51.100.77:58486] opened
+2027/01/02 17:27:12 INF [SRT] [conn 198.51.100.77:58486] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:27:12 INF [SRT] [conn 198.51.100.77:48730] opened
+2027/01/02 17:27:14 INF [path prog/ye8pclhd] runOnAvailable command started
+2027/01/02 17:27:14 INF [path prog/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:27:14 INF [SRT] [conn 198.51.100.77:48730] is publishing to path 'prog/ye8pclhd'
+2027/01/02 17:27:14 INF [SRT] [conn 127.0.0.1:51252] opened
+2027/01/02 17:27:14 INF [SRT] [conn 127.0.0.1:51252] is reading from path 'prog/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:27:15 INF [SRT] [conn 127.0.0.1:42664] opened
+2027/01/02 17:27:16 INF [path out/ye8pclhd] stream is online
+2027/01/02 17:27:16 INF [SRT] [conn 127.0.0.1:42664] is publishing to path 'out/ye8pclhd'
+2027/01/02 17:27:18 ERR [API] path configuration not found
+2027/01/02 17:27:18 INF reloading configuration (file changed)
+2027/01/02 17:27:18 INF [path out/ye8pclhd] [RTMP dest 1 ab9cce80] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:27:19 INF [SRT] [conn 172.31.77.2:41747] closed: EOF
+2027/01/02 17:27:31 INF [SRT] [conn 198.51.100.77:48239] opened
+2027/01/02 17:27:35 INF [path live/ye8pclhd] closing existing publisher
+2027/01/02 17:27:35 INF [path live/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:27:35 INF [path live/ye8pclhd] runOnAvailable command started
+2027/01/02 17:27:35 INF [path live/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:27:35 INF [SRT] [conn 198.51.100.77:48239] is publishing to path 'live/ye8pclhd'
+2027/01/02 17:27:35 INF [SRT] [conn 198.51.100.77:49302] closed: terminated
+2027/01/02 17:27:35 INF [SRT] [conn 198.51.100.77:58486] closed: terminated
+2027/01/02 17:27:40 INF [SRT] [conn 198.51.100.77:40814] opened
+2027/01/02 17:27:40 INF [SRT] [conn 198.51.100.77:40814] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:28:07 INF [SRT] [conn 198.51.100.77:45324] opened
+2027/01/02 17:28:11 INF [path live/ye8pclhd] closing existing publisher
+2027/01/02 17:28:11 INF [path live/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:28:11 INF [path live/ye8pclhd] runOnAvailable command started
+2027/01/02 17:28:11 INF [path live/ye8pclhd] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:28:11 INF [SRT] [conn 198.51.100.77:45324] is publishing to path 'live/ye8pclhd'
+2027/01/02 17:28:11 INF [SRT] [conn 198.51.100.77:48239] closed: terminated
+2027/01/02 17:28:11 INF [SRT] [conn 198.51.100.77:40814] closed: terminated
+2027/01/02 17:28:16 INF [SRT] [conn 198.51.100.77:57416] opened
+2027/01/02 17:28:16 INF [SRT] [conn 198.51.100.77:57416] is reading from path 'live/ye8pclhd', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:28:39 ERR [API] path configuration not found
+2027/01/02 17:28:39 INF reloading configuration (file changed)
+2027/01/02 17:28:39 INF [path prog/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:28:39 INF [SRT] [conn 198.51.100.77:48730] closed: EOF
+2027/01/02 17:28:39 INF [SRT] [conn 127.0.0.1:51252] closed: terminated
+2027/01/02 17:28:39 INF [SRT] [conn 127.0.0.1:42664] closed: EOF
+2027/01/02 17:28:41 INF [SRT] [conn 198.51.100.77:34863] opened
+2027/01/02 17:28:41 INF [SRT] [conn 198.51.100.77:34863] is reading from path 'live/ye8pclhd', 2 tracks (MPEG-4 Audio, H264)
+2027/01/02 17:28:49 INF [SRT] [conn 198.51.100.77:57416] closed: EOF
+2027/01/02 17:28:51 INF [path live/ye8pclhd] runOnAvailable command stopped
+2027/01/02 17:28:51 INF [SRT] [conn 198.51.100.77:45324] closed: EOF
+2027/01/02 17:28:51 INF [SRT] [conn 198.51.100.77:34863] closed: terminated
+2027/01/02 17:29:17 ERR [API] path configuration not found
+2027/01/02 17:29:17 INF reloading configuration (file changed)
+==> /tmp/irl-rig/dockerd.log <==
+time="2027-01-02T17:06:59.079847868Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=613c666c9af3 ep=irl-relay-app-run-c1138cb7465c net=irl-relay_edge nid=a5ef5add6db9 port=/sys/class/net/br-irlf/brif/veth02ca5ad/state spanID=1095dbe342d55ab5 traceID=3c02c2003d7d6908ede15a5ff0bc9ddf veth=veth096d8eb
+time="2027-01-02T17:06:59.100969756Z" level=info msg="sbJoin: gwep4 ''->'613c666c9af3', gwep6 ''->''" eid=613c666c9af3 ep=irl-relay-app-run-c1138cb7465c net=irl-relay_edge nid=a5ef5add6db9 spanID=1095dbe342d55ab5 traceID=3c02c2003d7d6908ede15a5ff0bc9ddf
+time="2027-01-02T17:06:59.955484227Z" level=info msg="received task-delete event from containerd" container=cecdfbf837aab695ed6fa3184de8e7d323a6c9c8c648c1f0a5024a8f36ac6fa4 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2027-01-02T17:06:59.955538307Z" level=info msg="shim disconnected" id=cecdfbf837aab695ed6fa3184de8e7d323a6c9c8c648c1f0a5024a8f36ac6fa4 namespace=moby
+time="2027-01-02T17:06:59.955643908Z" level=info msg="cleaning up after shim disconnected" id=cecdfbf837aab695ed6fa3184de8e7d323a6c9c8c648c1f0a5024a8f36ac6fa4 namespace=moby
+time="2027-01-02T17:06:59.955651490Z" level=info msg="cleaning up dead shim" id=cecdfbf837aab695ed6fa3184de8e7d323a6c9c8c648c1f0a5024a8f36ac6fa4 namespace=moby
+time="2027-01-02T17:07:00.236282126Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.236331411Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.236354106Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.236617694Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.242866410Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.243287338Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.270996716Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.279596078Z" level=info msg="connecting to shim 3418e40605b98dd94a6c53e1bead0d904dbd24c9c820c4e5e114635f5b9e4269" address="unix:///run/containerd/s/8462e415bb8f6d951e0d310981fa5e4e8fc48ddeafd3aeef3e984e57c154d406" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:07:00.344503808Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=84bacb8d5daf ep=irl-relay-roam-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=a5ef5add6db9 spanID=445aea4f426a71b0 traceID=9d35db05d0c312a5b635d80bcace26f8 veth=vethaccf428
+time="2027-01-02T17:07:00.344546252Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=84bacb8d5daf ep=irl-relay-roam-1 net=irl-relay_edge nid=a5ef5add6db9 port=/sys/class/net/br-irlf/brif/veth8a5e9b6/state spanID=445aea4f426a71b0 traceID=9d35db05d0c312a5b635d80bcace26f8 veth=vethaccf428
+time="2027-01-02T17:07:00.365337266Z" level=info msg="sbJoin: gwep4 ''->'84bacb8d5daf', gwep6 ''->''" eid=84bacb8d5daf ep=irl-relay-roam-1 net=irl-relay_edge nid=a5ef5add6db9 spanID=445aea4f426a71b0 traceID=9d35db05d0c312a5b635d80bcace26f8
+time="2027-01-02T17:07:00.420792778Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.430189116Z" level=info msg="connecting to shim 367ada9cfd0d1b05aa9c460f91debe44b7f624e54fbb346d632ad9af48aea38a" address="unix:///run/containerd/s/d6aa32cdfc494dadefc2e165249a6a6ddec2273c411df4e2a4fd39cd57bdeb5f" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:07:00.501632586Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=38ac5153cb06 ep=irl-relay-bond-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=a5ef5add6db9 spanID=4d2c399e0e454918 traceID=9d35db05d0c312a5b635d80bcace26f8 veth=vethac7b603
+time="2027-01-02T17:07:00.501680558Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=38ac5153cb06 ep=irl-relay-bond-1 net=irl-relay_edge nid=a5ef5add6db9 port=/sys/class/net/br-irlf/brif/vethb4f8882/state spanID=4d2c399e0e454918 traceID=9d35db05d0c312a5b635d80bcace26f8 veth=vethac7b603
+time="2027-01-02T17:07:00.522648364Z" level=info msg="sbJoin: gwep4 ''->'38ac5153cb06', gwep6 ''->''" eid=38ac5153cb06 ep=irl-relay-bond-1 net=irl-relay_edge nid=a5ef5add6db9 spanID=4d2c399e0e454918 traceID=9d35db05d0c312a5b635d80bcace26f8
+time="2027-01-02T17:07:00.578874424Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.587390578Z" level=info msg="connecting to shim 238973d18404295af9d33232507ea28255532ce3bbd5cc5ad1e6a7a482b2e1f5" address="unix:///run/containerd/s/610d60ef3377ea2efbb543929f55025064628a3b9285650bb338bfeb2336ddf9" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:07:00.663529643Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=7f6144823c63 ep=irl-relay-mediamtx-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=a5ef5add6db9 spanID=2583961791cb7499 traceID=9d35db05d0c312a5b635d80bcace26f8 veth=veth70c0a74
+time="2027-01-02T17:07:00.663577295Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=7f6144823c63 ep=irl-relay-mediamtx-1 net=irl-relay_edge nid=a5ef5add6db9 port=/sys/class/net/br-irlf/brif/veth6bfb3fc/state spanID=2583961791cb7499 traceID=9d35db05d0c312a5b635d80bcace26f8 veth=veth70c0a74
+time="2027-01-02T17:07:00.684643266Z" level=info msg="sbJoin: gwep4 ''->'7f6144823c63', gwep6 ''->''" eid=7f6144823c63 ep=irl-relay-mediamtx-1 net=irl-relay_edge nid=a5ef5add6db9 spanID=2583961791cb7499 traceID=9d35db05d0c312a5b635d80bcace26f8
+time="2027-01-02T17:07:00.753231374Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.761291099Z" level=info msg="connecting to shim 263202ff84e2741d65807567272f2b45caa32b169a0147519aaba574da505a3f" address="unix:///run/containerd/s/86586c6f2139d807dfbeea60687476a546b9a9fdb026a97f03819e042f49f7c5" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:07:00.835926160Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=fd2eac314a2c ep=irl-relay-app-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=a5ef5add6db9 spanID=461a1b1f027a3865 traceID=9d35db05d0c312a5b635d80bcace26f8 veth=veth78fc2c6
+time="2027-01-02T17:07:00.835977118Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=fd2eac314a2c ep=irl-relay-app-1 net=irl-relay_edge nid=a5ef5add6db9 port=/sys/class/net/br-irlf/brif/veth5facd33/state spanID=461a1b1f027a3865 traceID=9d35db05d0c312a5b635d80bcace26f8 veth=veth78fc2c6
+time="2027-01-02T17:07:00.856868775Z" level=info msg="sbJoin: gwep4 ''->'fd2eac314a2c', gwep6 ''->''" eid=fd2eac314a2c ep=irl-relay-app-1 net=irl-relay_edge nid=a5ef5add6db9 spanID=461a1b1f027a3865 traceID=9d35db05d0c312a5b635d80bcace26f8
+time="2027-01-02T17:07:00.879185535Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.889231253Z" level=info msg="connecting to shim 95f3bacb2759cae9405b8049c620c0fc5b53b25e96256f4f294d670f376d0244" address="unix:///run/containerd/s/c5a36e905eafffb02e3cb0403996db7e82c8b4e65a1adf9a9ec7695f90707f2c" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:07:00.949475692Z" level=info msg="sbJoin: gwep4 ''->'', gwep6 ''->''" eid=bf3ce91240b9 ep=irl-relay-cards-1 net=none nid=1fe84de91f70 spanID=1e71bece0628770a traceID=9d35db05d0c312a5b635d80bcace26f8
+time="2027-01-02T17:07:00.962165634Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:07:00.972017749Z" level=info msg="connecting to shim b4d0a5762ae1dd0f3863a2f00513ed38c65b32b522e1d0a2c95f217791b653a3" address="unix:///run/containerd/s/38a0224a9fa82b8cd8f33913cbb4eec3264c85a29a212469bc94bc9d9baf8ed9" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:07:01.042863075Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=a8b82b146d4a ep=irl-relay-out-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=a5ef5add6db9 spanID=99723d9196a41dbe traceID=9d35db05d0c312a5b635d80bcace26f8 veth=vethd8d07a0
+time="2027-01-02T17:07:01.042906771Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=a8b82b146d4a ep=irl-relay-out-1 net=irl-relay_edge nid=a5ef5add6db9 port=/sys/class/net/br-irlf/brif/veth8bdc486/state spanID=99723d9196a41dbe traceID=9d35db05d0c312a5b635d80bcace26f8 veth=vethd8d07a0
+time="2027-01-02T17:07:01.064001068Z" level=info msg="sbJoin: gwep4 ''->'a8b82b146d4a', gwep6 ''->''" eid=a8b82b146d4a ep=irl-relay-out-1 net=irl-relay_edge nid=a5ef5add6db9 spanID=99723d9196a41dbe traceID=9d35db05d0c312a5b635d80bcace26f8
+
+==> /tmp/irl-rig/ext.log <==
+2027/01/02 17:06:38 INF MediaMTX v1.23.0, linux, amd64
+2027/01/02 17:06:38 INF configuration loaded from /tmp/irl-rig/twitch.yml
+2027/01/02 17:06:38 INF [RTMPS] started with listener on 198.51.100.77:443 (TCP/RTMPS)
+2027/01/02 17:06:38 INF [API] started with listener on 127.0.0.1:9995 (TCP/HTTP)
+2027/01/02 17:08:14 INF [RTMPS] [conn 198.51.100.77:57522] opened
+2027/01/02 17:08:16 INF [path app/live_26040691_ta997d2] [recorder] recording 2 tracks (MPEG-4 Audio, H264)
+2027/01/02 17:08:16 INF [path app/live_26040691_ta997d2] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:08:16 INF [RTMPS] [conn 198.51.100.77:57522] is publishing to path 'app/live_26040691_ta997d2'
+2027/01/02 17:19:48 ERR [path app/live_26040691_ta997d2] [recorder] detected drift between recording duration and absolute time, resetting
+2027/01/02 17:19:50 INF [path app/live_26040691_ta997d2] [recorder] recording 2 tracks (MPEG-4 Audio, H264)
+2027/01/02 17:19:54 INF [path app/live_26040691_ta997d2] [recorder] recording stopped
+2027/01/02 17:19:54 INF [RTMPS] [conn 198.51.100.77:57522] closed: EOF
+2027/01/02 17:20:09 INF [RTMPS] [conn 198.51.100.1:45286] opened
+2027/01/02 17:20:09 INF [path app/live_26040691_ta997d2] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:20:09 INF [path app/live_26040691_ta997d2] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:20:09 INF [RTMPS] [conn 198.51.100.1:45286] is publishing to path 'app/live_26040691_ta997d2'
+2027/01/02 17:20:17 INF [path app/live_26040691_ta997d2] [recorder] recording stopped
+2027/01/02 17:20:17 INF [RTMPS] [conn 198.51.100.1:45286] closed: stream unpublished
+2027/01/02 17:20:58 INF [RTMPS] [conn 198.51.100.1:47242] opened
+2027/01/02 17:20:58 INF [path app/live_659398567_t324c46] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:20:58 INF [path app/live_659398567_t324c46] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:20:58 INF [RTMPS] [conn 198.51.100.1:47242] is publishing to path 'app/live_659398567_t324c46'
+2027/01/02 17:22:25 ERR [path app/live_659398567_t324c46] [recorder] detected drift between recording duration and absolute time, resetting
+2027/01/02 17:22:27 INF [path app/live_659398567_t324c46] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:23:32 ERR [path app/live_659398567_t324c46] [recorder] detected drift between recording duration and absolute time, resetting
+2027/01/02 17:23:34 INF [path app/live_659398567_t324c46] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:24:42 ERR [path app/live_659398567_t324c46] [recorder] detected drift between recording duration and absolute time, resetting
+2027/01/02 17:24:44 INF [path app/live_659398567_t324c46] [recorder] recording 2 tracks (MPEG-4 Audio, H264)
+2027/01/02 17:25:53 ERR [path app/live_659398567_t324c46] [recorder] detected drift between recording duration and absolute time, resetting
+2027/01/02 17:25:55 INF [path app/live_659398567_t324c46] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:26:04 ERR [path app/live_659398567_t324c46] [recorder] detected drift between recording duration and absolute time, resetting
+2027/01/02 17:26:06 INF [path app/live_659398567_t324c46] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:27:04 INF [path app/live_659398567_t324c46] [recorder] recording stopped
+2027/01/02 17:27:04 INF [RTMPS] [conn 198.51.100.1:47242] closed: stream unpublished
+2027/01/02 17:27:18 INF [RTMPS] [conn 198.51.100.1:46104] opened
+2027/01/02 17:27:18 INF [path app/live_659398567_t324c46] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:27:18 INF [path app/live_659398567_t324c46] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:27:18 INF [RTMPS] [conn 198.51.100.1:46104] is publishing to path 'app/live_659398567_t324c46'
+2027/01/02 17:28:39 INF [path app/live_659398567_t324c46] [recorder] recording stopped
+2027/01/02 17:28:39 INF [RTMPS] [conn 198.51.100.1:46104] closed: stream unpublished
+
+==> /tmp/irl-rig/home.log <==
+
+==> /tmp/irl-rig/pc.log <==
+
+==> /tmp/irl-rig/phones.log <==
+error: [obs-ffmpeg mpegts muxer / libsrt]: Connection was broken
+Failed to open VDPAU backend libvdpau_nvidia.so: cannot open shared object file: No such file or directory
+/usr/bin/xdg-screensaver: 656: xset: not found
+/usr/bin/xdg-screensaver: 970: xset: not found
+[32637:32672:0102/172709.891953:FATAL:content/browser/gpu/gpu_data_manager_impl_private.cc:416] GPU process isn't usable. Goodbye.
+error: Could not create dbus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+error: Could not create dbus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+libDeckLinkAPI.so: cannot open shared object file: No such file or directory
+error: window manager does not support Extended Window Manager Hints (EWMH).
+XComposite capture disabled.
+
+(process:37445): GLib-GIO-CRITICAL **: 17:27:11.955: g_dbus_proxy_new_sync: assertion 'G_IS_DBUS_CONNECTION (connection)' failed
+error: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+
+error: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+
+Failed to open VDPAU backend libvdpau_nvidia.so: cannot open shared object file: No such file or directory
+/usr/bin/xdg-screensaver: 656: xset: not found
+/usr/bin/xdg-screensaver: 970: xset: not found
+Failed to open VDPAU backend libvdpau_nvidia.so: cannot open shared object file: No such file or directory
+/usr/bin/xdg-screensaver: 656: xset: not found
+/usr/bin/xdg-screensaver: 970: xset: not found
+Failed to open VDPAU backend libvdpau_nvidia.so: cannot open shared object file: No such file or directory
+[37445:37483:0102/172839.337315:FATAL:content/browser/gpu/gpu_data_manager_impl_private.cc:416] GPU process isn't usable. Goodbye.
+error: Could not create dbus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+error: Could not create dbus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+libDeckLinkAPI.so: cannot open shared object file: No such file or directory
+error: window manager does not support Extended Window Manager Hints (EWMH).
+XComposite capture disabled.
+
+(process:40428): GLib-GIO-CRITICAL **: 17:28:41.521: g_dbus_proxy_new_sync: assertion 'G_IS_DBUS_CONNECTION (connection)' failed
+error: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+
+error: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+
+[CUDA @ 0x7f9954148340] Cannot load libcuda.so.1
+[CUDA @ 0x7f9954148340] Could not dynamically load CUDA
+Failed to open VDPAU backend libvdpau_nvidia.so: cannot open shared object file: No such file or directory
+[VDPAU @ 0x7f9954148340] VDPAU device creation on X11 display :7 failed.
+[40428:40467:0102/172852.078802:FATAL:content/browser/gpu/gpu_data_manager_impl_private.cc:416] GPU process isn't usable. Goodbye.
+
+==> /tmp/irl-rig/vps.log <==

@@ -1,0 +1,8 @@
+PASS  工具（24 秒）
+PASS  裝 OBS（17 秒）
+PASS  公開 repo 的防火牆檔案（0 秒）
+PASS  建 app 的映像（2 秒）
+PASS  架假的正式 VPS（41 秒）
+PASS  真的 OBS，自己送到 Twitch（807 秒）
+PASS  真的 OBS，送回中繼站（534 秒）
+測的是 compose.yml 釘的那一份映像

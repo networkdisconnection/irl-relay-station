@@ -1,0 +1,1144 @@
+17:20:32.254: Command Line Arguments: --multi --disable-missing-files-check --profile test --collection IRL 中繼站
+17:20:32.254: Using EGL/X11
+17:20:32.254: CPU Name: AMD EPYC 9V45 96-Core Processor
+17:20:32.254: CPU Speed: 4214.127MHz
+17:20:32.254: Physical Cores: 2, Logical Cores: 4
+17:20:32.254: Physical Memory: 15983MB Total, 9912MB Free
+17:20:32.254: Kernel Version: Linux 7.0.0-1024-azure
+17:20:32.254: Distribution: "Ubuntu" "26.04"
+17:20:32.254: Window System: X11.0, Vendor: The X.Org Foundation, Version: 1.21.1
+17:20:32.255: Current Date/Time: 2027-01-02, 17:20:32
+17:20:32.255: Browser Hardware Acceleration: false
+17:20:32.255: Qt Version: 6.10.2 (runtime), 6.10.2 (compiled)
+17:20:32.255: Portable mode: false
+17:20:32.272: OBS 33.0.3 (linux)
+17:20:32.272: ---------------------------------
+17:20:32.273: ---------------------------------
+17:20:32.273: audio settings reset:
+17:20:32.273: 	samples per sec: 48000
+17:20:32.273: 	speakers:        2
+17:20:32.273: 	max buffering:   960 milliseconds
+17:20:32.273: 	buffering type:  dynamically increasing
+17:20:32.274: ---------------------------------
+17:20:32.274: Initializing OpenGL...
+17:20:32.345: Unable to open DRM render node.
+17:20:32.345: Loading up OpenGL on adapter Mesa llvmpipe (LLVM 22.1.2, 256 bits)
+17:20:32.345: OpenGL loaded successfully, version 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, shading language 4.60
+17:20:32.432: ---------------------------------
+17:20:32.432: video settings reset:
+17:20:32.432: 	base resolution:   1920x1080
+17:20:32.432: 	output resolution: 640x360
+17:20:32.432: 	downscale filter:  Bicubic
+17:20:32.432: 	fps:               30/1
+17:20:32.432: 	format:            NV12
+17:20:32.432: 	YUV mode:          Rec. 709/Partial
+17:20:32.432: NV12 texture support enabled
+17:20:32.432: P010 texture support not available
+17:20:32.437: Audio monitoring device:
+17:20:32.437: 	name: Default
+17:20:32.437: 	id: default
+17:20:32.439: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+17:20:32.439: Failed to initialize module 'decklink.so'
+17:20:32.440: Failed to load 'en-US' text for module: 'decklink-captions.so'
+17:20:32.441: Failed to load 'en-US' text for module: 'decklink-output-ui.so'
+17:20:32.545: window manager does not support Extended Window Manager Hints (EWMH).
+17:20:32.545: XComposite capture disabled.
+17:20:32.565: [portals] Error retrieving D-Bus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+17:20:32.565: [pipewire] No capture sources available
+17:20:32.569: v4l2loopback not installed, virtual camera not registered
+17:20:32.585: [obs-browser]: Version 2.27.6
+17:20:32.585: [obs-browser]: CEF Version 150.0.7871.287 (runtime), 150.0.0-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+17:20:32.600: FFmpeg VAAPI H264 encoding not supported
+17:20:32.600: FFmpeg VAAPI AV1 encoding not supported
+17:20:32.600: FFmpeg VAAPI HEVC encoding not supported
+17:20:32.602: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+17:20:32.602: 
+17:20:32.602: NVENC not supported
+17:20:32.602: Failed to initialize module 'obs-nvenc.so'
+17:20:32.606: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.6 | RPC Version: 1)
+17:20:32.606: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.10.2 | Qt version (run-time): 6.10.2
+17:20:32.606: [obs-websocket] [obs_module_load] Linked ASIO Version: 103002
+17:20:32.606: [obs-websocket] [Config::Load] Existing configuration not found, using defaults.
+17:20:32.606: [obs-websocket] [Config::Load] (FirstLoad) Generating new server password.
+17:20:32.610: [obs-websocket] [obs_module_load] Module loaded.
+17:20:32.612: [rtmp-services plugin] Remote update of URL "https://obsproject.com/obs2_update/rtmp-services/v5/package.json" failed: Could not resolve host: obsproject.com
+17:20:32.612: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+17:20:32.612: 
+17:20:32.612: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+17:20:32.612: ---------------------------------
+17:20:32.612: ---------------------------------
+17:20:32.612:   Loaded Modules:
+17:20:32.612:     vlc-video.so
+17:20:32.612:     text-freetype2.so
+17:20:32.612:     rtmp-services.so
+17:20:32.612:     obs-x264.so
+17:20:32.612:     obs-websocket.so
+17:20:32.612:     obs-vst.so
+17:20:32.612:     obs-transitions.so
+17:20:32.612:     obs-qsv11.so
+17:20:32.612:     obs-outputs.so
+17:20:32.612:     obs-filters.so
+17:20:32.612:     obs-ffmpeg.so
+17:20:32.612:     obs-browser.so
+17:20:32.612:     linux-v4l2.so
+17:20:32.612:     linux-pulseaudio.so
+17:20:32.612:     linux-pipewire.so
+17:20:32.613:     linux-capture.so
+17:20:32.613:     linux-alsa.so
+17:20:32.613:     image-source.so
+17:20:32.613:     frontend-tools.so
+17:20:32.613:     decklink-output-ui.so
+17:20:32.613:     decklink-captions.so
+17:20:32.613: ---------------------------------
+17:20:32.613: ---------------------------------
+17:20:32.613: Available Encoders:
+17:20:32.613:   Video Encoders:
+17:20:32.613: 	- ffmpeg_svt_av1 (SVT-AV1)
+17:20:32.613: 	- ffmpeg_aom_av1 (AOM AV1)
+17:20:32.613: 	- obs_x264 (x264)
+17:20:32.613:   Audio Encoders:
+17:20:32.613: 	- ffmpeg_aac (FFmpeg AAC)
+17:20:32.613: 	- ffmpeg_opus (FFmpeg Opus)
+17:20:32.613: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+17:20:32.613: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+17:20:32.613: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+17:20:32.613: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+17:20:32.613: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+17:20:32.613: ==== Startup complete ===============================================
+17:20:32.657: All scene data cleared
+17:20:32.657: ------------------------------------------------
+17:20:32.678: Switched to scene '開場'
+17:20:32.678: MP: Failed to open media: 'srt://ye8pclhd.in.irl.test:8891?streamid=read:live/ye8pclhd:on13gnhq:c09tirwqllco9bojxp0arh5jpayva1cm&passphrase=ilcvgu6yjorgw7hwc2fcjn01j7uvuh1o0vbp6n9o&latency=2000000'
+17:20:32.679: ------------------------------------------------
+17:20:32.679: Loaded scenes:
+17:20:32.679: - scene '開場':
+17:20:32.679:     - source: '開場的畫面' (browser_source)
+17:20:32.679: - scene '實況':
+17:20:32.679:     - source: '手機的畫面' (ffmpeg_source)
+17:20:32.679:     - source: '畫面資訊' (browser_source)
+17:20:32.679: - scene '低碼率':
+17:20:32.679:     - source: '手機的畫面' (ffmpeg_source)
+17:20:32.679:     - source: '畫面資訊' (browser_source)
+17:20:32.679: - scene '馬上回來':
+17:20:32.679:     - source: '馬上回來的畫面' (browser_source)
+17:20:32.679: - scene '暫離':
+17:20:32.679:     - source: '暫離的畫面' (browser_source)
+17:20:32.679: - scene '收播':
+17:20:32.679:     - source: '收播的畫面' (browser_source)
+17:20:32.679: - scene '（控制）':
+17:20:32.679:     - source: '控制頁' (browser_source)
+17:20:32.679: ------------------------------------------------
+17:20:32.703: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:20:32.738: run: Failed to fetch whatsnew file: Could not resolve host: obsproject.com
+17:20:52.263: [Media Source '手機的畫面']: Reconnected.
+17:20:53.958: User switched to scene '馬上回來'
+17:20:54.308: ---------------------------------
+17:20:54.308: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:20:54.308: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:20:54.311: [x264 encoder: 'advanced_video_stream'] settings:
+17:20:54.311: 	rate_control: CBR
+17:20:54.311: 	bitrate:      1500
+17:20:54.311: 	buffer size:  1500
+17:20:54.311: 	crf:          23
+17:20:54.311: 	fps_num:      30
+17:20:54.311: 	fps_den:      1
+17:20:54.311: 	width:        640
+17:20:54.311: 	height:       360
+17:20:54.311: 	keyint:       60
+17:20:54.311: 
+17:20:54.321: ---------------------------------
+17:20:54.322: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:20:54.322: 
+17:20:54.322: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:20:54.322: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:20:54.331: ==== Streaming Start ===============================================
+17:20:59.124: User switched to scene '實況'
+17:21:13.768: User switched to scene '暫離'
+17:21:16.702: User switched to scene '實況'
+17:21:25.178: User switched to scene '馬上回來'
+17:21:30.363: MP: av_read_frame failed: Input/output error (-5)
+17:21:30.365: Max audio buffering reached!
+17:21:30.365: adding 960 milliseconds of audio buffering, total audio buffering is now 960 milliseconds (source: 手機的畫面)
+17:21:30.365: 
+17:21:30.370: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:21:30.397: Source 手機的畫面 audio is lagging (over by 1682.45 ms) at max audio buffering. Restarting source audio.
+17:22:09.855: [Media Source '手機的畫面']: Reconnected.
+17:22:13.280: User switched to scene '實況'
+17:22:28.076: MP: av_read_frame failed: Input/output error (-5)
+17:22:28.098: [obs-ffmpeg mpegts muxer / libsrt]: Connection was broken
+17:22:28.098: process_packet: Error writing packet: Unknown error occurred
+17:22:28.099: Output 'adv_stream': stopping
+17:22:28.099: Output 'adv_stream': Total frames output: 2781
+17:22:28.099: Output 'adv_stream': Total drawn frames: 2732 (2813 attempted)
+17:22:28.099: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 81 (2.9%)
+17:22:28.099: Output 'adv_stream': Reconnecting in 30.00 seconds..
+17:22:28.103: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:22:29.319: ---------------------------------
+17:22:29.319: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:22:29.319: 	time elapsed [0.0 sec]
+17:22:29.319: 	mean speed [0.0 Mbp]
+17:22:29.319: 	total bytes sent [0.0 MB]
+17:22:29.319: 	bytes retransmitted [0.0 %]
+17:22:29.319: 	bytes dropped [0.0 %]
+17:22:29.319: 
+17:22:29.319: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:22:29.326: ==== Streaming Stop ================================================
+17:22:29.370: ---------------------------------
+17:22:29.370: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:22:29.370: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:22:29.370: [x264 encoder: 'advanced_video_stream'] settings:
+17:22:29.370: 	rate_control: CBR
+17:22:29.370: 	bitrate:      1500
+17:22:29.370: 	buffer size:  1500
+17:22:29.370: 	crf:          23
+17:22:29.370: 	fps_num:      30
+17:22:29.370: 	fps_den:      1
+17:22:29.370: 	width:        640
+17:22:29.370: 	height:       360
+17:22:29.370: 	keyint:       60
+17:22:29.370: 
+17:22:29.373: ---------------------------------
+17:22:29.373: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:22:29.373: 
+17:22:29.375: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:22:29.375: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:22:32.392: ---------------------------------
+17:22:32.392: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:22:32.392: 	time elapsed [0.0 sec]
+17:22:32.392: 	mean speed [0.0 Mbp]
+17:22:32.392: 	total bytes sent [0.0 MB]
+17:22:32.392: 	bytes retransmitted [0.0 %]
+17:22:32.392: 	bytes dropped [0.0 %]
+17:22:32.392: 
+17:22:32.393: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:22:32.393: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url or invalid stream
+17:22:32.393: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url
+17:22:32.393: failed to start the mpegts output
+17:22:32.393: ==== Streaming Stop ================================================
+17:22:34.821: encoder 'advanced_video_stream': Cannot apply a new video_t object after the encoder has been initialized
+17:22:34.821: encoder 'advanced_video_stream': Cannot set the scaled resolution after the encoder has been initialized
+17:22:34.821: encoder 'advanced_video_stream': Cannot enable GPU scaling after the encoder has been initialized
+17:22:34.821: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:22:34.821: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:22:34.833: ==== Streaming Start ===============================================
+17:22:37.589: [Media Source '手機的畫面']: Reconnected.
+17:22:57.527: [obs-ffmpeg mpegts muxer / libsrt]: Connection was broken
+17:22:57.527: process_packet: Error writing packet: Unknown error occurred
+17:22:57.527: Output 'adv_stream': stopping
+17:22:57.527: Output 'adv_stream': Total frames output: 649
+17:22:57.527: Output 'adv_stream': Total drawn frames: 657 (680 attempted)
+17:22:57.527: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 23 (3.4%)
+17:22:57.527: Output 'adv_stream': Reconnecting in 30.00 seconds..
+17:22:57.569: MP: av_read_frame failed: Input/output error (-5)
+17:22:57.599: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:22:58.368: ---------------------------------
+17:22:58.368: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:22:58.368: 	time elapsed [0.0 sec]
+17:22:58.368: 	mean speed [0.0 Mbp]
+17:22:58.368: 	total bytes sent [0.0 MB]
+17:22:58.368: 	bytes retransmitted [0.0 %]
+17:22:58.368: 	bytes dropped [0.0 %]
+17:22:58.368: 
+17:22:58.368: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:22:58.371: ==== Streaming Stop ================================================
+17:22:58.422: ---------------------------------
+17:22:58.422: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:22:58.422: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:22:58.422: [x264 encoder: 'advanced_video_stream'] settings:
+17:22:58.422: 	rate_control: CBR
+17:22:58.422: 	bitrate:      1500
+17:22:58.422: 	buffer size:  1500
+17:22:58.422: 	crf:          23
+17:22:58.422: 	fps_num:      30
+17:22:58.422: 	fps_den:      1
+17:22:58.422: 	width:        640
+17:22:58.422: 	height:       360
+17:22:58.422: 	keyint:       60
+17:22:58.422: 
+17:22:58.426: ---------------------------------
+17:22:58.427: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:22:58.427: 
+17:22:58.427: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:22:58.427: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:23:01.434: ---------------------------------
+17:23:01.434: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:23:01.434: 	time elapsed [0.0 sec]
+17:23:01.434: 	mean speed [0.0 Mbp]
+17:23:01.434: 	total bytes sent [0.0 MB]
+17:23:01.434: 	bytes retransmitted [0.0 %]
+17:23:01.434: 	bytes dropped [0.0 %]
+17:23:01.434: 
+17:23:01.434: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:23:01.434: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url or invalid stream
+17:23:01.434: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url
+17:23:01.434: failed to start the mpegts output
+17:23:01.434: ==== Streaming Stop ================================================
+17:23:03.882: User switched to scene '馬上回來'
+17:23:08.993: User switched to scene '馬上回來'
+17:23:09.001: encoder 'advanced_video_stream': Cannot apply a new video_t object after the encoder has been initialized
+17:23:09.001: encoder 'advanced_video_stream': Cannot set the scaled resolution after the encoder has been initialized
+17:23:09.001: encoder 'advanced_video_stream': Cannot enable GPU scaling after the encoder has been initialized
+17:23:09.002: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:23:09.002: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:23:09.010: ==== Streaming Start ===============================================
+17:23:13.573: [Media Source '手機的畫面']: Reconnected.
+17:23:18.415: User switched to scene '實況'
+17:23:30.261: User switched to scene '實況'
+17:23:30.264: ---------------------------------
+17:23:30.264: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:23:30.264: 	time elapsed [21.3 sec]
+17:23:30.264: 	mean speed [1.7 Mbp]
+17:23:30.264: 	total bytes sent [4.6 MB]
+17:23:30.264: 	bytes retransmitted [0.0 %]
+17:23:30.264: 	bytes dropped [0.0 %]
+17:23:30.264: 
+17:23:30.277: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:23:30.277: Output 'adv_stream': stopping
+17:23:30.277: Output 'adv_stream': Total frames output: 605
+17:23:30.277: Output 'adv_stream': Total drawn frames: 620 (638 attempted)
+17:23:30.277: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 18 (2.8%)
+17:23:30.280: ==== Streaming Stop ================================================
+17:23:30.299: MP: av_read_frame failed: Unknown error occurred (-1313558101)
+17:23:30.314: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:23:30.327: ---------------------------------
+17:23:30.327: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:23:30.327: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:23:30.327: [x264 encoder: 'advanced_video_stream'] settings:
+17:23:30.327: 	rate_control: CBR
+17:23:30.327: 	bitrate:      1500
+17:23:30.327: 	buffer size:  1500
+17:23:30.327: 	crf:          23
+17:23:30.327: 	fps_num:      30
+17:23:30.327: 	fps_den:      1
+17:23:30.327: 	width:        640
+17:23:30.327: 	height:       360
+17:23:30.327: 	keyint:       60
+17:23:30.327: 
+17:23:30.331: ---------------------------------
+17:23:30.331: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:23:30.331: 
+17:23:30.333: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:23:30.333: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:23:33.349: ---------------------------------
+17:23:33.349: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:23:33.349: 	time elapsed [0.0 sec]
+17:23:33.349: 	mean speed [0.0 Mbp]
+17:23:33.349: 	total bytes sent [0.0 MB]
+17:23:33.349: 	bytes retransmitted [0.0 %]
+17:23:33.349: 	bytes dropped [0.0 %]
+17:23:33.349: 
+17:23:33.349: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:23:33.349: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url or invalid stream
+17:23:33.349: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url
+17:23:33.349: ==== Streaming Stop ================================================
+17:23:33.351: failed to start the mpegts output
+17:23:36.435: encoder 'advanced_video_stream': Cannot apply a new video_t object after the encoder has been initialized
+17:23:36.435: encoder 'advanced_video_stream': Cannot set the scaled resolution after the encoder has been initialized
+17:23:36.435: encoder 'advanced_video_stream': Cannot enable GPU scaling after the encoder has been initialized
+17:23:36.436: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:23:36.436: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:23:38.336: [obs-ffmpeg mpegts muxer / libsrt]: Operation not supported: All sockets removed from epoll, waiting would deadlock
+17:23:38.336: [obs-ffmpeg mpegts muxer / libsrt]: Connection to srt://ye8pclhd.in.irl.test:8891?streamid=publish:prog/ye8pclhd:p9lxocts:uoikhfua52xsk4vfr1ij7qtvtwmte344&passphrase=ilcvgu6yjorgw7hwc2fcjn01j7uvuh1o0vbp6n9o&latency=2000000 failed: Unknown error occurred
+17:23:38.336: ---------------------------------
+17:23:38.336: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:23:38.336: 	time elapsed [0.0 sec]
+17:23:38.336: 	mean speed [0.0 Mbp]
+17:23:38.336: 	total bytes sent [0.0 MB]
+17:23:38.336: 	bytes retransmitted [0.0 %]
+17:23:38.336: 	bytes dropped [0.0 %]
+17:23:38.336: 
+17:23:38.336: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:23:38.336: [obs-ffmpeg mpegts muxer: 'adv_stream']: I/O error
+17:23:38.336: [obs-ffmpeg mpegts muxer: 'adv_stream']: Failed to open the url
+17:23:38.336: failed to start the mpegts output
+17:23:38.337: ==== Streaming Stop ================================================
+17:23:41.950: User switched to scene '馬上回來'
+17:23:44.456: encoder 'advanced_video_stream': Cannot apply a new video_t object after the encoder has been initialized
+17:23:44.456: encoder 'advanced_video_stream': Cannot set the scaled resolution after the encoder has been initialized
+17:23:44.457: encoder 'advanced_video_stream': Cannot enable GPU scaling after the encoder has been initialized
+17:23:44.458: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:23:44.458: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:23:44.470: ==== Streaming Start ===============================================
+17:23:47.602: [Media Source '手機的畫面']: Reconnected.
+17:23:51.492: User switched to scene '實況'
+17:24:08.103: MP: av_read_frame failed: Input/output error (-5)
+17:24:08.145: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:24:08.170: [obs-ffmpeg mpegts muxer / libsrt]: Operation not supported: All sockets removed from epoll, waiting would deadlock
+17:24:08.170: process_packet: Error writing packet: Unknown error occurred
+17:24:08.170: Output 'adv_stream': stopping
+17:24:08.170: Output 'adv_stream': Total frames output: 679
+17:24:08.170: Output 'adv_stream': Total drawn frames: 692 (711 attempted)
+17:24:08.171: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 19 (2.7%)
+17:24:08.171: Output 'adv_stream': Reconnecting in 30.00 seconds..
+17:24:10.505: User switched to scene '馬上回來'
+17:24:15.524: ---------------------------------
+17:24:15.524: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:24:15.524: 	time elapsed [0.0 sec]
+17:24:15.524: 	mean speed [0.0 Mbp]
+17:24:15.524: 	total bytes sent [0.0 MB]
+17:24:15.524: 	bytes retransmitted [0.0 %]
+17:24:15.524: 	bytes dropped [0.0 %]
+17:24:15.524: 
+17:24:15.530: MP: Failed to find stream info for 'srt://ye8pclhd.in.irl.test:8891?streamid=read:live/ye8pclhd:on13gnhq:c09tirwqllco9bojxp0arh5jpayva1cm&passphrase=ilcvgu6yjorgw7hwc2fcjn01j7uvuh1o0vbp6n9o&latency=2000000'
+17:24:15.537: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:24:15.539: ==== Streaming Stop ================================================
+17:24:15.591: ---------------------------------
+17:24:15.591: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:24:15.591: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:24:15.591: [x264 encoder: 'advanced_video_stream'] settings:
+17:24:15.591: 	rate_control: CBR
+17:24:15.591: 	bitrate:      1500
+17:24:15.591: 	buffer size:  1500
+17:24:15.591: 	crf:          23
+17:24:15.591: 	fps_num:      30
+17:24:15.591: 	fps_den:      1
+17:24:15.591: 	width:        640
+17:24:15.591: 	height:       360
+17:24:15.591: 	keyint:       60
+17:24:15.591: 
+17:24:15.594: ---------------------------------
+17:24:15.594: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:24:15.594: 
+17:24:15.595: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:24:15.595: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:24:15.601: ==== Streaming Start ===============================================
+17:24:23.642: [Media Source '手機的畫面']: Reconnected.
+17:24:28.557: User switched to scene '實況'
+17:24:49.782: Command Line Arguments: --multi --disable-missing-files-check --profile test --collection IRL 中繼站 --startstreaming
+17:24:49.782: Using EGL/X11
+17:24:49.782: CPU Name: AMD EPYC 9V45 96-Core Processor
+17:24:49.782: CPU Speed: 4279.249MHz
+17:24:49.782: Physical Cores: 2, Logical Cores: 4
+17:24:49.782: Physical Memory: 15983MB Total, 9848MB Free
+17:24:49.782: Kernel Version: Linux 7.0.0-1024-azure
+17:24:49.782: Distribution: "Ubuntu" "26.04"
+17:24:49.782: Window System: X11.0, Vendor: The X.Org Foundation, Version: 1.21.1
+17:24:49.783: Current Date/Time: 2027-01-02, 17:24:49
+17:24:49.783: Browser Hardware Acceleration: false
+17:24:49.783: Qt Version: 6.10.2 (runtime), 6.10.2 (compiled)
+17:24:49.783: Portable mode: false
+17:24:49.800: OBS 33.0.3 (linux)
+17:24:49.800: ---------------------------------
+17:24:49.802: ---------------------------------
+17:24:49.802: audio settings reset:
+17:24:49.802: 	samples per sec: 48000
+17:24:49.802: 	speakers:        2
+17:24:49.802: 	max buffering:   960 milliseconds
+17:24:49.802: 	buffering type:  dynamically increasing
+17:24:49.803: ---------------------------------
+17:24:49.803: Initializing OpenGL...
+17:24:49.848: Unable to open DRM render node.
+17:24:49.848: Loading up OpenGL on adapter Mesa llvmpipe (LLVM 22.1.2, 256 bits)
+17:24:49.848: OpenGL loaded successfully, version 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, shading language 4.60
+17:24:49.868: ---------------------------------
+17:24:49.868: video settings reset:
+17:24:49.868: 	base resolution:   1920x1080
+17:24:49.868: 	output resolution: 640x360
+17:24:49.868: 	downscale filter:  Bicubic
+17:24:49.868: 	fps:               30/1
+17:24:49.868: 	format:            NV12
+17:24:49.868: 	YUV mode:          Rec. 709/Partial
+17:24:49.868: NV12 texture support enabled
+17:24:49.868: P010 texture support not available
+17:24:49.872: Audio monitoring device:
+17:24:49.872: 	name: Default
+17:24:49.872: 	id: default
+17:24:49.874: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+17:24:49.874: Failed to initialize module 'decklink.so'
+17:24:49.875: Failed to load 'en-US' text for module: 'decklink-captions.so'
+17:24:49.876: Failed to load 'en-US' text for module: 'decklink-output-ui.so'
+17:24:49.989: window manager does not support Extended Window Manager Hints (EWMH).
+17:24:49.989: XComposite capture disabled.
+17:24:50.007: [portals] Error retrieving D-Bus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+17:24:50.008: [pipewire] No capture sources available
+17:24:50.012: v4l2loopback not installed, virtual camera not registered
+17:24:50.027: [obs-browser]: Chrome Runtime Default profile detected. No migration necessary.
+17:24:50.027: [obs-browser]: Version 2.27.6
+17:24:50.027: [obs-browser]: CEF Version 150.0.7871.287 (runtime), 150.0.0-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+17:24:50.042: FFmpeg VAAPI H264 encoding not supported
+17:24:50.042: FFmpeg VAAPI AV1 encoding not supported
+17:24:50.042: FFmpeg VAAPI HEVC encoding not supported
+17:24:50.044: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+17:24:50.044: 
+17:24:50.044: NVENC not supported
+17:24:50.044: Failed to initialize module 'obs-nvenc.so'
+17:24:50.048: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.6 | RPC Version: 1)
+17:24:50.048: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.10.2 | Qt version (run-time): 6.10.2
+17:24:50.048: [obs-websocket] [obs_module_load] Linked ASIO Version: 103002
+17:24:50.052: [obs-websocket] [obs_module_load] Module loaded.
+17:24:50.054: [rtmp-services plugin] Remote update of URL "https://obsproject.com/obs2_update/rtmp-services/v5/package.json" failed: Could not resolve host: obsproject.com
+17:24:50.055: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+17:24:50.055: 
+17:24:50.055: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+17:24:50.055: ---------------------------------
+17:24:50.055: ---------------------------------
+17:24:50.055:   Loaded Modules:
+17:24:50.055:     vlc-video.so
+17:24:50.055:     text-freetype2.so
+17:24:50.055:     rtmp-services.so
+17:24:50.055:     obs-x264.so
+17:24:50.055:     obs-websocket.so
+17:24:50.055:     obs-vst.so
+17:24:50.055:     obs-transitions.so
+17:24:50.055:     obs-qsv11.so
+17:24:50.055:     obs-outputs.so
+17:24:50.055:     obs-filters.so
+17:24:50.055:     obs-ffmpeg.so
+17:24:50.055:     obs-browser.so
+17:24:50.055:     linux-v4l2.so
+17:24:50.055:     linux-pulseaudio.so
+17:24:50.055:     linux-pipewire.so
+17:24:50.055:     linux-capture.so
+17:24:50.055:     linux-alsa.so
+17:24:50.055:     image-source.so
+17:24:50.055:     frontend-tools.so
+17:24:50.055:     decklink-output-ui.so
+17:24:50.055:     decklink-captions.so
+17:24:50.055: ---------------------------------
+17:24:50.055: ---------------------------------
+17:24:50.055: Available Encoders:
+17:24:50.055:   Video Encoders:
+17:24:50.055: 	- ffmpeg_svt_av1 (SVT-AV1)
+17:24:50.055: 	- ffmpeg_aom_av1 (AOM AV1)
+17:24:50.055: 	- obs_x264 (x264)
+17:24:50.055:   Audio Encoders:
+17:24:50.055: 	- ffmpeg_aac (FFmpeg AAC)
+17:24:50.055: 	- ffmpeg_opus (FFmpeg Opus)
+17:24:50.055: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+17:24:50.055: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+17:24:50.055: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+17:24:50.055: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+17:24:50.055: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+17:24:50.055: ==== Startup complete ===============================================
+17:24:50.079: All scene data cleared
+17:24:50.079: ------------------------------------------------
+17:24:50.096: Switched to scene '馬上回來'
+17:24:50.097: Starting stream due to command line parameter
+17:24:50.097: ------------------------------------------------
+17:24:50.097: Loaded scenes:
+17:24:50.097: - scene '開場':
+17:24:50.097:     - source: '開場的畫面' (browser_source)
+17:24:50.097: - scene '實況':
+17:24:50.097:     - source: '手機的畫面' (ffmpeg_source)
+17:24:50.097:     - source: '畫面資訊' (browser_source)
+17:24:50.097: - scene '低碼率':
+17:24:50.097:     - source: '手機的畫面' (ffmpeg_source)
+17:24:50.097:     - source: '畫面資訊' (browser_source)
+17:24:50.097: - scene '馬上回來':
+17:24:50.097:     - source: '馬上回來的畫面' (browser_source)
+17:24:50.097: - scene '暫離':
+17:24:50.097:     - source: '暫離的畫面' (browser_source)
+17:24:50.097: - scene '收播':
+17:24:50.097:     - source: '收播的畫面' (browser_source)
+17:24:50.097: - scene '（控制）':
+17:24:50.097:     - source: '控制頁' (browser_source)
+17:24:50.097: ------------------------------------------------
+17:24:50.218: run: Failed to fetch whatsnew file: Could not resolve host: obsproject.com
+17:24:50.221: ---------------------------------
+17:24:50.221: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:24:50.221: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:24:50.221: [x264 encoder: 'advanced_video_stream'] settings:
+17:24:50.221: 	rate_control: CBR
+17:24:50.221: 	bitrate:      1500
+17:24:50.221: 	buffer size:  1500
+17:24:50.221: 	crf:          23
+17:24:50.221: 	fps_num:      30
+17:24:50.221: 	fps_den:      1
+17:24:50.221: 	width:        640
+17:24:50.221: 	height:       360
+17:24:50.221: 	keyint:       60
+17:24:50.221: 
+17:24:50.227: ---------------------------------
+17:24:50.227: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:24:50.227: 
+17:24:50.229: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:24:50.229: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:24:50.304: ==== Streaming Start ===============================================
+17:24:52.590: ---------------------------------
+17:24:52.590: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:24:52.590: 	time elapsed [2.4 sec]
+17:24:52.590: 	mean speed [1.6 Mbp]
+17:24:52.590: 	total bytes sent [0.5 MB]
+17:24:52.590: 	bytes retransmitted [0.0 %]
+17:24:52.590: 	bytes dropped [0.0 %]
+17:24:52.590: 
+17:24:52.591: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:24:52.591: Output 'adv_stream': stopping
+17:24:52.591: Output 'adv_stream': Total frames output: 66
+17:24:52.591: Output 'adv_stream': Total drawn frames: 58 (71 attempted)
+17:24:52.591: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 13 (18.3%)
+17:24:52.595: ==== Streaming Stop ================================================
+17:24:52.653: ---------------------------------
+17:24:52.653: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:24:52.653: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:24:52.653: [x264 encoder: 'advanced_video_stream'] settings:
+17:24:52.653: 	rate_control: CBR
+17:24:52.653: 	bitrate:      1500
+17:24:52.653: 	buffer size:  1500
+17:24:52.653: 	crf:          23
+17:24:52.653: 	fps_num:      30
+17:24:52.653: 	fps_den:      1
+17:24:52.653: 	width:        640
+17:24:52.653: 	height:       360
+17:24:52.653: 	keyint:       60
+17:24:52.653: 
+17:24:52.656: ---------------------------------
+17:24:52.656: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:24:52.656: 
+17:24:52.656: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:24:52.656: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:24:52.668: ==== Streaming Start ===============================================
+17:24:57.608: User switched to scene '實況'
+17:25:14.410: MP: av_read_frame failed: Input/output error (-5)
+17:25:14.439: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:25:14.467: [obs-ffmpeg mpegts muxer / libsrt]: Operation not supported: Invalid socket ID
+17:25:14.468: process_packet: Error writing packet: Unknown error occurred
+17:25:14.468: Output 'adv_stream': stopping
+17:25:14.468: Output 'adv_stream': Total frames output: 651
+17:25:14.468: Output 'adv_stream': Total drawn frames: 644 (654 attempted)
+17:25:14.468: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 10 (1.5%)
+17:25:14.470: ==== Streaming Stop ================================================
+17:25:15.596: User switched to scene '馬上回來'
+17:25:15.994: ---------------------------------
+17:25:15.994: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:25:15.994: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:25:15.994: [x264 encoder: 'advanced_video_stream'] settings:
+17:25:15.994: 	rate_control: CBR
+17:25:15.994: 	bitrate:      1500
+17:25:15.994: 	buffer size:  1500
+17:25:15.994: 	crf:          23
+17:25:15.994: 	fps_num:      30
+17:25:15.994: 	fps_den:      1
+17:25:15.994: 	width:        640
+17:25:15.994: 	height:       360
+17:25:15.994: 	keyint:       60
+17:25:15.994: 
+17:25:15.996: ---------------------------------
+17:25:15.996: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:25:15.996: 
+17:25:15.997: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:25:15.997: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:25:39.139: Command Line Arguments: --multi --disable-missing-files-check --profile test --collection IRL 中繼站
+17:25:39.139: Using EGL/X11
+17:25:39.139: CPU Name: AMD EPYC 9V45 96-Core Processor
+17:25:39.139: CPU Speed: 4214.510MHz
+17:25:39.139: Physical Cores: 2, Logical Cores: 4
+17:25:39.139: Physical Memory: 15983MB Total, 9615MB Free
+17:25:39.139: Kernel Version: Linux 7.0.0-1024-azure
+17:25:39.139: Distribution: "Ubuntu" "26.04"
+17:25:39.139: Window System: X11.0, Vendor: The X.Org Foundation, Version: 1.21.1
+17:25:39.140: Current Date/Time: 2027-01-02, 17:25:39
+17:25:39.140: Browser Hardware Acceleration: false
+17:25:39.140: Qt Version: 6.10.2 (runtime), 6.10.2 (compiled)
+17:25:39.140: Portable mode: false
+17:25:39.157: OBS 33.0.3 (linux)
+17:25:39.157: ---------------------------------
+17:25:39.159: ---------------------------------
+17:25:39.159: audio settings reset:
+17:25:39.159: 	samples per sec: 48000
+17:25:39.159: 	speakers:        2
+17:25:39.159: 	max buffering:   960 milliseconds
+17:25:39.159: 	buffering type:  dynamically increasing
+17:25:39.160: ---------------------------------
+17:25:39.160: Initializing OpenGL...
+17:25:39.206: Unable to open DRM render node.
+17:25:39.206: Loading up OpenGL on adapter Mesa llvmpipe (LLVM 22.1.2, 256 bits)
+17:25:39.206: OpenGL loaded successfully, version 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, shading language 4.60
+17:25:39.228: ---------------------------------
+17:25:39.228: video settings reset:
+17:25:39.228: 	base resolution:   1920x1080
+17:25:39.228: 	output resolution: 640x360
+17:25:39.228: 	downscale filter:  Bicubic
+17:25:39.228: 	fps:               30/1
+17:25:39.228: 	format:            NV12
+17:25:39.228: 	YUV mode:          Rec. 709/Partial
+17:25:39.228: NV12 texture support enabled
+17:25:39.228: P010 texture support not available
+17:25:39.233: Audio monitoring device:
+17:25:39.233: 	name: Default
+17:25:39.233: 	id: default
+17:25:39.235: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+17:25:39.235: Failed to initialize module 'decklink.so'
+17:25:39.235: Failed to load 'en-US' text for module: 'decklink-captions.so'
+17:25:39.236: Failed to load 'en-US' text for module: 'decklink-output-ui.so'
+17:25:39.339: window manager does not support Extended Window Manager Hints (EWMH).
+17:25:39.339: XComposite capture disabled.
+17:25:39.357: [portals] Error retrieving D-Bus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+17:25:39.357: [pipewire] No capture sources available
+17:25:39.361: v4l2loopback not installed, virtual camera not registered
+17:25:39.376: [obs-browser]: Chrome Runtime Default profile detected. No migration necessary.
+17:25:39.376: [obs-browser]: Version 2.27.6
+17:25:39.376: [obs-browser]: CEF Version 150.0.7871.287 (runtime), 150.0.0-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+17:25:39.391: FFmpeg VAAPI H264 encoding not supported
+17:25:39.391: FFmpeg VAAPI AV1 encoding not supported
+17:25:39.391: FFmpeg VAAPI HEVC encoding not supported
+17:25:39.392: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+17:25:39.392: 
+17:25:39.392: NVENC not supported
+17:25:39.392: Failed to initialize module 'obs-nvenc.so'
+17:25:39.396: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.6 | RPC Version: 1)
+17:25:39.396: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.10.2 | Qt version (run-time): 6.10.2
+17:25:39.396: [obs-websocket] [obs_module_load] Linked ASIO Version: 103002
+17:25:39.400: [obs-websocket] [obs_module_load] Module loaded.
+17:25:39.403: [rtmp-services plugin] Remote update of URL "https://obsproject.com/obs2_update/rtmp-services/v5/package.json" failed: Could not resolve host: obsproject.com
+17:25:39.403: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+17:25:39.403: 
+17:25:39.403: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+17:25:39.403: ---------------------------------
+17:25:39.403: ---------------------------------
+17:25:39.403:   Loaded Modules:
+17:25:39.403:     vlc-video.so
+17:25:39.403:     text-freetype2.so
+17:25:39.403:     rtmp-services.so
+17:25:39.403:     obs-x264.so
+17:25:39.403:     obs-websocket.so
+17:25:39.403:     obs-vst.so
+17:25:39.403:     obs-transitions.so
+17:25:39.403:     obs-qsv11.so
+17:25:39.403:     obs-outputs.so
+17:25:39.403:     obs-filters.so
+17:25:39.403:     obs-ffmpeg.so
+17:25:39.403:     obs-browser.so
+17:25:39.403:     linux-v4l2.so
+17:25:39.403:     linux-pulseaudio.so
+17:25:39.403:     linux-pipewire.so
+17:25:39.403:     linux-capture.so
+17:25:39.403:     linux-alsa.so
+17:25:39.403:     image-source.so
+17:25:39.403:     frontend-tools.so
+17:25:39.403:     decklink-output-ui.so
+17:25:39.403:     decklink-captions.so
+17:25:39.403: ---------------------------------
+17:25:39.403: ---------------------------------
+17:25:39.403: Available Encoders:
+17:25:39.403:   Video Encoders:
+17:25:39.403: 	- ffmpeg_svt_av1 (SVT-AV1)
+17:25:39.404: 	- ffmpeg_aom_av1 (AOM AV1)
+17:25:39.404: 	- obs_x264 (x264)
+17:25:39.404:   Audio Encoders:
+17:25:39.404: 	- ffmpeg_aac (FFmpeg AAC)
+17:25:39.404: 	- ffmpeg_opus (FFmpeg Opus)
+17:25:39.404: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+17:25:39.404: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+17:25:39.404: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+17:25:39.404: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+17:25:39.404: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+17:25:39.404: ==== Startup complete ===============================================
+17:25:39.437: All scene data cleared
+17:25:39.437: ------------------------------------------------
+17:25:39.453: Switched to scene '馬上回來'
+17:25:39.453: ------------------------------------------------
+17:25:39.453: Loaded scenes:
+17:25:39.453: - scene '開場':
+17:25:39.453:     - source: '開場的畫面' (browser_source)
+17:25:39.453: - scene '實況':
+17:25:39.453:     - source: '手機的畫面' (ffmpeg_source)
+17:25:39.453:     - source: '畫面資訊' (browser_source)
+17:25:39.453: - scene '低碼率':
+17:25:39.453:     - source: '手機的畫面' (ffmpeg_source)
+17:25:39.453:     - source: '畫面資訊' (browser_source)
+17:25:39.453: - scene '馬上回來':
+17:25:39.453:     - source: '馬上回來的畫面' (browser_source)
+17:25:39.453: - scene '暫離':
+17:25:39.453:     - source: '暫離的畫面' (browser_source)
+17:25:39.453: - scene '收播':
+17:25:39.453:     - source: '收播的畫面' (browser_source)
+17:25:39.453: - scene '（控制）':
+17:25:39.453:     - source: '控制頁' (browser_source)
+17:25:39.453: ------------------------------------------------
+17:25:39.590: run: Failed to fetch whatsnew file: Could not resolve host: obsproject.com
+17:25:46.443: User switched to scene '馬上回來'
+17:25:46.454: ---------------------------------
+17:25:46.454: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:25:46.454: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:25:46.454: [x264 encoder: 'advanced_video_stream'] settings:
+17:25:46.454: 	rate_control: CBR
+17:25:46.454: 	bitrate:      1500
+17:25:46.454: 	buffer size:  1500
+17:25:46.454: 	crf:          23
+17:25:46.454: 	fps_num:      30
+17:25:46.454: 	fps_den:      1
+17:25:46.454: 	width:        640
+17:25:46.454: 	height:       360
+17:25:46.454: 	keyint:       60
+17:25:46.454: 
+17:25:46.458: ---------------------------------
+17:25:46.458: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:25:46.458: 
+17:25:46.458: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:25:46.458: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:25:46.462: ==== Streaming Start ===============================================
+17:25:50.703: User switched to scene '實況'
+17:26:02.396: MP: av_read_frame failed: Input/output error (-5)
+17:26:02.399: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:26:02.425: Max audio buffering reached!
+17:26:02.425: adding 960 milliseconds of audio buffering, total audio buffering is now 960 milliseconds (source: 手機的畫面)
+17:26:02.425: 
+17:26:02.455: Source 手機的畫面 audio is lagging (over by 603.16 ms) at max audio buffering. Restarting source audio.
+17:26:02.456: [obs-ffmpeg mpegts muxer / libsrt]: Connection was broken
+17:26:02.456: process_packet: Error writing packet: Unknown error occurred
+17:26:02.456: Output 'adv_stream': stopping
+17:26:02.456: Output 'adv_stream': Total frames output: 476
+17:26:02.456: Output 'adv_stream': Total drawn frames: 459 (480 attempted)
+17:26:02.456: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 21 (4.4%)
+17:26:02.456: Output 'adv_stream': Reconnecting in 30.00 seconds..
+17:26:08.226: ---------------------------------
+17:26:08.226: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:26:08.226: 	time elapsed [0.0 sec]
+17:26:08.226: 	mean speed [0.0 Mbp]
+17:26:08.226: 	total bytes sent [0.0 MB]
+17:26:08.226: 	bytes retransmitted [0.0 %]
+17:26:08.226: 	bytes dropped [0.0 %]
+17:26:08.226: 
+17:26:08.226: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:26:08.228: ==== Streaming Stop ================================================
+17:26:08.277: ---------------------------------
+17:26:08.277: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:26:08.277: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:26:08.277: [x264 encoder: 'advanced_video_stream'] settings:
+17:26:08.277: 	rate_control: CBR
+17:26:08.277: 	bitrate:      1500
+17:26:08.277: 	buffer size:  1500
+17:26:08.277: 	crf:          23
+17:26:08.277: 	fps_num:      30
+17:26:08.277: 	fps_den:      1
+17:26:08.277: 	width:        640
+17:26:08.277: 	height:       360
+17:26:08.277: 	keyint:       60
+17:26:08.277: 
+17:26:08.280: ---------------------------------
+17:26:08.281: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:26:08.281: 
+17:26:08.281: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:26:08.281: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:26:08.293: ==== Streaming Start ===============================================
+17:26:11.688: [Media Source '手機的畫面']: Reconnected.
+17:27:04.571: ---------------------------------
+17:27:04.571: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:27:04.571: 	time elapsed [56.3 sec]
+17:27:04.571: 	mean speed [1.8 Mbp]
+17:27:04.571: 	total bytes sent [13.0 MB]
+17:27:04.571: 	bytes retransmitted [0.0 %]
+17:27:04.571: 	bytes dropped [0.0 %]
+17:27:04.571: 
+17:27:04.572: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:27:04.572: Output 'adv_stream': stopping
+17:27:04.572: Output 'adv_stream': Total frames output: 1657
+17:27:04.572: Output 'adv_stream': Total drawn frames: 1540 (1688 attempted)
+17:27:04.572: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 148 (8.8%)
+17:27:04.578: ==== Streaming Stop ================================================
+17:27:09.763: ==== Shutting down ==================================================
+17:27:11.736: Command Line Arguments: --multi --disable-missing-files-check --profile test --collection IRL 中繼站 --startstreaming
+17:27:11.736: Using EGL/X11
+17:27:11.736: CPU Name: AMD EPYC 9V45 96-Core Processor
+17:27:11.736: CPU Speed: 4041.277MHz
+17:27:11.736: Physical Cores: 2, Logical Cores: 4
+17:27:11.736: Physical Memory: 15983MB Total, 8993MB Free
+17:27:11.736: Kernel Version: Linux 7.0.0-1024-azure
+17:27:11.736: Distribution: "Ubuntu" "26.04"
+17:27:11.736: Window System: X11.0, Vendor: The X.Org Foundation, Version: 1.21.1
+17:27:11.737: Current Date/Time: 2027-01-02, 17:27:11
+17:27:11.737: Browser Hardware Acceleration: false
+17:27:11.737: Qt Version: 6.10.2 (runtime), 6.10.2 (compiled)
+17:27:11.737: Portable mode: false
+17:27:11.755: OBS 33.0.3 (linux)
+17:27:11.755: ---------------------------------
+17:27:11.757: ---------------------------------
+17:27:11.757: audio settings reset:
+17:27:11.757: 	samples per sec: 48000
+17:27:11.757: 	speakers:        2
+17:27:11.757: 	max buffering:   960 milliseconds
+17:27:11.757: 	buffering type:  dynamically increasing
+17:27:11.758: ---------------------------------
+17:27:11.758: Initializing OpenGL...
+17:27:11.805: Unable to open DRM render node.
+17:27:11.805: Loading up OpenGL on adapter Mesa llvmpipe (LLVM 22.1.2, 256 bits)
+17:27:11.805: OpenGL loaded successfully, version 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, shading language 4.60
+17:27:11.827: ---------------------------------
+17:27:11.827: video settings reset:
+17:27:11.827: 	base resolution:   1920x1080
+17:27:11.827: 	output resolution: 640x360
+17:27:11.827: 	downscale filter:  Bicubic
+17:27:11.827: 	fps:               30/1
+17:27:11.827: 	format:            NV12
+17:27:11.827: 	YUV mode:          Rec. 709/Partial
+17:27:11.827: NV12 texture support enabled
+17:27:11.827: P010 texture support not available
+17:27:11.830: Audio monitoring device:
+17:27:11.830: 	name: Default
+17:27:11.830: 	id: default
+17:27:11.832: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+17:27:11.832: Failed to initialize module 'decklink.so'
+17:27:11.833: Failed to load 'en-US' text for module: 'decklink-captions.so'
+17:27:11.834: Failed to load 'en-US' text for module: 'decklink-output-ui.so'
+17:27:11.938: window manager does not support Extended Window Manager Hints (EWMH).
+17:27:11.938: XComposite capture disabled.
+17:27:11.955: [portals] Error retrieving D-Bus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+17:27:11.955: [pipewire] No capture sources available
+17:27:11.959: v4l2loopback not installed, virtual camera not registered
+17:27:11.974: [obs-browser]: Chrome Runtime Default profile detected. No migration necessary.
+17:27:11.974: [obs-browser]: Version 2.27.6
+17:27:11.974: [obs-browser]: CEF Version 150.0.7871.287 (runtime), 150.0.0-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+17:27:11.989: FFmpeg VAAPI H264 encoding not supported
+17:27:11.989: FFmpeg VAAPI AV1 encoding not supported
+17:27:11.989: FFmpeg VAAPI HEVC encoding not supported
+17:27:11.990: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+17:27:11.990: 
+17:27:11.990: NVENC not supported
+17:27:11.990: Failed to initialize module 'obs-nvenc.so'
+17:27:11.994: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.6 | RPC Version: 1)
+17:27:11.994: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.10.2 | Qt version (run-time): 6.10.2
+17:27:11.994: [obs-websocket] [obs_module_load] Linked ASIO Version: 103002
+17:27:11.999: [obs-websocket] [obs_module_load] Module loaded.
+17:27:12.001: [rtmp-services plugin] Remote update of URL "https://obsproject.com/obs2_update/rtmp-services/v5/package.json" failed: Could not resolve host: obsproject.com
+17:27:12.001: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+17:27:12.001: 
+17:27:12.001: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+17:27:12.002: ---------------------------------
+17:27:12.002: ---------------------------------
+17:27:12.002:   Loaded Modules:
+17:27:12.002:     vlc-video.so
+17:27:12.002:     text-freetype2.so
+17:27:12.002:     rtmp-services.so
+17:27:12.002:     obs-x264.so
+17:27:12.002:     obs-websocket.so
+17:27:12.002:     obs-vst.so
+17:27:12.002:     obs-transitions.so
+17:27:12.002:     obs-qsv11.so
+17:27:12.002:     obs-outputs.so
+17:27:12.002:     obs-filters.so
+17:27:12.002:     obs-ffmpeg.so
+17:27:12.002:     obs-browser.so
+17:27:12.002:     linux-v4l2.so
+17:27:12.002:     linux-pulseaudio.so
+17:27:12.002:     linux-pipewire.so
+17:27:12.002:     linux-capture.so
+17:27:12.002:     linux-alsa.so
+17:27:12.002:     image-source.so
+17:27:12.002:     frontend-tools.so
+17:27:12.002:     decklink-output-ui.so
+17:27:12.002:     decklink-captions.so
+17:27:12.002: ---------------------------------
+17:27:12.002: ---------------------------------
+17:27:12.002: Available Encoders:
+17:27:12.002:   Video Encoders:
+17:27:12.002: 	- ffmpeg_svt_av1 (SVT-AV1)
+17:27:12.002: 	- ffmpeg_aom_av1 (AOM AV1)
+17:27:12.002: 	- obs_x264 (x264)
+17:27:12.002:   Audio Encoders:
+17:27:12.002: 	- ffmpeg_aac (FFmpeg AAC)
+17:27:12.002: 	- ffmpeg_opus (FFmpeg Opus)
+17:27:12.002: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+17:27:12.002: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+17:27:12.002: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+17:27:12.002: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+17:27:12.002: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+17:27:12.002: ==== Startup complete ===============================================
+17:27:12.035: All scene data cleared
+17:27:12.035: ------------------------------------------------
+17:27:12.052: Switched to scene '實況'
+17:27:12.052: Starting stream due to command line parameter
+17:27:12.052: ------------------------------------------------
+17:27:12.052: Loaded scenes:
+17:27:12.052: - scene '開場':
+17:27:12.052:     - source: '開場的畫面' (browser_source)
+17:27:12.052: - scene '實況':
+17:27:12.052:     - source: '手機的畫面' (ffmpeg_source)
+17:27:12.052:     - source: '畫面資訊' (browser_source)
+17:27:12.052: - scene '低碼率':
+17:27:12.052:     - source: '手機的畫面' (ffmpeg_source)
+17:27:12.052:     - source: '畫面資訊' (browser_source)
+17:27:12.052: - scene '馬上回來':
+17:27:12.052:     - source: '馬上回來的畫面' (browser_source)
+17:27:12.052: - scene '暫離':
+17:27:12.052:     - source: '暫離的畫面' (browser_source)
+17:27:12.052: - scene '收播':
+17:27:12.052:     - source: '收播的畫面' (browser_source)
+17:27:12.052: - scene '（控制）':
+17:27:12.052:     - source: '控制頁' (browser_source)
+17:27:12.052: ------------------------------------------------
+17:27:12.141: ---------------------------------
+17:27:12.142: [x264 encoder: 'advanced_video_stream'] preset: ultrafast
+17:27:12.142: [x264 encoder: 'advanced_video_stream'] tune: zerolatency
+17:27:12.142: [x264 encoder: 'advanced_video_stream'] settings:
+17:27:12.142: 	rate_control: CBR
+17:27:12.142: 	bitrate:      1500
+17:27:12.142: 	buffer size:  1500
+17:27:12.142: 	crf:          23
+17:27:12.142: 	fps_num:      30
+17:27:12.142: 	fps_den:      1
+17:27:12.142: 	width:        640
+17:27:12.142: 	height:       360
+17:27:12.142: 	keyint:       60
+17:27:12.142: 
+17:27:12.146: ---------------------------------
+17:27:12.146: [FFmpeg aac encoder: 'Track1'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+17:27:12.146: 
+17:27:12.147: [obs-ffmpeg mpegts muxer: 'adv_stream']: Output format name and long_name: mpegts, MPEG-TS (MPEG-2 Transport Stream)
+17:27:12.147: [obs-ffmpeg mpegts muxer / libsrt]: libsrt version 1.5.4 loaded
+17:27:12.151: run: Failed to fetch whatsnew file: Could not resolve host: obsproject.com
+17:27:12.206: ==== Streaming Start ===============================================
+17:27:31.411: User switched to scene '馬上回來'
+17:27:35.250: MP: av_read_frame failed: Input/output error (-5)
+17:27:35.265: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:27:35.290: Max audio buffering reached!
+17:27:35.290: adding 960 milliseconds of audio buffering, total audio buffering is now 960 milliseconds (source: 手機的畫面)
+17:27:35.290: 
+17:27:35.290: Source 手機的畫面 audio is lagging (over by 857.86 ms) at max audio buffering. Restarting source audio.
+17:27:43.488: [Media Source '手機的畫面']: Reconnected.
+17:27:47.440: User switched to scene '實況'
+17:28:07.476: User switched to scene '馬上回來'
+17:28:11.191: MP: av_read_frame failed: Input/output error (-5)
+17:28:11.192: Source 手機的畫面 audio is lagging (over by 1147.19 ms) at max audio buffering. Restarting source audio.
+17:28:11.197: [Media Source '手機的畫面']: Disconnected. Reconnecting...
+17:28:19.425: [Media Source '手機的畫面']: Reconnected.
+17:28:23.510: User switched to scene '實況'
+17:28:39.118: ---------------------------------
+17:28:39.118: [obs-ffmpeg mpegts muxer / libsrt]: Session Summary
+17:28:39.118: 	time elapsed [87.0 sec]
+17:28:39.118: 	mean speed [1.8 Mbp]
+17:28:39.118: 	total bytes sent [19.2 MB]
+17:28:39.118: 	bytes retransmitted [0.0 %]
+17:28:39.118: 	bytes dropped [0.0 %]
+17:28:39.118: 
+17:28:39.119: [obs-ffmpeg mpegts muxer / libsrt]: SRT connection closed
+17:28:39.119: Output 'adv_stream': stopping
+17:28:39.119: Output 'adv_stream': Total frames output: 2577
+17:28:39.119: Output 'adv_stream': Total drawn frames: 2569 (2609 attempted)
+17:28:39.119: Output 'adv_stream': Number of lagged frames due to rendering lag/stalls: 40 (1.5%)
+17:28:39.129: ==== Streaming Stop ================================================
+17:28:39.205: ==== Shutting down ==================================================
+17:28:41.309: Command Line Arguments: --multi --disable-missing-files-check --profile test --collection IRL 中繼站
+17:28:41.309: Using EGL/X11
+17:28:41.309: CPU Name: AMD EPYC 9V45 96-Core Processor
+17:28:41.309: CPU Speed: 4060.399MHz
+17:28:41.309: Physical Cores: 2, Logical Cores: 4
+17:28:41.309: Physical Memory: 15983MB Total, 9368MB Free
+17:28:41.309: Kernel Version: Linux 7.0.0-1024-azure
+17:28:41.309: Distribution: "Ubuntu" "26.04"
+17:28:41.309: Window System: X11.0, Vendor: The X.Org Foundation, Version: 1.21.1
+17:28:41.310: Current Date/Time: 2027-01-02, 17:28:41
+17:28:41.310: Browser Hardware Acceleration: false
+17:28:41.310: Qt Version: 6.10.2 (runtime), 6.10.2 (compiled)
+17:28:41.310: Portable mode: false
+17:28:41.328: OBS 33.0.3 (linux)
+17:28:41.328: ---------------------------------
+17:28:41.329: ---------------------------------
+17:28:41.329: audio settings reset:
+17:28:41.329: 	samples per sec: 48000
+17:28:41.329: 	speakers:        2
+17:28:41.329: 	max buffering:   960 milliseconds
+17:28:41.329: 	buffering type:  dynamically increasing
+17:28:41.330: ---------------------------------
+17:28:41.330: Initializing OpenGL...
+17:28:41.376: Unable to open DRM render node.
+17:28:41.376: Loading up OpenGL on adapter Mesa llvmpipe (LLVM 22.1.2, 256 bits)
+17:28:41.376: OpenGL loaded successfully, version 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1, shading language 4.60
+17:28:41.398: ---------------------------------
+17:28:41.398: video settings reset:
+17:28:41.398: 	base resolution:   1920x1080
+17:28:41.398: 	output resolution: 640x360
+17:28:41.398: 	downscale filter:  Bicubic
+17:28:41.398: 	fps:               30/1
+17:28:41.398: 	format:            NV12
+17:28:41.398: 	YUV mode:          Rec. 709/Partial
+17:28:41.398: NV12 texture support enabled
+17:28:41.398: P010 texture support not available
+17:28:41.402: Audio monitoring device:
+17:28:41.402: 	name: Default
+17:28:41.402: 	id: default
+17:28:41.404: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+17:28:41.404: Failed to initialize module 'decklink.so'
+17:28:41.405: Failed to load 'en-US' text for module: 'decklink-captions.so'
+17:28:41.406: Failed to load 'en-US' text for module: 'decklink-output-ui.so'
+17:28:41.504: window manager does not support Extended Window Manager Hints (EWMH).
+17:28:41.504: XComposite capture disabled.
+17:28:41.521: [portals] Error retrieving D-Bus connection: Failed to execute child process “dbus-launch” (No such file or directory)
+17:28:41.521: [pipewire] No capture sources available
+17:28:41.525: v4l2loopback not installed, virtual camera not registered
+17:28:41.541: [obs-browser]: Chrome Runtime Default profile detected. No migration necessary.
+17:28:41.541: [obs-browser]: Version 2.27.6
+17:28:41.541: [obs-browser]: CEF Version 150.0.7871.287 (runtime), 150.0.0-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+17:28:41.556: FFmpeg VAAPI H264 encoding not supported
+17:28:41.556: FFmpeg VAAPI AV1 encoding not supported
+17:28:41.556: FFmpeg VAAPI HEVC encoding not supported
+17:28:41.558: os_dlopen(libnvidia-encode.so.1->libnvidia-encode.so.1): libnvidia-encode.so.1: cannot open shared object file: No such file or directory
+17:28:41.558: 
+17:28:41.558: NVENC not supported
+17:28:41.558: Failed to initialize module 'obs-nvenc.so'
+17:28:41.561: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.6 | RPC Version: 1)
+17:28:41.561: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.10.2 | Qt version (run-time): 6.10.2
+17:28:41.561: [obs-websocket] [obs_module_load] Linked ASIO Version: 103002
+17:28:41.566: [obs-websocket] [obs_module_load] Module loaded.
+17:28:41.568: [rtmp-services plugin] Remote update of URL "https://obsproject.com/obs2_update/rtmp-services/v5/package.json" failed: Could not resolve host: obsproject.com
+17:28:41.568: os_dlopen(libvlc.so.5->libvlc.so.5): libvlc.so.5: cannot open shared object file: No such file or directory
+17:28:41.568: 
+17:28:41.568: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+17:28:41.568: ---------------------------------
+17:28:41.568: ---------------------------------
+17:28:41.568:   Loaded Modules:
+17:28:41.568:     vlc-video.so
+17:28:41.568:     text-freetype2.so
+17:28:41.568:     rtmp-services.so
+17:28:41.568:     obs-x264.so
+17:28:41.568:     obs-websocket.so
+17:28:41.568:     obs-vst.so
+17:28:41.568:     obs-transitions.so
+17:28:41.568:     obs-qsv11.so
+17:28:41.568:     obs-outputs.so
+17:28:41.568:     obs-filters.so
+17:28:41.568:     obs-ffmpeg.so
+17:28:41.568:     obs-browser.so
+17:28:41.568:     linux-v4l2.so
+17:28:41.568:     linux-pulseaudio.so
+17:28:41.568:     linux-pipewire.so
+17:28:41.568:     linux-capture.so
+17:28:41.568:     linux-alsa.so
+17:28:41.568:     image-source.so
+17:28:41.568:     frontend-tools.so
+17:28:41.568:     decklink-output-ui.so
+17:28:41.568:     decklink-captions.so
+17:28:41.568: ---------------------------------
+17:28:41.569: ---------------------------------
+17:28:41.569: Available Encoders:
+17:28:41.569:   Video Encoders:
+17:28:41.569: 	- ffmpeg_svt_av1 (SVT-AV1)
+17:28:41.569: 	- ffmpeg_aom_av1 (AOM AV1)
+17:28:41.569: 	- obs_x264 (x264)
+17:28:41.569:   Audio Encoders:
+17:28:41.569: 	- ffmpeg_aac (FFmpeg AAC)
+17:28:41.569: 	- ffmpeg_opus (FFmpeg Opus)
+17:28:41.569: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+17:28:41.569: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+17:28:41.569: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+17:28:41.569: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+17:28:41.569: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+17:28:41.569: ==== Startup complete ===============================================
+17:28:41.607: All scene data cleared
+17:28:41.607: ------------------------------------------------
+17:28:41.623: Switched to scene '實況'
+17:28:41.623: ------------------------------------------------
+17:28:41.623: Loaded scenes:
+17:28:41.623: - scene '開場':
+17:28:41.623:     - source: '開場的畫面' (browser_source)
+17:28:41.623: - scene '實況':
+17:28:41.623:     - source: '手機的畫面' (ffmpeg_source)
+17:28:41.623:     - source: '畫面資訊' (browser_source)
+17:28:41.623: - scene '低碼率':
+17:28:41.623:     - source: '手機的畫面' (ffmpeg_source)
+17:28:41.623:     - source: '畫面資訊' (browser_source)
+17:28:41.623: - scene '馬上回來':
+17:28:41.623:     - source: '馬上回來的畫面' (browser_source)
+17:28:41.623: - scene '暫離':
+17:28:41.623:     - source: '暫離的畫面' (browser_source)
+17:28:41.623: - scene '收播':
+17:28:41.623:     - source: '收播的畫面' (browser_source)
+17:28:41.623: - scene '（控制）':
+17:28:41.623:     - source: '控制頁' (browser_source)
+17:28:41.623: ------------------------------------------------
+17:28:41.724: run: Failed to fetch whatsnew file: Could not resolve host: obsproject.com
+17:28:46.758: User switched to scene '實況'
+17:28:46.761: Stream output type 'rtmp_output' failed to start!
+17:28:51.981: MP: av_read_frame failed: Input/output error (-5)
+17:28:51.991: ==== Shutting down ==================================================
+17:28:52.041: [Media Source '手機的畫面']: Disconnected. Reconnecting...
