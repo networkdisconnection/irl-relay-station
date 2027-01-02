@@ -154,9 +154,10 @@ def claim(port, *knocks):
     """bond 說這個埠由它收。回傳 (規則現在記的是不是它, 它收到幾個, 有回答的各幾個)。"""
     p = spawn('docker', 'compose', 'exec', '-T', 'bond', 'python', '-c', CLAIM, port, ns=(), cwd=ROOT, stdout=subprocess.PIPE, text=True)
     time.sleep(4)
-    mine = re.search(rf"\b{port} [^,}}]*: {re.escape(address('bond'))}\b", must(run('nft', 'list', 'map', 'inet', 'irl_relay', 'roam')))
+    who = rf"\b{port} [^,}}]*: {re.escape(address('bond'))}\b"      # roam 也每 3 秒說一次，剛說完的那一瞬間，記的是它。所以不能只看一眼
+    mine = wait(lambda: re.search(who, must(run('nft', 'list', 'map', 'inet', 'irl_relay', 'roam'))), 3) is not None
     got = [knock(*x, 20) for x in knocks]
-    return bool(mine), int(p.communicate()[0]), got
+    return mine, int(p.communicate()[0]), got
 
 
 mine, stolen, got = claim(8890, (EXT, 8890), (ROAD, 8890))
