@@ -204,6 +204,7 @@ rig_logs() { # 出問題時要看的
 rig_test() { # <編號> <名稱> [參數…]。推到 rig/<編號>、obs/<編號>、roam/<編號> 分支時，只跑那一個
 	[[ ! ${GITHUB_REF_NAME:-} =~ ^(rig|obs|roam)/[0-9]+$ || ${GITHUB_REF_NAME#*/} = "$1" ]] || return 0
 	step "$2" env PYTHONFAULTHANDLER=1 timeout -k 20 -s ABRT 1200 python3 tests/rig/test_"$1"_*.py "${@:3}"      # 平常最久 11 分鐘。卡住的話，會印出停在哪一行
+	[[ ${results[-1]} != FAIL* ]] || (rig_logs > "$OUT/rig-logs-$1.txt" 2>&1)      # 後面的測試會重建容器，所以沒過的當場留一份
 }
 obs_log() { # <編號>。下一個測試會清掉 OBS 自己的紀錄，所以跑完一個就先留一份
 	cat /tmp/irl-rig/obs/.config/obs-studio/logs/*.txt > "$OUT/obs-$1.txt" 2>/dev/null || rm -f "$OUT/obs-$1.txt"
