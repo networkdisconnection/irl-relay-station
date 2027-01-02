@@ -1,0 +1,15 @@
+commit 8f0582a65ac1723679b816b97540e62700947c2a0b075d874ef2a93bbafd45a3
+ref    main
+status success
+time   2027-01-03 01:18:50
+PASS  指令檔（1 秒）
+PASS  Python 語法（0 秒）
+PASS  compose.yml（2 秒）
+PASS  隔離規則和開機服務（1 秒）
+PASS  Caddyfile（5 秒）
+PASS  建 app 的映像（1 秒）
+PASS  單元測試（152 秒）
+PASS  網頁：大小、文字、外部資源（13 秒）
+PASS  網頁：用瀏覽器跑一遍（682 秒）
+PASS  網頁：WebKit（iPhone）和 Firefox（90 秒）
+測的是 compose.yml 釘的那一份映像

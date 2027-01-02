@@ -1,0 +1,133 @@
+══ 指令檔（01:05:34）
+══ Python 語法（01:05:35）
+══ compose.yml（01:05:35）
+══ 隔離規則和開機服務（01:05:37）
+/usr/lib/systemd/system/system-xfs_scrub.slice:15: Support for option CPUAccounting= has been removed and it is ignored
+/usr/lib/systemd/system/xfs_scrub_all.service:26: Support for option CPUAccounting= has been removed and it is ignored
+/usr/lib/systemd/system/walinuxagent.service:21: Support for option CPUAccounting= has been removed and it is ignored
+══ Caddyfile（01:05:38）
+Unable to find image 'caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0' locally
+docker.io/library/caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0: Pulling from library/caddy
+4f4fb700ef54: Pulling fs layer
+c4d6974dbf71: Pulling fs layer
+e3a802d3a0a9: Pulling fs layer
+5000c332a1cc: Pulling fs layer
+4f4fb700ef54: Already exists
+c4d6974dbf71: Download complete
+e3a802d3a0a9: Download complete
+f4183d0ed1bf: Download complete
+ed4aeb1ef3c3: Download complete
+5000c332a1cc: Download complete
+c4d6974dbf71: Pull complete
+e3a802d3a0a9: Pull complete
+5000c332a1cc: Pull complete
+4f4fb700ef54: Pull complete
+Digest: sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+Status: Downloaded newer image for caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+{"level":"info","ts":1798909543.0042682,"msg":"using config from file","file":"/etc/caddy/Caddyfile"}
+{"level":"info","ts":1798909543.0049386,"msg":"adapted config to JSON","adapter":"caddyfile"}
+Valid configuration
+══ 建 app 的映像（01:05:43）
+Loaded image: irl-relay-app:a2684ce7fe0a
+這台機器有 4 核，所以單元測試和網頁同時跑
+單元｜══ 單元測試（01:05:44）
+網頁｜══ 網頁：大小、文字、外部資源（01:05:44）
+網頁｜  ok    每個檔案的語法，和它們互相匯入的名稱（33 個檔）
+網頁｜  ok    匯入了都有用到，動態載入的檔案都在
+網頁｜  ok    存在電腦裡的那一份，控制頁和浮層要用的都有（9 個檔）
+網頁｜  ok    OBS 的場景檔照著約定（docs/obs-template.md），換成簡體也是
+網頁｜  ok    送出去的程式只少了註解，其他都一樣（266 段註解）
+網頁｜  ok    貼網址時的預覽：標題、說明和圖都有，圖的大小跟寫的一樣（圖 72 KB）
+網頁｜  ok    不超過 100 KB，不連外面的資源（整個網站 89 KB）
+網頁｜  ok    沒有會被 CSP 擋下，或把文字當成 HTML 的寫法
+網頁｜  ok    繁體和簡體的文字一一對應（1117 段）
+網頁｜  ok    繁體裡沒有簡體字，簡體裡沒有繁體字
+網頁｜  ok    懶人包幫忙取的裝置名稱，兩種語言都換得過去
+網頁｜  ok    沒有用不到的文字
+網頁｜  ok    稱呼：一律寫「使用者」，不寫「朋友」
+網頁｜  ok    後端每一個錯誤代號和事件都有文字（56 個錯誤、28 種事件）
+網頁｜  ok    數字和單位、按鈕的名稱、箭頭後面的字，不會拆成兩行
+網頁｜  ok    常見的狀況：字、顏色、按鈕（77 種）
+網頁｜  ok    所有組合都有字、有按鈕，沒有漏填的空格（42 種看板）
+網頁｜  ok    時間軸的每一種事
+網頁｜  ok    浮層上的字
+網頁｜  ok    版本是標準的格式，管理頁寫的上限跟防火牆一樣（v1.14.0）
+網頁｜  ok    功能的選項跟後端一致
+網頁｜  ok    四個 App 的匯入連結（QR code 最大 109 格）
+網頁｜  ok    QR code 的大小和上限
+網頁｜  ok    瀏覽器的測試：每一項用不同的帳號名稱
+網頁｜全部通過
+網頁｜══ 網頁：用瀏覽器跑一遍（01:05:57）
+單元｜  ok    test_join（40 項，16 秒）
+單元｜  ok    test_web（46 項，15 秒）
+單元｜  ok    test_obs（41 項，45 秒）
+單元｜  ok    test_via（54 項，55 秒）
+單元｜  ok    test_engine（22 項，7 秒）
+網頁｜  ok    新使用者：邀請、設定手機、試播、開播、暫離、下播、重新登入（41.9 秒）
+網頁｜  後端：log 有人登入或忘記密碼時沒有通過 Cloudflare 的驗證（沒有權杖）。還是讓對方試，這一小時還剩 19 次
+網頁｜  後端：log 有人登入或忘記密碼時沒有通過 Cloudflare 的驗證（沒有權杖）。還是讓對方試，這一小時還剩 18 次
+單元｜  ok    test_bond（22 項，42 秒）
+網頁｜  ok    登入頁的 Cloudflare 驗證（15.0 秒）
+單元｜  ok    test_live（33 項，1 秒）
+單元｜  ok    test_mail（16 項，2 秒）
+單元｜  ok    test_twitch（21 項，7 秒）
+網頁｜  後端：log 信寄不出去：SMTPSenderRefused 451
+單元｜  ok    test_place（30 項，68 秒）
+單元｜  ok    test_backup（13 項，8 秒）
+單元｜  ok    test_mtx（15 項，4 秒）
+網頁｜  後端：log 信寄不出去：SMTPSenderRefused 451
+單元｜  ok    test_roam（18 項，55 秒）
+單元｜  ok    test_turnstile（8 項，5 秒）
+單元｜  ok    test_admin（9 項，2 秒）
+單元｜  ok    test_outside（3 項，0 秒）
+單元｜  ok    test_out（12 項，28 秒）
+單元｜  ok    test_cards（9 項，41 秒）
+單元｜共 412 項
+網頁｜  ok    自己註冊：先試用，再申請，管理員同意之後變成完整的網站（67.2 秒）
+網頁｜  ok    管理頁：允許誰直播，暫停和恢復（10.8 秒）
+網頁｜  ok    設定 Email，忘記密碼時自己重設（6.1 秒）
+網頁｜  ok    試用：五種寬度、繁簡、深淺（18.5 秒）
+網頁｜  ok    聚合：看得到手機用了幾個網路（7.3 秒）
+網頁｜  ok    連結不能用、沒登入（0.4 秒）
+網頁｜  ok    打不開的頁面：說發生什麼事、可以怎麼做，沒有錯誤代碼（4.5 秒）
+網頁｜  ok    功能、定位、浮層、字幕、整頁的暫離畫面（25.4 秒）
+網頁｜  ok    字體大小、聊天室指令、容易填錯的開場文字（10.2 秒）
+網頁｜  ok    自己的「馬上回來」圖片，追隨和訂閱通知（31.8 秒）
+網頁｜  ok    聊天室：更新最近動態的時候剛好有人留言，那一則不會不見（6.5 秒）
+網頁｜  ok    電腦的 OBS：控制頁、自動切場景、中繼站不見了、改成只用手機播（78.6 秒）
+網頁｜  ok    用自己原本的 OBS 場景：在網站選好，就會切換到那些場景（27.5 秒）
+網頁｜  ok    測延遲的時鐘：電腦自己的時間不準也沒關係，放在 OBS 裡只有時間（1.5 秒）
+網頁｜  ok    控制頁沒有連上：說清楚是哪裡，直播中就能補一個（81.5 秒）
+網頁｜  ok    OBS 控制頁：網路斷了又好，馬上接回去（24.1 秒）
+網頁｜  ok    設定電腦：還沒設定時、電腦打不開 Twitch、只想在電腦上看畫面（6.7 秒）
+網頁｜  後端：log OBS 自己停了，叫它重新開始
+網頁｜  後端：log OBS 自己停了，叫它重新開始
+網頁｜  後端：log OBS 自己停了，叫它重新開始
+網頁｜  ok    電腦打不開 Twitch：設定、試播、直播、電腦斷線、改用手機、改回電腦（73.8 秒）
+網頁｜  ok    管理頁（26.5 秒）
+網頁｜  ok    懶人包：Android 的三個 App（4.7 秒）
+網頁｜  ok    懶人包：60 FPS 和 H.265（2.9 秒）
+網頁｜  ok    懶人包：讓使用者自己選延遲（2.8 秒）
+網頁｜  ok    功能頁：一邊開關，一邊看得到預覽（7.4 秒）
+網頁｜  ok    換頁和換語言：畫面不空白、不左右晃，內容一次到齊（22.4 秒）
+網頁｜  ok    懶人包左邊的選項：電腦上一眼看得完，選了哪個一看就知道（1.1 秒）
+網頁｜  ok    切換語言：整個網站都換過去，不混在一起（10.6 秒）
+網頁｜  ok    版面：五種寬度、繁簡、深淺（33.0 秒）
+網頁｜  ok    更新之後，瀏覽器不會把新舊檔案混在一起用（11.5 秒）
+網頁｜  ok    後端沒有寫出任何錯誤（0.0 秒）
+網頁｜全部通過
+網頁｜══ 網頁：WebKit（iPhone）和 Firefox（01:17:19）
+網頁｜  ok    WebKit（MiniBrowser 2.52.6，33 秒）
+網頁｜  ok    Firefox（firefox 162.0.1，47 秒）
+══ 結果
+PASS  指令檔（1 秒）
+PASS  Python 語法（0 秒）
+PASS  compose.yml（2 秒）
+PASS  隔離規則和開機服務（1 秒）
+PASS  Caddyfile（5 秒）
+PASS  建 app 的映像（1 秒）
+PASS  單元測試（152 秒）
+PASS  網頁：大小、文字、外部資源（13 秒）
+PASS  網頁：用瀏覽器跑一遍（682 秒）
+PASS  網頁：WebKit（iPhone）和 Firefox（90 秒）
+測的是 compose.yml 釘的那一份映像
