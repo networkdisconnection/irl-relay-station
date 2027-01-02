@@ -1,0 +1,391 @@
+NAME                   IMAGE                                                                                                       COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+irl-relay-app-1        irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay ser…"   app        8 minutes ago    Up 8 minutes (healthy)    
+irl-relay-bond-1       irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.bond"   bond       14 minutes ago   Up 2 minutes (healthy)    0.0.0.0:8892->8892/udp
+irl-relay-cards-1      bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0   "/scripts/cards.sh"      cards      21 minutes ago   Up 21 minutes             
+irl-relay-mediamtx-1   bluenviron/mediamtx:1.23.0-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0   "/scripts/run.sh /me…"   mediamtx   14 minutes ago   Up 14 minutes (healthy)   127.0.0.1:1936->1936/tcp, 0.0.0.0:8891->8890/udp
+irl-relay-out-1        irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.out"    out        14 minutes ago   Up 10 minutes (healthy)   
+irl-relay-roam-1       irl-relay-app@sha256:7674a85f9aafc767f2b104f6b9c328239af16dba3c64d2b9b7c876774a4acf7e                       "python -m relay.roam"   roam       14 minutes ago   Up 14 minutes (healthy)   127.0.0.1:32775->8891/udp
+mediamtx-1  | 隔離規則沒有生效
+mediamtx-1  | 不啟動。請在主機上執行 ./ctl up
+bond-1      | 01/02 17:26:05 CRITICAL guard：隔離規則沒有生效，不啟動。請在主機上執行 ./ctl up
+bond-1      | 01/02 17:36:06 INFO bond：接上一支手機，用了 2 個網路
+bond-1      | 01/02 17:38:17 INFO bond：一支手機離開了：接上 2 分鐘，最多同時用了 2 個網路。82030 個封包裡，有 1252 個沒有等到
+out-1       | 01/02 17:26:05 CRITICAL guard：隔離規則沒有生效，不啟動。請在主機上執行 ./ctl up
+out-1       | 01/02 17:26:16 INFO out：連上 Twitch
+out-1       | 01/02 17:26:23 INFO out：下播，已經告訴 Twitch
+out-1       | 01/02 17:26:35 INFO out：連上 Twitch
+out-1       | 01/02 17:29:43 WARNING out：跟 Twitch 的連線斷了
+out-1       | 01/02 17:29:48 WARNING out：連不上 Twitch：ConnectionRefusedError
+out-1       | 01/02 17:29:53 WARNING out：連不上 Twitch：ConnectionRefusedError
+out-1       | 01/02 17:29:58 WARNING out：連不上 Twitch：ConnectionRefusedError
+out-1       | 01/02 17:30:03 INFO out：連上 Twitch
+out-1       | 01/02 17:30:09 INFO out：連上 Twitch
+out-1       | 01/02 17:30:24 INFO out：連上 Twitch
+out-1       | 01/02 17:30:37 INFO out：連上 Twitch
+out-1       | 01/02 17:31:33 INFO out：下播，已經告訴 Twitch
+out-1       | 01/02 17:31:35 INFO out：下播，已經告訴 Twitch
+out-1       | 01/02 17:31:38 INFO out：下播，已經告訴 Twitch
+out-1       | 01/02 17:32:27 INFO out：連上 Twitch
+out-1       | 01/02 17:32:38 INFO out：下播，已經告訴 Twitch
+out-1       | 01/02 17:32:54 INFO out：連上 Twitch
+out-1       | 01/02 17:34:52 INFO out：下播，已經告訴 Twitch
+out-1       | 01/02 17:34:58 INFO out：連上 Twitch
+out-1       | 01/02 17:35:03 INFO out：下播，已經告訴 Twitch
+bond-1      | 01/02 17:38:23 INFO bond：接上一支手機，用了 2 個網路
+out-1       | 01/02 17:35:34 INFO out：連上 Twitch
+out-1       | 01/02 17:39:07 INFO out：下播，已經告訴 Twitch
+bond-1      | 01/02 17:39:14 INFO bond：接上一支手機，用了 2 個網路
+out-1       | 01/02 17:39:21 INFO out：連上 Twitch
+bond-1      | 01/02 17:39:14 INFO bond：接上一支手機，用了 2 個網路
+out-1       | 01/02 17:39:21 INFO out：連上 Twitch
+bond-1      | 01/02 17:39:14 INFO bond：接上一支手機，用了 2 個網路
+out-1       | 01/02 17:39:21 INFO out：連上 Twitch
+app-1       | ERROR loop：act 失敗：AttributeError（apart:304 ← scene:309 ← decide:296）
+app-1       | WARNING loop：act 恢復正常
+app-1       | ERROR loop：act 失敗：AttributeError（apart:304 ← scene:309 ← decide:296）
+app-1       | WARNING loop：act 恢復正常
+app-1       | ERROR loop：act 失敗：AttributeError（apart:304 ← scene:309 ← decide:296）
+out-1       | 01/02 17:40:13 INFO out：下播，已經告訴 Twitch
+out-1       | 01/02 17:40:16 INFO out：下播，已經告訴 Twitch
+out-1       | 01/02 17:40:18 INFO out：下播，已經告訴 Twitch
+bond-1      | 01/02 17:39:21 INFO bond：一支手機離開了：接上 0 分鐘，最多同時用了 2 個網路。29796 個封包裡，有 0 個沒有等到
+app-1       | WARNING loop：act 恢復正常
+bond-1      | 01/02 17:40:42 INFO bond：一支手機離開了：接上 1 分鐘，最多同時用了 2 個網路。42616 個封包裡，有 52 個沒有等到
+app-1       | ERROR loop：act 失敗：AttributeError（apart:304 ← scene:309 ← decide:296）
+app-1       | WARNING loop：act 恢復正常
+app-1       | ERROR loop：bonded 失敗：ClientConnectorError（_wrap_create_connection:1345 ← _create_direct_connection:1610 ← _create_direct_connection:1641）
+app-1       | WARNING loop：bonded 恢復正常
+bond-1      | 01/02 17:40:42 INFO bond：一支手機離開了：接上 1 分鐘，最多同時用了 2 個網路。40861 個封包裡，有 87 個沒有等到
+bond-1      | 01/02 17:40:42 INFO bond：一支手機離開了：接上 1 分鐘，最多同時用了 2 個網路。44362 個封包裡，有 75 個沒有等到
+roam-1      | 01/02 17:26:04 CRITICAL guard：隔離規則沒有生效，不啟動。請在主機上執行 ./ctl up
+2027/01/02 17:35:25 ERR [API] path configuration not found
+2027/01/02 17:35:25 INF reloading configuration (file changed)
+2027/01/02 17:35:25 INF [path out/doi2jijh] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:35:27 ERR [API] path configuration not found
+2027/01/02 17:35:27 INF reloading configuration (file changed)
+2027/01/02 17:35:28 INF [SRT] [conn 198.51.100.50:45648] opened
+2027/01/02 17:35:31 INF [path live/doi2jijh] runOnAvailable command started
+2027/01/02 17:35:31 INF [path live/doi2jijh] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:35:31 INF [SRT] [conn 198.51.100.50:45648] is publishing to path 'live/doi2jijh'
+2027/01/02 17:35:31 INF [SRT] [conn 127.0.0.1:58375] opened
+2027/01/02 17:35:31 INF [SRT] [conn 127.0.0.1:58375] is reading from path 'live/doi2jijh', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:35:32 INF [SRT] [conn 127.0.0.1:54811] opened
+2027/01/02 17:35:32 INF [path out/doi2jijh] stream is online
+2027/01/02 17:35:32 INF [SRT] [conn 127.0.0.1:54811] is publishing to path 'out/doi2jijh'
+2027/01/02 17:35:34 ERR [API] path configuration not found
+2027/01/02 17:35:34 INF reloading configuration (file changed)
+2027/01/02 17:35:34 INF [path out/doi2jijh] [RTMP dest 1 6d10ef22] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:36:03 INF [SRT] [conn 127.0.0.1:54811] closed: EOF
+2027/01/02 17:36:03 INF [SRT] [conn 127.0.0.1:50683] opened
+2027/01/02 17:36:03 INF [SRT] [conn 127.0.0.1:50683] is reading from path 'live/doi2jijh', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:36:05 INF [path live/doi2jijh] runOnAvailable command stopped
+2027/01/02 17:36:05 INF [SRT] [conn 127.0.0.1:58375] closed: terminated
+2027/01/02 17:36:05 INF [SRT] [conn 198.51.100.50:45648] closed: EOF
+2027/01/02 17:36:05 INF [SRT] [conn 127.0.0.1:50683] closed: terminated
+2027/01/02 17:36:06 INF [SRT] [conn 172.31.77.3:51332] opened
+2027/01/02 17:36:10 INF [path live/doi2jijh] runOnAvailable command started
+2027/01/02 17:36:10 INF [path live/doi2jijh] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:36:10 INF [SRT] [conn 172.31.77.3:51332] is publishing to path 'live/doi2jijh'
+2027/01/02 17:36:10 INF [SRT] [conn 127.0.0.1:44517] opened
+2027/01/02 17:36:10 INF [SRT] [conn 127.0.0.1:44517] is reading from path 'live/doi2jijh', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:36:11 INF [SRT] [conn 127.0.0.1:56114] opened
+2027/01/02 17:36:11 INF [path out/doi2jijh] stream is online
+2027/01/02 17:36:11 INF [SRT] [conn 127.0.0.1:56114] is publishing to path 'out/doi2jijh'
+2027/01/02 17:38:00 INF [SRT] [conn 127.0.0.1:56114] closed: EOF
+2027/01/02 17:38:00 INF [SRT] [conn 127.0.0.1:57411] opened
+2027/01/02 17:38:00 INF [SRT] [conn 127.0.0.1:57411] is reading from path 'live/doi2jijh', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:38:01 INF [path live/doi2jijh] runOnAvailable command stopped
+2027/01/02 17:38:01 INF [SRT] [conn 127.0.0.1:44517] closed: terminated
+2027/01/02 17:38:01 INF [SRT] [conn 172.31.77.3:51332] closed: EOF
+2027/01/02 17:38:01 INF [SRT] [conn 127.0.0.1:57411] closed: terminated
+2027/01/02 17:38:04 INF [SRT] [conn 172.31.77.3:51332] opened
+2027/01/02 17:38:07 INF [path live/doi2jijh] runOnAvailable command started
+2027/01/02 17:38:07 INF [path live/doi2jijh] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:38:07 INF [SRT] [conn 172.31.77.3:51332] is publishing to path 'live/doi2jijh'
+2027/01/02 17:38:07 INF [SRT] [conn 127.0.0.1:51726] opened
+2027/01/02 17:38:07 INF [SRT] [conn 127.0.0.1:51726] is reading from path 'live/doi2jijh', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:38:08 INF [SRT] [conn 127.0.0.1:53050] opened
+2027/01/02 17:38:08 INF [path out/doi2jijh] stream is online
+2027/01/02 17:38:08 INF [SRT] [conn 127.0.0.1:53050] is publishing to path 'out/doi2jijh'
+2027/01/02 17:38:23 INF [SRT] [conn 172.31.77.3:59680] opened
+2027/01/02 17:38:25 INF [SRT] [conn 127.0.0.1:53050] closed: EOF
+2027/01/02 17:38:25 INF [SRT] [conn 127.0.0.1:60010] opened
+2027/01/02 17:38:25 INF [SRT] [conn 127.0.0.1:60010] is reading from path 'live/doi2jijh', 2 tracks (MPEG-4 Audio, H264)
+2027/01/02 17:38:26 INF [path live/doi2jijh] closing existing publisher
+2027/01/02 17:38:26 INF [path live/doi2jijh] runOnAvailable command stopped
+2027/01/02 17:38:26 INF [path live/doi2jijh] runOnAvailable command started
+2027/01/02 17:38:26 INF [path live/doi2jijh] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:38:26 INF [SRT] [conn 172.31.77.3:59680] is publishing to path 'live/doi2jijh'
+2027/01/02 17:38:26 INF [SRT] [conn 127.0.0.1:51726] closed: EOF
+2027/01/02 17:38:26 INF [SRT] [conn 172.31.77.3:51332] closed: terminated
+2027/01/02 17:38:26 INF [SRT] [conn 127.0.0.1:60010] closed: terminated
+2027/01/02 17:38:26 INF [SRT] [conn 127.0.0.1:36940] opened
+2027/01/02 17:38:26 INF [SRT] [conn 127.0.0.1:36940] is reading from path 'live/doi2jijh', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:38:27 INF [SRT] [conn 127.0.0.1:35445] opened
+2027/01/02 17:38:27 INF [path out/doi2jijh] stream is online
+2027/01/02 17:38:27 INF [SRT] [conn 127.0.0.1:35445] is publishing to path 'out/doi2jijh'
+2027/01/02 17:38:52 ERR [API] path configuration not found
+2027/01/02 17:38:52 INF reloading configuration (file changed)
+2027/01/02 17:38:52 INF [path out/jnazui5s] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:38:54 ERR [API] path configuration not found
+2027/01/02 17:38:54 INF reloading configuration (file changed)
+2027/01/02 17:38:54 INF [SRT] [conn 172.31.77.3:56479] opened
+2027/01/02 17:38:54 INF [SRT] [conn 172.31.77.3:56479] closed: invalid passphrase
+2027/01/02 17:38:58 ERR [API] path configuration not found
+2027/01/02 17:38:58 INF reloading configuration (file changed)
+2027/01/02 17:39:00 ERR [API] path configuration not found
+2027/01/02 17:39:00 INF reloading configuration (file changed)
+2027/01/02 17:39:00 INF [path out/evaq3vjp] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:02 ERR [API] path configuration not found
+2027/01/02 17:39:02 INF reloading configuration (file changed)
+2027/01/02 17:39:03 INF [SRT] [conn 172.31.77.3:44592] opened
+2027/01/02 17:39:03 INF [SRT] [conn 172.31.77.3:44592] closed: passphrase not provided by client
+2027/01/02 17:39:07 ERR [API] path configuration not found
+2027/01/02 17:39:07 INF reloading configuration (file changed)
+2027/01/02 17:39:07 INF [path live/doi2jijh] runOnAvailable command stopped
+2027/01/02 17:39:07 INF [SRT] [conn 127.0.0.1:36940] closed: terminated
+2027/01/02 17:39:07 INF [SRT] [conn 172.31.77.3:59680] closed: terminated
+2027/01/02 17:39:07 INF [SRT] [conn 127.0.0.1:35445] closed: terminated
+2027/01/02 17:39:09 ERR [API] path configuration not found
+2027/01/02 17:39:09 INF reloading configuration (file changed)
+2027/01/02 17:39:09 INF [path out/xf65d0yp] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:11 ERR [API] path configuration not found
+2027/01/02 17:39:11 INF reloading configuration (file changed)
+2027/01/02 17:39:13 ERR [API] path configuration not found
+2027/01/02 17:39:13 INF reloading configuration (file changed)
+2027/01/02 17:39:13 INF [path out/vsh6pcr8] stream is available, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:14 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:39:14 INF [SRT] [conn 172.31.77.3:53626] opened
+2027/01/02 17:39:14 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:39:17 INF [path live/evaq3vjp] runOnAvailable command started
+2027/01/02 17:39:17 INF [path live/evaq3vjp] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:17 INF [SRT] [conn 172.31.77.3:33512] is publishing to path 'live/evaq3vjp'
+2027/01/02 17:39:17 INF [path live/vsh6pcr8] runOnAvailable command started
+2027/01/02 17:39:17 INF [path live/vsh6pcr8] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:17 INF [SRT] [conn 172.31.77.3:53626] is publishing to path 'live/vsh6pcr8'
+2027/01/02 17:39:17 INF [SRT] [conn 127.0.0.1:53046] opened
+2027/01/02 17:39:17 INF [SRT] [conn 127.0.0.1:53046] is reading from path 'live/evaq3vjp', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:17 INF [path live/xf65d0yp] runOnAvailable command started
+2027/01/02 17:39:17 INF [path live/xf65d0yp] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:17 INF [SRT] [conn 172.31.77.3:36402] is publishing to path 'live/xf65d0yp'
+2027/01/02 17:39:17 INF [SRT] [conn 127.0.0.1:49913] opened
+2027/01/02 17:39:17 INF [SRT] [conn 127.0.0.1:49913] is reading from path 'live/vsh6pcr8', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:17 INF [SRT] [conn 127.0.0.1:57382] opened
+2027/01/02 17:39:17 INF [SRT] [conn 127.0.0.1:57382] is reading from path 'live/xf65d0yp', 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:18 INF [SRT] [conn 127.0.0.1:39308] opened
+2027/01/02 17:39:18 INF [SRT] [conn 127.0.0.1:38713] opened
+2027/01/02 17:39:18 INF [SRT] [conn 127.0.0.1:42084] opened
+2027/01/02 17:39:18 INF [path out/evaq3vjp] stream is online
+2027/01/02 17:39:19 INF [SRT] [conn 127.0.0.1:39308] is publishing to path 'out/evaq3vjp'
+2027/01/02 17:39:19 INF [path out/vsh6pcr8] stream is online
+2027/01/02 17:39:19 INF [path out/xf65d0yp] stream is online
+2027/01/02 17:39:19 INF [SRT] [conn 127.0.0.1:38713] is publishing to path 'out/vsh6pcr8'
+2027/01/02 17:39:19 INF [SRT] [conn 127.0.0.1:42084] is publishing to path 'out/xf65d0yp'
+2027/01/02 17:39:21 ERR [API] path configuration not found
+2027/01/02 17:39:21 INF reloading configuration (file changed)
+2027/01/02 17:39:21 INF [path out/evaq3vjp] [RTMP dest 1 cabb9971] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:39:21 INF [path out/xf65d0yp] [RTMP dest 1 88782794] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:39:21 INF [path out/vsh6pcr8] [RTMP dest 1 7f0690f7] forwarding to 'rtmp://out:1935/app'
+2027/01/02 17:40:13 ERR [API] path configuration not found
+2027/01/02 17:40:13 INF reloading configuration (file changed)
+2027/01/02 17:40:13 INF [path live/evaq3vjp] runOnAvailable command stopped
+2027/01/02 17:40:13 INF [SRT] [conn 172.31.77.3:33512] closed: terminated
+2027/01/02 17:40:13 INF [SRT] [conn 127.0.0.1:53046] closed: terminated
+2027/01/02 17:40:13 INF [SRT] [conn 127.0.0.1:39308] closed: terminated
+2027/01/02 17:40:14 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:14 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:16 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:16 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:16 ERR [API] path configuration not found
+2027/01/02 17:40:16 INF reloading configuration (file changed)
+2027/01/02 17:40:16 INF [path live/xf65d0yp] runOnAvailable command stopped
+2027/01/02 17:40:16 INF [SRT] [conn 127.0.0.1:42084] closed: terminated
+2027/01/02 17:40:16 INF [SRT] [conn 127.0.0.1:57382] closed: terminated
+2027/01/02 17:40:16 INF [SRT] [conn 172.31.77.3:36402] closed: terminated
+2027/01/02 17:40:17 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:17 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:17 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:17 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:18 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:18 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:18 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:18 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:18 ERR [API] path configuration not found
+2027/01/02 17:40:18 INF reloading configuration (file changed)
+2027/01/02 17:40:18 INF [path live/vsh6pcr8] runOnAvailable command stopped
+2027/01/02 17:40:18 INF [SRT] [conn 127.0.0.1:38713] closed: terminated
+2027/01/02 17:40:18 INF [SRT] [conn 127.0.0.1:49913] closed: terminated
+2027/01/02 17:40:18 INF [SRT] [conn 172.31.77.3:53626] closed: terminated
+2027/01/02 17:40:19 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:19 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:19 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:19 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:19 INF [SRT] [conn 172.31.77.3:53626] opened
+2027/01/02 17:40:19 INF [SRT] [conn 172.31.77.3:53626] closed: path 'live/vsh6pcr8' is not configured
+2027/01/02 17:40:20 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:20 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:20 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:20 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:20 INF [SRT] [conn 172.31.77.3:53626] opened
+2027/01/02 17:40:20 INF [SRT] [conn 172.31.77.3:53626] closed: path 'live/vsh6pcr8' is not configured
+2027/01/02 17:40:21 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:21 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:21 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:21 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:22 INF [SRT] [conn 172.31.77.3:53626] opened
+2027/01/02 17:40:22 INF [SRT] [conn 172.31.77.3:53626] closed: path 'live/vsh6pcr8' is not configured
+2027/01/02 17:40:22 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:22 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:22 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:22 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:23 INF [SRT] [conn 172.31.77.3:53626] opened
+2027/01/02 17:40:23 INF [SRT] [conn 172.31.77.3:53626] closed: path 'live/vsh6pcr8' is not configured
+2027/01/02 17:40:24 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:24 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:24 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:24 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:24 INF [SRT] [conn 172.31.77.3:53626] opened
+2027/01/02 17:40:24 INF [SRT] [conn 172.31.77.3:53626] closed: path 'live/vsh6pcr8' is not configured
+2027/01/02 17:40:25 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:25 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:25 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:25 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:25 INF [SRT] [conn 172.31.77.3:53626] opened
+2027/01/02 17:40:25 INF [SRT] [conn 172.31.77.3:53626] closed: path 'live/vsh6pcr8' is not configured
+2027/01/02 17:40:26 INF [SRT] [conn 172.31.77.3:33512] opened
+2027/01/02 17:40:26 INF [SRT] [conn 172.31.77.3:33512] closed: path 'live/evaq3vjp' is not configured
+2027/01/02 17:40:26 INF [SRT] [conn 172.31.77.3:36402] opened
+2027/01/02 17:40:26 INF [SRT] [conn 172.31.77.3:36402] closed: path 'live/xf65d0yp' is not configured
+2027/01/02 17:40:26 INF [SRT] [conn 172.31.77.3:53626] opened
+2027/01/02 17:40:26 INF [SRT] [conn 172.31.77.3:53626] closed: path 'live/vsh6pcr8' is not configured
+==> /tmp/irl-rig/dockerd.log <==
+time="2027-01-02T17:31:53.230239087Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=928e01c10f54 ep=irl-relay-app-1 net=irl-relay_edge nid=447da62ef8b3 port=/sys/class/net/br-irlf/brif/veth2ab1ca1/state spanID=032d1ce36ac5609f traceID=d3ae710f7317104c8c7d18f6e0f843fe veth=veth3d56615
+time="2027-01-02T17:31:53.252230859Z" level=info msg="sbJoin: gwep4 ''->'928e01c10f54', gwep6 ''->''" eid=928e01c10f54 ep=irl-relay-app-1 net=irl-relay_edge nid=447da62ef8b3 spanID=032d1ce36ac5609f traceID=d3ae710f7317104c8c7d18f6e0f843fe
+time="2027-01-02T17:32:00.303104919Z" level=info msg="shim disconnected" id=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 namespace=moby
+time="2027-01-02T17:32:00.303175239Z" level=info msg="cleaning up after shim disconnected" id=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 namespace=moby
+time="2027-01-02T17:32:00.303196461Z" level=info msg="cleaning up dead shim" id=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 namespace=moby
+time="2027-01-02T17:32:00.303239611Z" level=info msg="received task-delete event from containerd" container=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2027-01-02T17:32:00.356642668Z" level=info msg="restarting container" container=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 exitCode=1 exitedAt="2027-01-02 17:32:00.285525201 +0000 UTC" manualRestart=false restartCount=1 restartPolicy="{unless-stopped 0}"
+time="2027-01-02T17:32:00.412945983Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:32:00.417783608Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:32:00.429231479Z" level=info msg="connecting to shim 0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08" address="unix:///run/containerd/s/b8673ea66cd16256aabaae4b8c26058631b911af2c5cedbb3f391d47c5d7bd6e" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:32:00.541445585Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=d956f1e3ace1 ep=irl-relay-tunnel-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=447da62ef8b3 veth=veth72ca06d
+time="2027-01-02T17:32:00.541493542Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=d956f1e3ace1 ep=irl-relay-tunnel-1 net=irl-relay_edge nid=447da62ef8b3 port=/sys/class/net/br-irlf/brif/vetha5ff52f/state veth=veth72ca06d
+time="2027-01-02T17:32:00.562668662Z" level=info msg="sbJoin: gwep4 ''->'d956f1e3ace1', gwep6 ''->''" eid=d956f1e3ace1 ep=irl-relay-tunnel-1 net=irl-relay_edge nid=447da62ef8b3
+time="2027-01-02T17:32:00.581565723Z" level=info msg="stopping restart-manager" container=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08
+time="2027-01-02T17:32:00.624181224Z" level=info msg="shim disconnected" id=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 namespace=moby
+time="2027-01-02T17:32:00.624229736Z" level=info msg="cleaning up after shim disconnected" id=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 namespace=moby
+time="2027-01-02T17:32:00.624239779Z" level=info msg="cleaning up dead shim" id=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 namespace=moby
+time="2027-01-02T17:32:00.624903640Z" level=info msg="received task-delete event from containerd" container=0deeffa8db3dae608dd84a0e1caa758118e9025784637ab4c33d22846da7bb08 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2027-01-02T17:32:00.691625911Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:32:00.701852412Z" level=info msg="connecting to shim e6a469bf258f48dc8375c58193aa7290f0daae4cc82c165e5501403301e80ec5" address="unix:///run/containerd/s/447369b48a5f33ceac75df88a20c8f04e8622bcc31bbb0eef16d1fa153fddd59" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:32:00.778924925Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=d8cbad41bbcf ep=irl-relay-tunnel-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=447da62ef8b3 spanID=d54634a934a54071 traceID=3f684e4ec93f76757adade6deae0080d veth=veth2863765
+time="2027-01-02T17:32:00.778982755Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=d8cbad41bbcf ep=irl-relay-tunnel-1 net=irl-relay_edge nid=447da62ef8b3 port=/sys/class/net/br-irlf/brif/veth5402020/state spanID=d54634a934a54071 traceID=3f684e4ec93f76757adade6deae0080d veth=veth2863765
+time="2027-01-02T17:32:00.800194113Z" level=info msg="sbJoin: gwep4 ''->'d8cbad41bbcf', gwep6 ''->''" eid=d8cbad41bbcf ep=irl-relay-tunnel-1 net=irl-relay_edge nid=447da62ef8b3 spanID=d54634a934a54071 traceID=3f684e4ec93f76757adade6deae0080d
+time="2027-01-02T17:32:01.702880689Z" level=info msg="stopping restart-manager" container=e6a469bf258f48dc8375c58193aa7290f0daae4cc82c165e5501403301e80ec5
+time="2027-01-02T17:32:11.712028532Z" level=info msg="Container failed to exit within 10s of signal 15 - using the force" container=e6a469bf258f48dc8375c58193aa7290f0daae4cc82c165e5501403301e80ec5 spanID=c78250ac1fc23862 traceID=141fd983c535044236f301a907034ea9
+time="2027-01-02T17:32:11.712126261Z" level=info msg="stopping restart-manager" container=e6a469bf258f48dc8375c58193aa7290f0daae4cc82c165e5501403301e80ec5
+time="2027-01-02T17:32:11.738683670Z" level=info msg="shim disconnected" id=e6a469bf258f48dc8375c58193aa7290f0daae4cc82c165e5501403301e80ec5 namespace=moby
+time="2027-01-02T17:32:11.738739223Z" level=info msg="cleaning up after shim disconnected" id=e6a469bf258f48dc8375c58193aa7290f0daae4cc82c165e5501403301e80ec5 namespace=moby
+time="2027-01-02T17:32:11.738747235Z" level=info msg="cleaning up dead shim" id=e6a469bf258f48dc8375c58193aa7290f0daae4cc82c165e5501403301e80ec5 namespace=moby
+time="2027-01-02T17:32:11.738752531Z" level=info msg="received task-delete event from containerd" container=e6a469bf258f48dc8375c58193aa7290f0daae4cc82c165e5501403301e80ec5 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2027-01-02T17:38:16.999743624Z" level=info msg="stopping restart-manager" container=8a7b659c7c0b0957f8d6a55ca594d268423fd10649f4096a9256a5d4fa6eacb4
+time="2027-01-02T17:38:17.039287876Z" level=info msg="shim disconnected" id=8a7b659c7c0b0957f8d6a55ca594d268423fd10649f4096a9256a5d4fa6eacb4 namespace=moby
+time="2027-01-02T17:38:17.039345158Z" level=info msg="cleaning up after shim disconnected" id=8a7b659c7c0b0957f8d6a55ca594d268423fd10649f4096a9256a5d4fa6eacb4 namespace=moby
+time="2027-01-02T17:38:17.039353383Z" level=info msg="cleaning up dead shim" id=8a7b659c7c0b0957f8d6a55ca594d268423fd10649f4096a9256a5d4fa6eacb4 namespace=moby
+time="2027-01-02T17:38:17.039452477Z" level=info msg="received task-delete event from containerd" container=8a7b659c7c0b0957f8d6a55ca594d268423fd10649f4096a9256a5d4fa6eacb4 module=libcontainerd namespace=moby topic=/tasks/delete type="*events.TaskDelete"
+time="2027-01-02T17:38:17.099326862Z" level=warning msg="Security options with `:` as a separator are deprecated and will be completely unsupported in 17.04, use `=` instead."
+time="2027-01-02T17:38:17.110230671Z" level=info msg="connecting to shim 8a7b659c7c0b0957f8d6a55ca594d268423fd10649f4096a9256a5d4fa6eacb4" address="unix:///run/containerd/s/bf135ef3f7dcd77f83360c695e9233a86d6f42af71fefada1b4fb75c8fd0d2de" namespace=moby protocol=ttrpc version=3
+time="2027-01-02T17:38:17.188419690Z" level=warning msg="Failed to read stp_state file \"/sys/class/net/br-irlf/bridge/stp_state\"" eid=7ee8b81793e5 ep=irl-relay-bond-1 error="open /sys/class/net/br-irlf/bridge/stp_state: no such file or directory" net=irl-relay_edge nid=447da62ef8b3 spanID=f09ddd50d04fb5a6 traceID=5a2618f2a8a9ad3ad320877a7195ceee veth=veth2e3c705
+time="2027-01-02T17:38:17.188483480Z" level=warning msg="Failed to open port state file, waiting for 20ms" eid=7ee8b81793e5 ep=irl-relay-bond-1 net=irl-relay_edge nid=447da62ef8b3 port=/sys/class/net/br-irlf/brif/vethddb7a08/state spanID=f09ddd50d04fb5a6 traceID=5a2618f2a8a9ad3ad320877a7195ceee veth=veth2e3c705
+time="2027-01-02T17:38:17.226413740Z" level=info msg="sbJoin: gwep4 ''->'7ee8b81793e5', gwep6 ''->''" eid=7ee8b81793e5 ep=irl-relay-bond-1 net=irl-relay_edge nid=447da62ef8b3 spanID=f09ddd50d04fb5a6 traceID=5a2618f2a8a9ad3ad320877a7195ceee
+
+==> /tmp/irl-rig/ext.log <==
+2027/01/02 17:32:54 INF [RTMPS] [conn 198.51.100.1:52200] opened
+2027/01/02 17:32:54 INF [path app/live_716477128_t8e1dc4b] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:32:54 INF [path app/live_716477128_t8e1dc4b] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:32:54 INF [RTMPS] [conn 198.51.100.1:52200] is publishing to path 'app/live_716477128_t8e1dc4b'
+2027/01/02 17:34:17 ERR [path app/live_716477128_t8e1dc4b] [recorder] detected drift between recording duration and absolute time, resetting
+2027/01/02 17:34:19 INF [path app/live_716477128_t8e1dc4b] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:34:52 INF [path app/live_716477128_t8e1dc4b] [recorder] recording stopped
+2027/01/02 17:34:52 INF [RTMPS] [conn 198.51.100.1:52200] closed: stream unpublished
+2027/01/02 17:34:58 INF [RTMPS] [conn 198.51.100.1:55076] opened
+2027/01/02 17:34:58 INF [path app/live_716477128_t8e1dc4b] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:34:58 INF [path app/live_716477128_t8e1dc4b] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:34:58 INF [RTMPS] [conn 198.51.100.1:55076] is publishing to path 'app/live_716477128_t8e1dc4b'
+2027/01/02 17:35:03 INF [path app/live_716477128_t8e1dc4b] [recorder] recording stopped
+2027/01/02 17:35:03 INF [RTMPS] [conn 198.51.100.1:55076] closed: stream unpublished
+2027/01/02 17:35:34 INF [RTMPS] [conn 198.51.100.1:52204] opened
+2027/01/02 17:35:34 INF [path app/live_610901169_tfeec03] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:35:34 INF [path app/live_610901169_tfeec03] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:35:34 INF [RTMPS] [conn 198.51.100.1:52204] is publishing to path 'app/live_610901169_tfeec03'
+2027/01/02 17:38:00 ERR [path app/live_610901169_tfeec03] [recorder] detected drift between recording duration and absolute time, resetting
+2027/01/02 17:38:02 INF [path app/live_610901169_tfeec03] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:07 INF [path app/live_610901169_tfeec03] [recorder] recording stopped
+2027/01/02 17:39:07 INF [RTMPS] [conn 198.51.100.1:52204] closed: stream unpublished
+2027/01/02 17:39:21 INF [RTMPS] [conn 198.51.100.1:45700] opened
+2027/01/02 17:39:21 INF [RTMPS] [conn 198.51.100.1:45716] opened
+2027/01/02 17:39:21 INF [RTMPS] [conn 198.51.100.1:45724] opened
+2027/01/02 17:39:21 INF [path app/live_364581301_t016922] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:21 INF [path app/live_364581301_t016922] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:21 INF [RTMPS] [conn 198.51.100.1:45716] is publishing to path 'app/live_364581301_t016922'
+2027/01/02 17:39:21 INF [path app/live_959176843_t44baa0] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:21 INF [path app/live_959176843_t44baa0] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:21 INF [RTMPS] [conn 198.51.100.1:45724] is publishing to path 'app/live_959176843_t44baa0'
+2027/01/02 17:39:21 INF [path app/live_400733270_t891848] [recorder] recording 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:21 INF [path app/live_400733270_t891848] stream is available and online, 2 tracks (H264, MPEG-4 Audio)
+2027/01/02 17:39:21 INF [RTMPS] [conn 198.51.100.1:45700] is publishing to path 'app/live_400733270_t891848'
+2027/01/02 17:40:13 INF [path app/live_400733270_t891848] [recorder] recording stopped
+2027/01/02 17:40:13 INF [RTMPS] [conn 198.51.100.1:45700] closed: stream unpublished
+2027/01/02 17:40:16 INF [path app/live_959176843_t44baa0] [recorder] recording stopped
+2027/01/02 17:40:16 INF [RTMPS] [conn 198.51.100.1:45724] closed: stream unpublished
+2027/01/02 17:40:18 INF [path app/live_364581301_t016922] [recorder] recording stopped
+2027/01/02 17:40:18 INF [RTMPS] [conn 198.51.100.1:45716] closed: stream unpublished
+
+==> /tmp/irl-rig/home.log <==
+
+==> /tmp/irl-rig/pc.log <==
+
+==> /tmp/irl-rig/phones.log <==
+[srt @ 0x5644a44aa6c0] Connection to srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000 failed: Input/output error
+[out#0/mpegts @ 0x5644a466c600] Error opening output srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000: Input/output error
+Error opening output file srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000.
+Error opening output files: Input/output error
+17:40:25.147695/SRT:RcvQ:w1!W:SRT.cn: @569937697: processConnectResponse: rejecting per reception of a rejection HS response: ERROR:PEER
+17:40:25.147856/SRT:RcvQ:w1!W:SRT.cn: @569937697: processAsyncConnectRequest: REJECT reported from HS processing: Peer rejected connection - not processing further
+[srt @ 0x55a40013a6c0] Connection to srt://127.0.0.1:6010?streamid=publish:live/evaq3vjp:ppqawpqt:f2wh0fejv3ydyamu77imq4ipdw48obnl&passphrase=fg329tk60x9y48rxy980kkd9musumt67tzrbjpxp&pkt_size=1316&latency=3000000 failed: Input/output error
+[out#0/mpegts @ 0x55a4002fc600] Error opening output srt://127.0.0.1:6010?streamid=publish:live/evaq3vjp:ppqawpqt:f2wh0fejv3ydyamu77imq4ipdw48obnl&passphrase=fg329tk60x9y48rxy980kkd9musumt67tzrbjpxp&pkt_size=1316&latency=3000000: Input/output error
+Error opening output file srt://127.0.0.1:6010?streamid=publish:live/evaq3vjp:ppqawpqt:f2wh0fejv3ydyamu77imq4ipdw48obnl&passphrase=fg329tk60x9y48rxy980kkd9musumt67tzrbjpxp&pkt_size=1316&latency=3000000.
+Error opening output files: Input/output error
+17:40:25.278851/SRT:RcvQ:w1!W:SRT.cn: @94840242: processConnectResponse: rejecting per reception of a rejection HS response: ERROR:PEER
+17:40:25.279022/SRT:RcvQ:w1!W:SRT.cn: @94840242: processAsyncConnectRequest: REJECT reported from HS processing: Peer rejected connection - not processing further
+[srt @ 0x55ee6c5576c0] Connection to srt://127.0.0.1:6011?streamid=publish:live/xf65d0yp:pwo773o0:v5ousrlaue61ry2b382wiebmcmc447uz&passphrase=gdojpwjledmhr39r5xrysc6qj4crv6kffnqrr23s&pkt_size=1316&latency=3000000 failed: Input/output error
+[out#0/mpegts @ 0x55ee6c719600] Error opening output srt://127.0.0.1:6011?streamid=publish:live/xf65d0yp:pwo773o0:v5ousrlaue61ry2b382wiebmcmc447uz&passphrase=gdojpwjledmhr39r5xrysc6qj4crv6kffnqrr23s&pkt_size=1316&latency=3000000: Input/output error
+Error opening output file srt://127.0.0.1:6011?streamid=publish:live/xf65d0yp:pwo773o0:v5ousrlaue61ry2b382wiebmcmc447uz&passphrase=gdojpwjledmhr39r5xrysc6qj4crv6kffnqrr23s&pkt_size=1316&latency=3000000.
+Error opening output files: Input/output error
+17:40:25.576109/SRT:RcvQ:w1!W:SRT.cn: @103827039: processConnectResponse: rejecting per reception of a rejection HS response: ERROR:PEER
+17:40:25.576298/SRT:RcvQ:w1!W:SRT.cn: @103827039: processAsyncConnectRequest: REJECT reported from HS processing: Peer rejected connection - not processing further
+[srt @ 0x557ffc0aa6c0] Connection to srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000 failed: Input/output error
+[out#0/mpegts @ 0x557ffc26c600] Error opening output srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000: Input/output error
+Error opening output file srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000.
+Error opening output files: Input/output error
+17:40:26.298433/SRT:RcvQ:w1!W:SRT.cn: @431281088: processConnectResponse: rejecting per reception of a rejection HS response: ERROR:PEER
+17:40:26.298608/SRT:RcvQ:w1!W:SRT.cn: @431281088: processAsyncConnectRequest: REJECT reported from HS processing: Peer rejected connection - not processing further
+[srt @ 0x55bf764546c0] Connection to srt://127.0.0.1:6010?streamid=publish:live/evaq3vjp:ppqawpqt:f2wh0fejv3ydyamu77imq4ipdw48obnl&passphrase=fg329tk60x9y48rxy980kkd9musumt67tzrbjpxp&pkt_size=1316&latency=3000000 failed: Input/output error
+[out#0/mpegts @ 0x55bf76616600] Error opening output srt://127.0.0.1:6010?streamid=publish:live/evaq3vjp:ppqawpqt:f2wh0fejv3ydyamu77imq4ipdw48obnl&passphrase=fg329tk60x9y48rxy980kkd9musumt67tzrbjpxp&pkt_size=1316&latency=3000000: Input/output error
+Error opening output file srt://127.0.0.1:6010?streamid=publish:live/evaq3vjp:ppqawpqt:f2wh0fejv3ydyamu77imq4ipdw48obnl&passphrase=fg329tk60x9y48rxy980kkd9musumt67tzrbjpxp&pkt_size=1316&latency=3000000.
+Error opening output files: Input/output error
+17:40:26.434946/SRT:RcvQ:w1!W:SRT.cn: @592482353: processConnectResponse: rejecting per reception of a rejection HS response: ERROR:PEER
+17:40:26.435147/SRT:RcvQ:w1!W:SRT.cn: @592482353: processAsyncConnectRequest: REJECT reported from HS processing: Peer rejected connection - not processing further
+[srt @ 0x559c113266c0] Connection to srt://127.0.0.1:6011?streamid=publish:live/xf65d0yp:pwo773o0:v5ousrlaue61ry2b382wiebmcmc447uz&passphrase=gdojpwjledmhr39r5xrysc6qj4crv6kffnqrr23s&pkt_size=1316&latency=3000000 failed: Input/output error
+[out#0/mpegts @ 0x559c114e8600] Error opening output srt://127.0.0.1:6011?streamid=publish:live/xf65d0yp:pwo773o0:v5ousrlaue61ry2b382wiebmcmc447uz&passphrase=gdojpwjledmhr39r5xrysc6qj4crv6kffnqrr23s&pkt_size=1316&latency=3000000: Input/output error
+Error opening output file srt://127.0.0.1:6011?streamid=publish:live/xf65d0yp:pwo773o0:v5ousrlaue61ry2b382wiebmcmc447uz&passphrase=gdojpwjledmhr39r5xrysc6qj4crv6kffnqrr23s&pkt_size=1316&latency=3000000.
+Error opening output files: Input/output error
+17:40:26.722434/SRT:RcvQ:w1!W:SRT.cn: @65223190: processConnectResponse: rejecting per reception of a rejection HS response: ERROR:PEER
+17:40:26.722636/SRT:RcvQ:w1!W:SRT.cn: @65223190: processAsyncConnectRequest: REJECT reported from HS processing: Peer rejected connection - not processing further
+[srt @ 0x55cda46bb6c0] Connection to srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000 failed: Input/output error
+[out#0/mpegts @ 0x55cda487d600] Error opening output srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000: Input/output error
+Error opening output file srt://127.0.0.1:6012?streamid=publish:live/vsh6pcr8:pkfph6d7:hpx1a9xao0fyais9cyv5rfbw5js087rd&passphrase=s99exsbcef3p8tgo326zdrd6fi8qr32vj4xr53kp&pkt_size=1316&latency=3000000.
+Error opening output files: Input/output error
+
+==> /tmp/irl-rig/vps.log <==

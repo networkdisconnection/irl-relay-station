@@ -1,0 +1,19 @@
+commit 8f0582a65ac1723679b816b97540e62700947c2a0b075d874ef2a93bbafd45a3
+ref    main
+status success
+time   2027-01-03 01:40:52
+PASS  工具（14 秒）
+PASS  聚合的手機（1 秒）
+PASS  公開 repo 的防火牆檔案（1 秒）
+PASS  建 app 的映像（1 秒）
+PASS  架假的正式 VPS（50 秒）
+PASS  跟正式環境放在同一台（292 秒）
+PASS  一支手機（540 秒）
+PASS  反覆切換（103 秒）
+PASS  影音同步和用量（133 秒）
+PASS  沒有隔離就不啟動（116 秒）
+PASS  上路會遇到的（347 秒）
+PASS  電腦打不開 Twitch（192 秒）
+PASS  聚合：同時用兩個網路（324 秒）
+PASS  離線卡的格式（0 秒）
+測的是 compose.yml 釘的那一份映像
